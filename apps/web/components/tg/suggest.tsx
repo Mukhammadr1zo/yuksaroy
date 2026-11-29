@@ -8,6 +8,7 @@
  * `remote` (2 belgidan keyin, 200 ms kutib, bazadan). Bir xil nom ikki marta chiqmaydi.
  */
 import { useEffect, useId, useRef, useState } from 'react';
+import type { WagonType } from '@yuksaroy/domain';
 import { haptic } from './TgProvider';
 
 export type Suggestion = { key: string; label: string; hint?: string };
@@ -118,6 +119,46 @@ export const mainCargo = (lang: 'uz' | 'ru' | 'en') => (q: string): Suggestion[]
     .map((c) => ({ key: `m-${c.uz}`, label: c[lang] }));
 };
 
+/**
+ * Yuk turiga qarab vagon tavsiyasi: birinchisi asosiy, qolgani muqobil. Kalit so'z o'zagi uch tilda
+ * (bazadagi ETSNG nomlari ruscha bo'lgani uchun ruscha o'zak ham bor). Kirillda \b ishlamaydi, shuning
+ * uchun oddiy includes. Tartib muhim: "Мука пшеничная" bug'doy emas, un; "металлолом" oddiy metall emas.
+ */
+const WAGON_RULES: { stems: string[]; w: WagonType[] }[] = [
+  { stems: ['un', 'мук', 'flour'], w: ['COVERED', 'HOPPER'] },
+  { stems: ['komir', 'угол', 'угл', 'coal', 'кокс', 'coke'], w: ['GONDOLA'] },
+  { stems: ['bugdoy', 'don', 'arpa', 'makkajo', 'пшен', 'зерн', 'ячмен', 'кукуруз', 'wheat', 'grain', 'barley', 'maize', 'corn'], w: ['HOPPER', 'COVERED'] },
+  { stems: ['sement', 'цемент', 'cement'], w: ['HOPPER', 'COVERED'] },
+  { stems: ['klinker', 'клинкер', 'clinker'], w: ['HOPPER', 'GONDOLA'] },
+  { stems: ['gaz', 'газ', 'gas', 'пропан', 'propane'], w: ['TANK'] },
+  { stems: ['neft', 'dizel', 'benzin', 'yoqilg', 'mazut', 'нефт', 'бензин', 'дизел', 'топлив', 'мазут', 'oil', 'diesel', 'petrol', 'fuel'], w: ['TANK'] },
+  { stems: ['ogit', 'удобр', 'fertil', 'карбамид', 'аммиач', 'karbamid', 'selitra', 'селитр'], w: ['HOPPER', 'COVERED'] },
+  { stems: ['paxta', 'хлоп', 'cotton'], w: ['COVERED'] },
+  { stems: ['metallolom', 'лом', 'scrap'], w: ['GONDOLA'] },
+  { stems: ['rangli', 'цветн', 'non-ferrous', 'mis', 'медь', 'copper', 'алюмин', 'alumin', 'цинк', 'zinc'], w: ['COVERED', 'GONDOLA'] },
+  { stems: ['metall', 'металл', 'prokat', 'прокат', 'armatura', 'арматур', 'quvur', 'труб', 'pipe', 'steel', 'сталь', 'чугун'], w: ['GONDOLA', 'PLATFORM'] },
+  { stems: ['ruda', 'руд', 'ore', 'konsentrat', 'концентрат'], w: ['GONDOLA', 'HOPPER'] },
+  { stems: ['oltingugurt', 'сера', 'серы', 'sulphur', 'sulfur'], w: ['GONDOLA', 'HOPPER'] },
+  { stems: ['kimyo', 'хими', 'chemical', 'kislota', 'кислот', 'acid'], w: ['TANK', 'COVERED'] },
+  { stems: ['qum', 'shagal', 'песок', 'песк', 'щеб', 'гравий', 'sand', 'gravel', 'tosh', 'камен'], w: ['GONDOLA'] },
+  { stems: ['qurilish', 'строй', 'building', 'gisht', 'кирпич', 'brick', 'beton', 'бетон', 'shifer', 'шифер'], w: ['GONDOLA', 'PLATFORM', 'COVERED'] },
+  { stems: ['yogoch', 'лес', 'древес', 'пиломат', 'timber', 'wood', 'lumber', 'taxta'], w: ['PLATFORM', 'GONDOLA'] },
+  { stems: ['shakar', 'сахар', 'sugar', 'guruch', 'рис', 'rice'], w: ['COVERED'] },
+  { stems: ['meva', 'sabzavot', 'фрукт', 'овощ', 'fruit', 'vegetabl', 'gosht', 'мяс', 'meat', 'baliq', 'рыб', 'fish'], w: ['REFRIGERATOR'] },
+  { stems: ['konteyner', 'контейнер', 'container'], w: ['PLATFORM'] },
+  { stems: ['avtomobil', 'автомоб', 'vehicle', 'texnika', 'техник', 'machinery', 'uskuna', 'оборуд', 'equipment'], w: ['PLATFORM', 'COVERED'] },
+];
+
+/** Yuk nomidan tavsiya etilgan vagon turlari; mos qoida bo'lmasa bo'sh. */
+export function wagonsFor(cargo: string): WagonType[] {
+  const f = fold(cargo.trim());
+  if (f.length < 2) return [];
+  // Juda qisqa o'zak (un, lom) faqat so'z boshida: "Paxta tolasi" ichidagi "un" tufayli un deb olinmasin
+  const words = f.split(/[\s,.;()/-]+/).filter(Boolean);
+  const hit = (s: string) => (s.length <= 3 ? words.some((w) => w.startsWith(s)) : f.includes(s));
+  return WAGON_RULES.find((r) => r.stems.some(hit))?.w ?? [];
+}
+
 /** ETSNG pozitsiyalari bazadan (nomi ruscha, katta harfda saqlangan: jumla shakliga keltiriladi). */
 export async function cargoTypes(q: string, signal: AbortSignal): Promise<Suggestion[]> {
   const r = await fetch(`/api/v1/cargo-types?q=${encodeURIComponent(q)}&limit=6`, { signal });
@@ -129,10 +170,18 @@ export async function cargoTypes(q: string, signal: AbortSignal): Promise<Sugges
   });
 }
 
-/** Stansiyalar bazasi (O'zbekiston): lotin, kirill va ESR kodi bo'yicha. */
-export const stations = (lang: 'uz' | 'ru' | 'en') => async (q: string, signal: AbortSignal): Promise<Suggestion[]> => {
-  const r = await fetch(`/api/v1/stations?q=${encodeURIComponent(q)}&limit=8`, { signal });
-  if (!r.ok) return [];
-  const rows = (await r.json()) as { id: string; esrCode: string | null; nameUz: string; nameRu: string | null }[];
-  return rows.map((s) => ({ key: s.id, label: lang === 'ru' && s.nameRu ? s.nameRu : s.nameUz, hint: s.esrCode ?? undefined }));
+/**
+ * Stansiyalar: O'zbekiston bazasi (lotin, kirill, ESR) va chet el ro'yxati (Qozog'iston, Rossiya,
+ * Turkmaniston, Xitoy, Afg'oniston, Eron...). foreignFirst: import so'rovining "qayerdan" va eksportning
+ * "qayerga" maydoni, u yerda chet el stansiyasi kutiladi. Har biri 5 tadan, jami 8.
+ */
+export const stations = (lang: 'uz' | 'ru' | 'en', foreignFirst = false) => async (q: string, signal: AbortSignal): Promise<Suggestion[]> => {
+  const get = async <T,>(u: string): Promise<T[]> => { try { const r = await fetch(u, { signal }); return r.ok ? ((await r.json()) as T[]) : []; } catch { return []; } };
+  const [uz, fx] = await Promise.all([
+    get<{ id: string; esrCode: string | null; nameUz: string; nameRu: string | null }>(`/api/v1/stations?q=${encodeURIComponent(q)}&limit=5`),
+    get<{ n: string; c: string | null; e: string | null }>(`/api/v1/foreign-stations?q=${encodeURIComponent(q)}&limit=5`),
+  ]);
+  const a = uz.map((s) => ({ key: s.id, label: lang === 'ru' && s.nameRu ? s.nameRu : s.nameUz, hint: ['UZ', s.esrCode].filter(Boolean).join(' ') }));
+  const b = fx.map((s, i) => ({ key: `f-${i}-${s.n}`, label: s.n, hint: [s.c, s.e].filter(Boolean).join(' ') || undefined }));
+  return (foreignFirst ? [...b, ...a] : [...a, ...b]).slice(0, 8);
 };

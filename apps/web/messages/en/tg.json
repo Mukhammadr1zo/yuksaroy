@@ -481,7 +481,11 @@
         "privacy": "The request goes only to wagon owners, forwarders and customs brokers verified by the admin.",
         "send": "Send request",
         "sending": "Sending",
-        "fix": "Fix the marked fields"
+        "fix": "Fix the marked fields",
+        "recommend": "Suggested for this cargo: {types}",
+        "loadOk": "{per} t per wagon",
+        "loadUnder": "Error: {per} t per wagon is too little for a {type} (at least {min} t). Check the total tonnes or the number of wagons.",
+        "loadOver": "Error: {per} t per wagon, but a {type} carries at most {max} t. Add wagons or reduce the tonnes."
       },
       "detail": {
         "eyebrow": "Rail request",
@@ -512,7 +516,8 @@
         "notFound": "Request not found",
         "all": "Rail freight"
       },
-      "wagonsN": "{n} wagons"
+      "wagonsN": "{n} wagons",
+      "anyWagon": "wagon"
     }
   }
 }

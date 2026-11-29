@@ -195,3 +195,26 @@ describe("temir yo'l so'rovi (RAIL)", () => {
     expect(railProvider([], ['ASSET_OWNER'])).toBe(false);
   });
 });
+
+describe("temir yo'l: vagonga yuklama me'yori (logik nazorat)", () => {
+  const today = '2026-11-29';
+  const rail = { board: 'RAIL', direction: 'LOCAL', fromText: 'Angren', toText: 'Navoiy', cargoName: "Ko'mir", wagonsCount: 10, needs: ['WAGONS'] };
+
+  it("10 vagonga 40 t: 1 vagonga 4 t, juda kam", () => {
+    expect(validateRequest({ ...rail, weightT: 40 }, today).weightT).toBe('UNDERLOAD');
+  });
+
+  it("yarim vagonga 80 t sig'maydi, 69 t bo'ladi", () => {
+    expect(validateRequest({ ...rail, wagonType: 'GONDOLA', weightT: 800 }, today).weightT).toBe('OVERLOAD');
+    expect(validateRequest({ ...rail, wagonType: 'GONDOLA', weightT: 690 }, today)).toEqual({});
+  });
+
+  it("me'yor vagon turiga qarab: refrijeratorga 50 t ko'p, yopiq vagonga 50 t to'g'ri", () => {
+    expect(validateRequest({ ...rail, wagonType: 'REFRIGERATOR', weightT: 500 }, today).weightT).toBe('OVERLOAD');
+    expect(validateRequest({ ...rail, wagonType: 'COVERED', weightT: 500 }, today)).toEqual({});
+  });
+
+  it("tonna yozilmasa nazorat yo'q", () => {
+    expect(validateRequest(rail, today)).toEqual({});
+  });
+});

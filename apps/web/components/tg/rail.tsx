@@ -1,7 +1,7 @@
 'use client';
 // Temir yo'l so'rovi (RAIL) uchun Mini App bo'laklari: yo'nalish tugmalari va so'rov qatori.
 import { useTranslations } from 'next-intl';
-import { AirplaneTiltIcon, ArrowRightIcon, MapPinIcon, PackageIcon } from '@phosphor-icons/react';
+import { ArrowRightIcon, ArrowSquareInIcon, ArrowSquareOutIcon, TrainIcon } from '@phosphor-icons/react';
 import { RAIL_DIRECTIONS, type RailDirection } from '@yuksaroy/domain';
 import { Link } from '@/i18n/navigation';
 import type { MarketRequest } from '@/lib/types-market';
@@ -9,7 +9,8 @@ import { MarketStatusPill } from '@/components/market/bits';
 import { haptic } from './TgProvider';
 import { CARD } from './bits';
 
-const DIR_ICON = { IMPORT: PackageIcon, EXPORT: AirplaneTiltIcon, LOCAL: MapPinIcon } as const;
+// Temir yo'l yuki: samolyot emas (egasi 2026-11-29). Import ichkariga, eksport tashqariga, ichki poyezd
+const DIR_ICON = { IMPORT: ArrowSquareInIcon, EXPORT: ArrowSquareOutIcon, LOCAL: TrainIcon } as const;
 
 /** Uch yo'nalish: mijoz avval yukining qayerga ketishini tanlaydi, forma shunga moslanadi. */
 export function RailDirections() {

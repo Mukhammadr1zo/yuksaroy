@@ -99,7 +99,9 @@
       "PAST": "Sana o'tib ketgan",
       "TOO_LONG": "Juda uzun",
       "RATE_LIMITED": "Juda ko'p yubordingiz. Bir soatdan keyin urinib ko'ring.",
-      "generic": "Yuborilmadi. Qayta urinib ko'ring."
+      "generic": "Yuborilmadi. Qayta urinib ko'ring.",
+      "UNDERLOAD": "1 vagonga juda kam yuk",
+      "OVERLOAD": "1 vagonga juda ko'p yuk"
     },
     "form": {
       "title": "Qisqa sarlavha",

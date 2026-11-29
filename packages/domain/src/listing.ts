@@ -11,6 +11,31 @@ export const CONDITIONS = ['NEW', 'GOOD', 'NEEDS_REPAIR'] as const;
 export type Condition = (typeof CONDITIONS)[number];
 export const WAGON_TYPES = ['COVERED', 'GONDOLA', 'PLATFORM', 'TANK', 'HOPPER', 'REFRIGERATOR'] as const;
 export type WagonType = (typeof WAGON_TYPES)[number];
+/**
+ * Bitta vagonga yuklanadigan tonna: yuqori chegara vagonning yuk ko'tarish qobiliyati (keng tarqalgan
+ * modellar bo'yicha), quyi chegara amalda uchramaydigan darajada kam yuklama (yengil yuk ham shundan
+ * ko'p bo'ladi). Vagon turi tanlanmasa ANY. Logik nazorat: shu oraliqdan tashqaridagi so'rov yuborilmaydi
+ * (egasi qarori 2026-11-29). Raqamlar taxminiy: aniq model va yuk turiga qarab keyin aniqlashtiriladi.
+ */
+export const WAGON_LOAD_T: Record<WagonType | 'ANY', { min: number; max: number }> = {
+  COVERED: { min: 10, max: 68 },
+  GONDOLA: { min: 20, max: 75 },
+  PLATFORM: { min: 5, max: 72 },
+  TANK: { min: 20, max: 66 },
+  HOPPER: { min: 25, max: 72 },
+  REFRIGERATOR: { min: 5, max: 46 },
+  ANY: { min: 5, max: 75 },
+};
+/** Bir vagonga to'g'ri keladigan yuklama me'yordan chiqadimi: null = me'yorda yoki tekshirib bo'lmaydi. */
+export function wagonLoadIssue(weightT: number | null | undefined, wagonsCount: number | null | undefined, wagonType?: string | null):
+  { code: 'UNDERLOAD' | 'OVERLOAD'; perWagon: number; min: number; max: number } | null {
+  if (!weightT || !wagonsCount || weightT <= 0 || wagonsCount < 1) return null;
+  const n = WAGON_LOAD_T[(wagonType && (WAGON_TYPES as readonly string[]).includes(wagonType) ? wagonType : 'ANY') as WagonType | 'ANY'];
+  const perWagon = Math.round((weightT / wagonsCount) * 10) / 10;
+  if (perWagon > n.max) return { code: 'OVERLOAD', perWagon, ...n };
+  if (perWagon < n.min) return { code: 'UNDERLOAD', perWagon, ...n };
+  return null;
+}
 export const TRUCK_TYPES = ['TENT', 'REF', 'TIPPER', 'CONTAINER', 'FLATBED', 'TANK'] as const;
 export type TruckType = (typeof TRUCK_TYPES)[number];
 export const PRICE_UNITS = ['TOTAL', 'PER_MONTH', 'PER_DAY', 'PER_HOUR', 'PER_KM', 'PER_TON', 'PER_TRIP'] as const;
@@ -270,7 +295,7 @@ export type RequestInput = {
   // RAIL: yo'nalish, vagon turi va soni, qanday yordam kerak
   direction?: string | null; wagonType?: string | null; wagonsCount?: number | null; needs?: string[] | null;
 };
-export type FieldError = 'REQUIRED' | 'INVALID' | 'RANGE' | 'PAST' | 'TOO_LONG';
+export type FieldError = 'REQUIRED' | 'INVALID' | 'RANGE' | 'PAST' | 'TOO_LONG' | 'UNDERLOAD' | 'OVERLOAD';
 
 // Nomlari `has`/`blank` emas: validateListing ichida boshqa ma'nodagi `has` bor, soyalanmasin
 const inList = (list: readonly string[], v: string | null | undefined) => !!v && list.includes(v);
@@ -317,6 +342,8 @@ export function validateRequest(i: RequestInput, today = uzLocalDate(new Date())
     if (!needs.length) e.needs = 'REQUIRED';
     else if (needs.some((n) => !inList(RAIL_NEEDS, n)) || new Set(needs).size !== needs.length) e.needs = 'INVALID';
     if (i.weightT != null && (!Number.isFinite(i.weightT) || i.weightT <= 0 || i.weightT > 100_000)) e.weightT = 'RANGE';
+    // Logik nazorat: bitta vagonga to'g'ri keladigan tonna vagon turi me'yoridan chiqmasin
+    else if (!e.wagonsCount && !e.wagonType) { const w = wagonLoadIssue(i.weightT, i.wagonsCount, i.wagonType); if (w) e.weightT = w.code; }
     // Sana ixtiyoriy (muntazam yuk uchun aniq kun bo'lmasligi mumkin), lekin yozilsa to'g'ri va o'tmagan bo'lsin
     if (i.loadDate) {
       const d = new Date(`${i.loadDate}T00:00:00Z`);

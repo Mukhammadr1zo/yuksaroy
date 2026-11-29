@@ -99,7 +99,9 @@
       "PAST": "This date has passed",
       "TOO_LONG": "Too long",
       "RATE_LIMITED": "Too many submissions. Try again in an hour.",
-      "generic": "Not sent. Please try again."
+      "generic": "Not sent. Please try again.",
+      "UNDERLOAD": "Too little cargo per wagon",
+      "OVERLOAD": "Too much cargo per wagon"
     },
     "form": {
       "title": "Short title",

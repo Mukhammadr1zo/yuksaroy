@@ -9,7 +9,7 @@ import { useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { CheckSquareIcon, ShieldCheckIcon, SquareIcon } from '@phosphor-icons/react';
 import {
-  LISTING_LABELS, RAIL_DEFAULT_NEEDS, RAIL_DIRECTIONS, RAIL_NEEDS, WAGON_TYPES, uzLocalDate, validateRequest,
+  LISTING_LABELS, RAIL_DEFAULT_NEEDS, RAIL_DIRECTIONS, RAIL_NEEDS, WAGON_TYPES, uzLocalDate, validateRequest, wagonLoadIssue,
   type RailDirection, type RailNeed, type WagonType,
 } from '@yuksaroy/domain';
 import { useRouter } from '@/i18n/navigation';
@@ -17,7 +17,7 @@ import { ApiError, post } from '@/lib/api';
 import type { FieldErrors, MarketRequest } from '@/lib/types-market';
 import { haptic, useClosingConfirmation, useTg } from '@/components/tg/TgProvider';
 import { BTN, CHIP, CARD, Err, INPUT, useLang } from '@/components/tg/bits';
-import { SuggestInput, cargoTypes, mainCargo, stations } from '@/components/tg/suggest';
+import { SuggestInput, cargoTypes, mainCargo, stations, wagonsFor } from '@/components/tg/suggest';
 
 const isDir = (v: string | null): v is RailDirection => !!v && (RAIL_DIRECTIONS as readonly string[]).includes(v);
 /** Server bilan bir xil qoida (domain validateRequest); sarlavha serverda yo'l va vagon sonidan tuziladi */
@@ -46,7 +46,11 @@ function RailForm() {
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
   const [cargo, setCargo] = useState('');
-  const [wagonType, setWagonType] = useState<WagonType | ''>('');
+  const [picked, setPicked] = useState<WagonType | '' | null>(null);
+  // Yuk turiga qarab tavsiya: odam o'zi tanlamaguncha birinchi tavsiya tanlangan turadi, tanlagach uning tanlovi qoladi
+  const rec = useMemo(() => wagonsFor(cargo), [cargo]);
+  const wagonType: WagonType | '' = picked ?? rec[0] ?? '';
+  const setWagonType = (w: WagonType | '') => { haptic(); setPicked(w); };
   const [wagons, setWagons] = useState('');
   const [weight, setWeight] = useState('');
   const [date, setDate] = useState('');
@@ -60,7 +64,8 @@ function RailForm() {
   const [failed, setFailed] = useState<string | null>(null);
   const dirty = !!(from || to || cargo || wagons);
   // Takliflar manbalari: bir marta yaratiladi, aks holda har harfda qidiruv qayta boshlanardi
-  const stationSrc = useMemo(() => stations(lang), [lang]);
+  const fromSrc = useMemo(() => stations(lang, dir === 'IMPORT'), [lang, dir]);
+  const toSrc = useMemo(() => stations(lang, dir === 'EXPORT'), [lang, dir]);
   const cargoLocal = useMemo(() => mainCargo(lang), [lang]);
   useClosingConfirmation(dirty && !busy);
 
@@ -81,6 +86,12 @@ function RailForm() {
   // Birinchi yuborishdan keyin xatolar jonli: maydon to'g'rilanishi bilan uning xatosi yo'qoladi.
   // Server xatosi (errs) esa keyingi yuborishgacha turadi
   const live = useMemo(() => (tried ? check(body) : {}), [tried, body]);
+  // Bir vagonga to'g'ri keladigan tonna va me'yor (vagon turi tanlanmasa umumiy oraliq)
+  const wNum = weight ? Number(weight) : null;
+  const cNum = wagons ? Number(wagons) : null;
+  const perWagon = wNum && cNum ? Math.round((wNum / cNum) * 10) / 10 : null;
+  const load = wagonLoadIssue(wNum, cNum, wagonType || null);
+  const typeName = wagonType ? LISTING_LABELS[lang].wagonType[wagonType] : t('anyWagon');
   const err = (k: string) => {
     const c = errs[k] ?? live[k];
     return c ? (te.has(c) ? te(c) : te('INVALID')) : null;
@@ -116,24 +127,31 @@ function RailForm() {
       </div>
 
       <div className="grid grid-cols-2 gap-2">
-        <Label text={tf('from')} err={err('fromText')}><SuggestInput className={INPUT} value={from} maxLength={200} placeholder={tf(`fromPh.${dir}`)} onChange={setFrom} remote={stationSrc} /></Label>
-        <Label text={tf('to')} err={err('toText')}><SuggestInput className={INPUT} value={to} maxLength={200} placeholder={tf(`toPh.${dir}`)} onChange={setTo} remote={stationSrc} /></Label>
+        <Label text={tf('from')} err={err('fromText')}><SuggestInput className={INPUT} value={from} maxLength={200} placeholder={tf(`fromPh.${dir}`)} onChange={setFrom} remote={fromSrc} /></Label>
+        <Label text={tf('to')} err={err('toText')}><SuggestInput className={INPUT} value={to} maxLength={200} placeholder={tf(`toPh.${dir}`)} onChange={setTo} remote={toSrc} /></Label>
       </div>
       <Label text={tf('cargo')} err={err('cargoName')}><SuggestInput className={INPUT} value={cargo} maxLength={120} placeholder={tf('cargoPh')} onChange={setCargo} local={cargoLocal} remote={cargoTypes} min={3} /></Label>
 
       <div>
         <p className="text-xs font-semibold text-muted">{tf('wagonType')}</p>
+        {rec.length ? <p className="mt-0.5 text-xs text-teal-ink">{tf('recommend', { types: rec.map((w) => LISTING_LABELS[lang].wagonType[w]).join(', ') })}</p> : null}
         <div className="mt-1 flex flex-wrap gap-1.5">
           <button type="button" aria-pressed={!wagonType} onClick={() => setWagonType('')} className={CHIP(!wagonType)}>{t('anyType')}</button>
-          {WAGON_TYPES.map((w) => <button key={w} type="button" aria-pressed={wagonType === w} onClick={() => setWagonType(w)} className={CHIP(wagonType === w)}>{LISTING_LABELS[lang].wagonType[w]}</button>)}
+          {WAGON_TYPES.map((w) => <button key={w} type="button" aria-pressed={wagonType === w} onClick={() => setWagonType(w)} className={`${CHIP(wagonType === w)} ${wagonType !== w && rec.includes(w) ? 'ring-2 ring-teal/40' : ''}`}>{LISTING_LABELS[lang].wagonType[w]}</button>)}
         </div>
       </div>
 
       <div className="grid grid-cols-3 items-end gap-2">
         <Label text={tf('wagons')} err={err('wagonsCount')}><input className={`${INPUT} font-mono`} value={wagons} inputMode="numeric" onChange={(e) => setWagons(e.target.value.replace(/\D/g, '').slice(0, 3))} /></Label>
-        <Label text={tf('weight')} opt={tf('optional')} err={err('weightT')}><input className={`${INPUT} font-mono`} value={weight} inputMode="decimal" onChange={(e) => setWeight(e.target.value.replace(/[^\d.]/g, ''))} /></Label>
+        <Label text={tf('weight')} opt={tf('optional')} err={load ? null : err('weightT')}><input className={`${INPUT} font-mono`} value={weight} inputMode="decimal" onChange={(e) => setWeight(e.target.value.replace(/[^\d.]/g, ''))} /></Label>
         <Label text={tf('date')} opt={tf('optional')} err={err('loadDate')}><input className={`${INPUT} px-2`} type="date" value={date} min={uzLocalDate(new Date())} onChange={(e) => setDate(e.target.value)} /></Label>
       </div>
+      {/* Logik nazorat: ikkala son yozilishi bilan jonli. Me'yordan chiqsa yuborish to'xtaydi (validateRequest ham shu qoida) */}
+      {load ? (
+        <p role="alert" className="-mt-2 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
+          {tf(load.code === 'OVERLOAD' ? 'loadOver' : 'loadUnder', { per: load.perWagon, type: typeName, min: load.min, max: load.max })}
+        </p>
+      ) : perWagon != null ? <p className="-mt-2 text-xs text-muted">{tf('loadOk', { per: perWagon })}</p> : null}
 
       <div>
         <p className="text-xs font-semibold text-muted">{tf('needs')}</p>

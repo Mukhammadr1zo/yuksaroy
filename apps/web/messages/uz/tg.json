@@ -481,7 +481,11 @@
         "privacy": "So'rov faqat admin tasdiqlagan vagon egalari, ekspeditor va deklarantlarga boradi.",
         "send": "So'rovni yuborish",
         "sending": "Yuborilmoqda",
-        "fix": "Belgilangan maydonlarni to'g'rilang"
+        "fix": "Belgilangan maydonlarni to'g'rilang",
+        "recommend": "Bu yuk uchun tavsiya: {types}",
+        "loadOk": "1 vagonga {per} t",
+        "loadUnder": "Xato: 1 vagonga {per} t to'g'ri keladi, {type} uchun bu juda kam (kamida {min} t). Jami tonnani yoki vagon sonini tekshiring.",
+        "loadOver": "Xato: 1 vagonga {per} t to'g'ri keladi, {type} ko'pi bilan {max} t ko'taradi. Vagon sonini oshiring yoki tonnani kamaytiring."
       },
       "detail": {
         "eyebrow": "Temir yo'l so'rovi",
@@ -512,7 +516,8 @@
         "notFound": "So'rov topilmadi",
         "all": "Temir yo'l yuki"
       },
-      "wagonsN": "{n} vagon"
+      "wagonsN": "{n} vagon",
+      "anyWagon": "vagon"
     }
   }
 }
