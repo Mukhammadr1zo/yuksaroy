@@ -138,7 +138,8 @@ export function FleetView({ orgHref, card, external }: { orgHref: string; card: 
                 <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${w.loaded ? 'bg-teal text-white' : 'bg-line text-ink'}`}>{t(`state.${w.loaded ? 'loaded' : 'empty'}`)}</span>
                 {isIdle(w) ? <span className="ml-auto rounded-full bg-amber-soft px-2 py-0.5 text-[11px] font-semibold text-amber-ink">{t('idle', { n: Math.floor(w.idleDays ?? 0) })}</span> : null}
               </div>
-              <p className="mt-1 text-sm"><b>{w.station || '-'}</b>{w.dest ? <span className="text-muted"> → {w.dest}</span> : null}</p>
+              {/* Bo'sh vagonda spravka manzilni ko'pincha turgan stansiyasining o'zi deb yozadi: "Айритом → Айритом" shovqin */}
+              <p className="mt-1 text-sm"><b>{w.station || '-'}</b>{w.dest && key(w.dest) !== key(w.station) ? <span className="text-muted"> → {w.dest}</span> : null}</p>
               {w.loaded && (w.cargo || w.from) ? (
                 <p className="text-xs text-muted">{[w.cargo, w.from ? t('from', { from: w.from }) : ''].filter(Boolean).join(' · ')}</p>
               ) : null}
