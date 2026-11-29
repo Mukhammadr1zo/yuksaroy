@@ -17,6 +17,7 @@ import { ApiError, post } from '@/lib/api';
 import type { FieldErrors, MarketRequest } from '@/lib/types-market';
 import { haptic, useClosingConfirmation, useTg } from '@/components/tg/TgProvider';
 import { BTN, CHIP, CARD, Err, INPUT, useLang } from '@/components/tg/bits';
+import { SuggestInput, cargoTypes, mainCargo, stations } from '@/components/tg/suggest';
 
 const isDir = (v: string | null): v is RailDirection => !!v && (RAIL_DIRECTIONS as readonly string[]).includes(v);
 /** Server bilan bir xil qoida (domain validateRequest); sarlavha serverda yo'l va vagon sonidan tuziladi */
@@ -58,6 +59,9 @@ function RailForm() {
   const [tried, setTried] = useState(false);
   const [failed, setFailed] = useState<string | null>(null);
   const dirty = !!(from || to || cargo || wagons);
+  // Takliflar manbalari: bir marta yaratiladi, aks holda har harfda qidiruv qayta boshlanardi
+  const stationSrc = useMemo(() => stations(lang), [lang]);
+  const cargoLocal = useMemo(() => mainCargo(lang), [lang]);
   useClosingConfirmation(dirty && !busy);
 
   const body = useMemo(() => ({
@@ -112,10 +116,10 @@ function RailForm() {
       </div>
 
       <div className="grid grid-cols-2 gap-2">
-        <Label text={tf('from')} err={err('fromText')}><input className={INPUT} value={from} maxLength={200} placeholder={tf(`fromPh.${dir}`)} onChange={(e) => setFrom(e.target.value)} /></Label>
-        <Label text={tf('to')} err={err('toText')}><input className={INPUT} value={to} maxLength={200} placeholder={tf(`toPh.${dir}`)} onChange={(e) => setTo(e.target.value)} /></Label>
+        <Label text={tf('from')} err={err('fromText')}><SuggestInput className={INPUT} value={from} maxLength={200} placeholder={tf(`fromPh.${dir}`)} onChange={setFrom} remote={stationSrc} /></Label>
+        <Label text={tf('to')} err={err('toText')}><SuggestInput className={INPUT} value={to} maxLength={200} placeholder={tf(`toPh.${dir}`)} onChange={setTo} remote={stationSrc} /></Label>
       </div>
-      <Label text={tf('cargo')} err={err('cargoName')}><input className={INPUT} value={cargo} maxLength={120} placeholder={tf('cargoPh')} onChange={(e) => setCargo(e.target.value)} /></Label>
+      <Label text={tf('cargo')} err={err('cargoName')}><SuggestInput className={INPUT} value={cargo} maxLength={120} placeholder={tf('cargoPh')} onChange={setCargo} local={cargoLocal} remote={cargoTypes} min={3} /></Label>
 
       <div>
         <p className="text-xs font-semibold text-muted">{tf('wagonType')}</p>
