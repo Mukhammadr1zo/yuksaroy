@@ -49,7 +49,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...hubs('carriers', listings.filter((l) => l.kind === 'TRUCK')),
   ];
   // /k/<slug> do'koni sitemap'da yo'q: u /companies/<slug> ga canonical qilingan
-  const paths = [...STATIC, ...HUBS, ...terminals.map((t) => `/terminals/${t.slug}`), ...listingPaths, ...companies.map((c) => `/companies/${c.slug ?? c.id}`)];
+  // Terminal sahifalari sitemapda yo'q (egasi qarori 2026-11-29, B varianti): ular faqat terminal obunachisiga
+  // ochiq, Google esa obunasiz ko'radi va sahifa noindex. Viloyat hublari qoladi (qulflangan kartalar, sonlar)
+  const paths = [...STATIC, ...HUBS, ...listingPaths, ...companies.map((c) => `/companies/${c.slug ?? c.id}`)];
   return paths.flatMap((p) => routing.locales.map((l) => ({
     url: url(l, p),
     alternates: { languages: Object.fromEntries(routing.locales.map((x) => [x, url(x, p)])) },

@@ -5,6 +5,7 @@ import { PrismaListingRepository } from '../../listings/infrastructure/prisma-li
 import { CurrentUserId, JwtGuard } from '../../identity/presentation/jwt.guard';
 import { SubscriptionService } from '../../subscription/subscription.service';
 import { CATALOG_REPOSITORY, type CatalogRepository } from '../domain/ports';
+import { TerminalViewer } from '../../subscription/terminal-viewer';
 import { CatalogController } from './catalog.controller';
 
 /**
@@ -15,8 +16,8 @@ import { CatalogController } from './catalog.controller';
  * va telefon qaytmaydi, faqat 402 va narx (devor shu narxni ko'rsatadi). Javob shakli ochiq
  * katalog bilan aynan bir xil: mantiq CatalogController dan olinadi, ikki nusxa yozilmaydi.
  *
- * Ochiq `/terminals` (sayt sahifalari, sitemap, bot) hozircha o'zgarmaydi: uni yopish
- * saytni ham yopadi, bu egasi bilan alohida kelishiladi.
+ * Ochiq `/terminals` ham obunasizga qulflangan karta beradi (TerminalViewer, B varianti), lekin
+ * Mini App Bearer bilan shu yerdan oladi: 402 bo'lsa devor chizadi. Ichki chaqiruvda `req` yo'q, ya'ni to'liq.
  */
 @ApiTags('catalog')
 @ApiCookieAuth('ys_access')
@@ -29,8 +30,9 @@ export class PaidTerminalsController {
     @Inject(CATALOG_REPOSITORY) repo: CatalogRepository,
     listings: PrismaListingRepository,
     private readonly subs: SubscriptionService,
+    viewer: TerminalViewer,
   ) {
-    this.catalog = new CatalogController(repo, listings);
+    this.catalog = new CatalogController(repo, listings, viewer);
   }
 
   /** Obuna bormi; yo'q bo'lsa 402 va oylik narx. */

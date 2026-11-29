@@ -110,6 +110,21 @@
       "uzum": "If the link does not open: in the Uzum Bank app find the YukSaroy service and enter {account} as the account number.",
       "after": "The subscription turns on by itself as soon as the payment goes through, no admin approval needed.",
       "manual": "Or a bank transfer"
+    },
+    "terminalLock": {
+      "cardTitle": "Terminal name for subscribers",
+      "cardHint": "Name, station and address open with the terminal subscription",
+      "cta": "Subscribe",
+      "banner": "Terminal names, locations and booking are for terminal subscribers. {price} per month.",
+      "pageTitle": "This terminal is for subscribers",
+      "pageLead": "Unloading, loading, storage and bonded terminals open with a separate subscription.",
+      "f1": "Every terminal: name, station and address",
+      "f2": "Tariffs, free slots today and booking",
+      "f3": "All terminals on the map",
+      "price": "{price} per month",
+      "bookingTitle": "Booking is for subscribers",
+      "bookingLead": "Booking a slot and choosing a terminal open with the terminal subscription.",
+      "toList": "Terminal list"
     }
   }
 }

@@ -7,12 +7,15 @@ import { CardPhoto } from '@/components/catalog/CardPhoto';
 import { CardPending } from '@/components/catalog/CardPending';
 import { IntentLink } from '@/components/site/IntentLink';
 import { KycBadge } from '@/components/catalog/KycBadge';
+import { LockedTerminalCard } from '@/components/catalog/TerminalLock';
 
 // Kartadagi tarif ustuni: shu tartibda, bor bo'lganlari
 const STACK = ['LOAD', 'UNLOAD', 'STORAGE'] as const;
 
 /** Katalog kartasi: ravoq rasm (96×72), nom, 24/7 chip, xizmatlar, tarif ustuni, bugungi bo'sh slot, masofa. */
 export async function TerminalCard({ t }: { t: T }) {
+  // Obunasizga qulflangan karta (egasi qarori 2026-11-29): nomsiz, havolasiz, obunaga olib boradi
+  if (t.locked) return <LockedTerminalCard t={t} />;
   const locale = await getLocale();
   // Bitta ildiz tarjimon: card, kind, service, region, filter nomfazolari
   const c = await getTranslations();

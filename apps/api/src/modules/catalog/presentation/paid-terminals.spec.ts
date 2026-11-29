@@ -23,7 +23,7 @@ function setup(grants: string[]) {
     isActive: async (_u: string, g?: string) => !g || grants.includes(g),
     priceFor: async () => 49_000,
   } as unknown as SubscriptionService;
-  return { c: new PaidTerminalsController(repo, {} as PrismaListingRepository, subs), calls };
+  return { c: new PaidTerminalsController(repo, {} as PrismaListingRepository, subs, {} as never), calls };
 }
 
 async function wall(fn: () => Promise<unknown>) {

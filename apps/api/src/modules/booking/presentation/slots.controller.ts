@@ -6,6 +6,7 @@ import { CurrentUserId, JwtGuard } from '../../identity/presentation/jwt.guard';
 import { AuditService } from '../../../common/audit.service';
 import { ManageSlotsUseCase } from '../application/manage-slots.usecase';
 import { HoldSlotUseCase } from '../application/hold-slot.usecase';
+import { TerminalViewer } from '../../subscription/terminal-viewer';
 import { IpBucket } from '../../../common/ip-bucket';
 
 class SlotWindowDto {
@@ -33,7 +34,7 @@ const holdBucket = new IpBucket(20, 600_000);
 @ApiTags('booking')
 @Controller()
 export class SlotsController {
-  constructor(private readonly slots: ManageSlotsUseCase, private readonly holds: HoldSlotUseCase, private readonly audit: AuditService) {}
+  constructor(private readonly slots: ManageSlotsUseCase, private readonly holds: HoldSlotUseCase, private readonly audit: AuditService, private readonly viewer: TerminalViewer) {}
 
   /** Ochiq: terminalning bo'sh slotlari (default bugundan 14 kun). */
   @Get('terminals/:id/slots')
@@ -57,8 +58,10 @@ export class SlotsController {
   }
 
   @Post('slots/:id/hold') @HttpCode(201) @UseGuards(JwtGuard) @ApiCookieAuth('ys_access')
-  hold(@CurrentUserId() userId: string, @Param('id') id: string, @Body() dto: HoldDto) {
+  async hold(@CurrentUserId() userId: string, @Param('id') id: string, @Body() dto: HoldDto) {
     if (!holdBucket.take(userId)) throw new HttpException({ code: 'RATE_LIMITED' }, 429);
+    // Bron faqat terminal obunachisiga (egasi qarori 2026-11-29): obunasizga 402 va narx
+    await this.viewer.assertFull(userId);
     return this.holds.hold(userId, id, dto?.orgId ?? null);
   }
 

@@ -3,7 +3,8 @@ import { cookies } from 'next/headers';
 import { notFound } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
 import { BOOKING, REVIEW } from '@yuksaroy/domain';
-import { sapi, sapiOrNull } from '@/lib/server-api';
+import { isLocked, sapi, uapiOrLocked } from '@/lib/server-api';
+import { TerminalLockPanel } from '@/components/catalog/TerminalLock';
 import { DAYS, hoursEntered, hoursSummary, isOpenNow, num, pricePer, som, uzTime, uzToday } from '@/lib/format';
 import type { Slot, TerminalDetail } from '@/lib/types';
 import { TerminalReviews } from '@/components/reviews/TerminalReviews';
@@ -23,7 +24,9 @@ import { ReportButton } from '@/components/site/ReportButton';
 import { KycBadge } from '@/components/catalog/KycBadge';
 import { AdSlot } from '@/components/site/AdSlot';
 
-export const revalidate = 300;
+// Keshsiz: sahifa odamga qarab farq qiladi. Obunasizga (Google ham) terminal o'rnida obuna devori va
+// noindex (egasi qarori 2026-11-29, B varianti: sayt ham yopiq, SEO yo'qolishi kelishilgan).
+export const dynamic = 'force-dynamic';
 
 // JSON-LD uchun hafta kunlari (lib/format DAYS tartibida)
 const SCHEMA_DAY: Record<string, string> = { mon: 'Monday', tue: 'Tuesday', wed: 'Wednesday', thu: 'Thursday', fri: 'Friday', sat: 'Saturday', sun: 'Sunday' };
@@ -32,8 +35,9 @@ type Params = { params: Promise<{ locale: string; slug: string }> };
 
 export async function generateMetadata({ params }: Params) {
   const { locale, slug } = await params;
-  const [t, tm, tk] = await Promise.all([sapiOrNull<TerminalDetail>(`/terminals/${slug}`), getTranslations({ locale, namespace: 'meta.terminal' }), getTranslations({ locale, namespace: 'kind' })]);
+  const [t, tm, tk, tl] = await Promise.all([uapiOrLocked<TerminalDetail>(`/terminals/${slug}`), getTranslations({ locale, namespace: 'meta.terminal' }), getTranslations({ locale, namespace: 'kind' }), getTranslations({ locale, namespace: 'subscription.terminalLock' })]);
   if (!t) return { title: tm('notFound') };
+  if (isLocked(t)) return { title: tl('pageTitle'), robots: { index: false, follow: false } };
   const station = t.station?.nameUz ?? t.stationNameRaw ?? '';
   const head = station ? tm('head', { kind: tk(t.kind), station }) : tk(t.kind);
   // Ish vaqti yo'q bo'lsa "kiritilmagan" deb yozilmaydi: reestrdagi viloyat, yo'l uzunligi va sig'im aytiladi
@@ -51,8 +55,9 @@ export async function generateMetadata({ params }: Params) {
 
 export default async function TerminalPage({ params }: Params) {
   const { locale, slug } = await params;
-  const t = await sapiOrNull<TerminalDetail>(`/terminals/${slug}`);
+  const t = await uapiOrLocked<TerminalDetail>(`/terminals/${slug}`);
   if (!t) notFound();
+  if (isLocked(t)) return <div className="px-6 py-12"><TerminalLockPanel variant="page" priceSom={t.priceSom} /></div>;
   const today = uzToday();
   // tr: terminal nomfazosi; tn nav, tc common, tk kind, ts service, trj rju, td hafta kunlari
   const [horizonSlots, c, tr, tn, tc, tk, ts, trj, td] = await Promise.all([

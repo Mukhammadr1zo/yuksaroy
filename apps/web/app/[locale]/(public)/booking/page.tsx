@@ -2,7 +2,8 @@ import type { Metadata } from 'next';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { CalculatorIcon, CalendarCheckIcon, ChatCircleTextIcon } from '@phosphor-icons/react/dist/ssr';
 import { Link } from '@/i18n/navigation';
-import { sapi, spost } from '@/lib/server-api';
+import { sapi, uapi, upost } from '@/lib/server-api';
+import { TerminalLockPanel } from '@/components/catalog/TerminalLock';
 import { pricePer, som, unitLabel, uzDayShort, uzTime, uzToday } from '@/lib/format';
 import type { Page, QuoteResponse, Slot, Stats, TerminalCard } from '@/lib/types';
 import { BTN, CtaBand } from '@/components/marketing/bits';
@@ -10,7 +11,8 @@ import { alt } from '@/lib/seo';
 import { DashLink } from '@/components/site/DashLink';
 import { DemoBadge } from '@/components/market/bits';
 
-export const revalidate = 300;
+// Keshsiz: bron faqat terminal obunachisiga (egasi qarori 2026-11-29), sahifa odamga qarab farq qiladi
+export const dynamic = 'force-dynamic';
 type Params = { params: Promise<{ locale: string }> };
 // Misol yuki: bitta yarim vagon
 const WEIGHT_T = 62;
@@ -34,8 +36,9 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
  * va sahifada "Namuna" belgisi bilan.
  */
 async function pickTerminal() {
-  const list = await sapi<Page<TerminalCard>>('/terminals?limit=50&sort=price', 300).catch(() => null);
-  return list?.items.filter((x) => x.status === 'ACTIVE' && x.tariffs?.length)
+  const list = await uapi<Page<TerminalCard>>('/terminals?limit=50&sort=price').catch(() => null);
+  // Obunasizga kartalar qulflangan: jonli misol o'rniga bron devori chiziladi
+  return list?.items.filter((x) => x.status === 'ACTIVE' && x.tariffs?.length && !x.locked)
     .sort((a, b) => Number(!!a.isDemo) - Number(!!b.isDemo) || (a.fromPriceTiyin ?? Infinity) - (b.fromPriceTiyin ?? Infinity))[0] ?? null;
 }
 
@@ -45,9 +48,11 @@ export default async function BookingPage({ params }: Params) {
   setRequestLocale(locale);
   const today = uzToday();
   const to = new Date(Date.parse(today) + 14 * 864e5).toISOString().slice(0, 10);
-  const [t, ts, tt, stats, term] = await Promise.all([getTranslations('booking'), getTranslations('service'), getTranslations('terminal'), sapi<Stats>('/stats', 60).catch(() => null), pickTerminal()]);
+  const [t, ts, tt, stats, term, probe] = await Promise.all([getTranslations('booking'), getTranslations('service'), getTranslations('terminal'), sapi<Stats>('/stats', 60).catch(() => null), pickTerminal(), uapi<Page<TerminalCard>>('/terminals?limit=1').catch(() => null)]);
+  // Obunasiz: ro'yxat qulflangan karta beradi, demak bron ham yopiq
+  const lockedOut = !!probe?.items.some((x) => x.locked);
   const [quote, slots] = term ? await Promise.all([
-    spost<QuoteResponse>('/quote', { terminalId: term.id, operation: 'LOAD', weightKg: WEIGHT_T * 1000, wagonCount: 1, services: ['WEIGH'] }).catch(() => null),
+    upost<QuoteResponse>('/quote', { terminalId: term.id, operation: 'LOAD', weightKg: WEIGHT_T * 1000, wagonCount: 1, services: ['WEIGH'] }).catch(() => null),
     sapi<Slot[]>(`/terminals/${term.id}/slots?from=${today}&to=${to}`, 60).catch(() => [] as Slot[]),
   ]) : [null, [] as Slot[]];
   const offer = quote?.offers.find((o) => o.terminal.id === term?.id) ?? null;
@@ -94,6 +99,7 @@ export default async function BookingPage({ params }: Params) {
         <div className="mx-auto grid max-w-6xl gap-8 px-6 py-14 md:py-16 lg:grid-cols-[1.5fr_1fr]">
           <div className="min-w-0">
             <h2 className="font-display text-2xl font-bold text-navy md:text-3xl">{t('example.heading')}</h2>
+            {lockedOut ? <div className="mt-6"><TerminalLockPanel variant="booking" /></div> : null}
             {term && offer ? (
               <>
                 <p className="mt-2 max-w-[62ch] text-muted">{term.isDemo ? <><DemoBadge /> </> : null}{t('example.lead', { terminal: term.name, weight: WEIGHT_T })}</p>

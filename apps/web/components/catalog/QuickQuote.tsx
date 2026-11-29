@@ -132,15 +132,18 @@ function Offer({ o, full, dark }: { o: QuoteOffer; full: boolean; dark: boolean 
   const tu = useTranslations('unit');
   const tk = useTranslations('kind');
   const tdm = useTranslations('terminal');
+  const tl = useTranslations('subscription.terminalLock');
   const muted = dark ? 'text-white/60' : 'text-muted';
+  // Obunasizga taklif nomsiz (2026-11-29): narx ko'rinadi, terminal va bron obuna bilan
+  const lockedT = !!o.terminal.locked;
   return (
     <div className={`rounded-xl border p-4 ${dark ? 'border-white/15 bg-white/5' : 'border-line bg-white'}`}>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0 wrap-anywhere">
-          <Link href={`/terminals/${o.terminal.slug}`} className="font-bold hover:text-teal-ink">{o.terminal.name}</Link>
+          {lockedT ? <p className="font-bold">{tl('cardTitle')}</p> : <Link href={`/terminals/${o.terminal.slug}`} className="font-bold hover:text-teal-ink">{o.terminal.name}</Link>}
           {/* Namuna narxi ham ko'rinadi, lekin buyurtmani tasdiqlaydigan egasi yo'q: bron qilishdan oldin bilinsin */}
           {o.terminal.isDemo ? <> <DemoBadge /></> : null}
-          <p className={`text-xs ${muted}`}>{tk(o.terminal.kind)}, {stationName(o.terminal)}{o.terminal.is24h ? ', 24/7' : ''}{!o.terminal.claimed ? t('offer.approxTariff') : ''}</p>
+          <p className={`text-xs ${muted}`}>{tk(o.terminal.kind)}{lockedT ? '' : `, ${stationName(o.terminal)}`}{o.terminal.is24h ? ', 24/7' : ''}{!o.terminal.claimed ? t('offer.approxTariff') : ''}</p>
         </div>
         <p className={`font-display text-xl font-bold tabular-nums ${dark ? 'text-white' : 'text-navy'}`}>{som(o.totalTiyin, locale)}</p>
       </div>
@@ -161,12 +164,16 @@ function Offer({ o, full, dark }: { o: QuoteOffer; full: boolean; dark: boolean 
         </table>
       )}
       {o.missing.length > 0 && <p className="mt-2 text-xs text-amber">{t('offer.missing', { services: o.missing.map((m) => ts(m)).join(', ') })}</p>}
+      {lockedT ? (
+        <div className="mt-3"><Link href="/dashboard/subscription?plan=terminal" className={`inline-flex rounded-full px-4 py-1.5 text-sm font-semibold text-white ${dark ? 'bg-teal hover:bg-teal-ink' : 'bg-navy hover:bg-navy-2'}`}>{tl('cta')}</Link></div>
+      ) : (
       <div className="mt-3 flex gap-2">
         <Link href={`/terminals/${o.terminal.slug}`} className={`rounded-full border px-4 py-1.5 text-sm font-semibold ${dark ? 'border-white/20 hover:bg-white/10' : 'border-line hover:bg-sand'}`}>{tb('passport')}</Link>
         {/* Kirmaganni proxy /login?next=... ga yuboradi; kirgan vizardga shu terminal bilan tushadi */}
         {/* 2026-10-07 egasi qarori: namuna terminalga buyurtma bermaydi, havola o'rniga izoh */}
         {o.terminal.isDemo ? null : <DashLink href={`/dashboard/orders/new?terminal=${o.terminal.slug}`} className={`rounded-full px-4 py-1.5 text-sm font-semibold text-white ${dark ? 'bg-teal hover:bg-teal-ink' : 'bg-navy hover:bg-navy-2'}`}>{t('offer.book')}</DashLink>}
       </div>
+      )}
       {o.terminal.isDemo ? <p className="mt-2 text-xs text-muted">{tdm('demoNoBook')}</p> : null}
     </div>
   );

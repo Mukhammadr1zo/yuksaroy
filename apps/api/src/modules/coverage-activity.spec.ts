@@ -67,12 +67,12 @@ describe('slots.close', () => {
   const slots = (closed: boolean) => ({ setSlotClosed: async () => ({ id: 's1', localDate: '2026-12-01', status: closed ? 'CLOSED' : 'OPEN' }) });
   it('yopish: terminal va sana yoziladi', async () => {
     const { rows, audit } = auditSink();
-    await new SlotsController(slots(true) as never, {} as never, audit).close('u1', 't1', 's1', { closed: true });
+    await new SlotsController(slots(true) as never, {} as never, audit, {} as never).close('u1', 't1', 's1', { closed: true });
     expect(rows[0]).toMatchObject({ action: 'slots.close', entityId: 't1', meta: { terminalId: 't1', date: '2026-12-01' } });
   });
   it("qayta ochish xabar qilinmaydi", async () => {
     const { rows, audit } = auditSink();
-    await new SlotsController(slots(false) as never, {} as never, audit).close('u1', 't1', 's1', { closed: false });
+    await new SlotsController(slots(false) as never, {} as never, audit, {} as never).close('u1', 't1', 's1', { closed: false });
     expect(rows).toHaveLength(0);
   });
 });

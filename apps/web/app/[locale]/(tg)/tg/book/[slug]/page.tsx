@@ -18,6 +18,7 @@ import { PriceLines, slotLabel } from '@/components/order/bits';
 import { haptic, useClosingConfirmation, useMainButton } from '@/components/tg/TgProvider';
 import { BTN_GHOST, CARD, CHIP, Err, INPUT, Row, Skeleton } from '@/components/tg/bits';
 import { DemoBadge } from '@/components/market/bits';
+import { TerminalPaywall } from '@/components/tg/TerminalLock';
 
 const STEPS = ['cargo', 'slot', 'confirm'] as const;
 const shipper = (m: Membership) => m.isOwner || m.roles.includes('CLIENT') || m.roles.includes('FORWARDER');
@@ -34,6 +35,8 @@ export default function TgBookPage() {
   const [orgs, setOrgs] = useState<Membership[] | null>(null);
   const [orgId, setOrgId] = useState('');
   const [err, setErr] = useState<string | null>(null);
+  /** Bron faqat terminal obunachisiga (egasi qarori 2026-11-29): 402 bo'lsa devor, narx bilan */
+  const [wall, setWall] = useState<{ priceSom: number | null } | null>(null);
   const [busy, setBusy] = useState(false);
   const [operation, setOperation] = useState<Operation>('UNLOAD');
   const [station, setStation] = useState<StationPick | null>(null);
@@ -51,7 +54,8 @@ export default function TgBookPage() {
   useClosingConfirmation(step > 0);
 
   useEffect(() => {
-    api<TerminalDetail>(`/terminals/${slug}`).then((x) => { setTerminal(x); setStation(x.station); }).catch(() => setErr(t('err.STATION')));
+    api<TerminalDetail>(`/terminals/${slug}`).then((x) => { setTerminal(x); setStation(x.station); })
+      .catch((e) => (e instanceof ApiError && e.status === 402 ? setWall({ priceSom: e.body?.priceSom ?? null }) : setErr(t('err.STATION'))));
     api<Membership[]>('/orgs/mine').then((ms) => { const s = ms.filter(shipper); setOrgs(s); setOrgId(s[0]?.orgId ?? ''); }).catch(() => setOrgs([]));
   }, [slug, t]);
 
@@ -135,6 +139,8 @@ export default function TgBookPage() {
     : { text: busy ? t('sending') : t('submit'), onClick: () => void submit(), disabled: !hold };
   useMainButton({ ...main, busy, show: !terminal?.isDemo });
   const selectedSlot = useMemo(() => slots.find((s) => s.id === hold?.slotId) ?? null, [slots, hold]);
+
+  if (wall) return <main id="main" className="mx-auto max-w-md px-4 pb-8 pt-4"><TerminalPaywall priceSom={wall.priceSom} /></main>;
 
   // Namuna terminalga to'g'ridan-to'g'ri havola ochilsa: shakl o'rniga izoh (API ham rad etadi, DEMO_TARGET)
   if (terminal?.isDemo) {

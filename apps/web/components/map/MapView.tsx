@@ -18,6 +18,7 @@ import { MAX_BOUNDS, PIN, STYLE, UZ_BOUNDS, WORKER_URL, addBaseLayers, localize,
 import { addPinIcons } from './pinIcons';
 import { FREE_CHIP, KINDS, effective, inArea, materialize, parseState, toParams, withoutChip, type Area, type Kind, type MapState } from './state';
 import { StripFrame } from './StripFrame';
+import { authHeaders } from '@/lib/api';
 
 setWorkerUrl(WORKER_URL);
 
@@ -282,7 +283,8 @@ export function MapView({ initial, cards, compact = false, bare = false, only, a
   useEffect(() => {
     const ctl = new AbortController();
     setFailed(false);
-    fetch('/api/v1/map-objects.geojson', { signal: ctl.signal })
+    // Kim ekani (cookie yoki Mini App Bearer): terminal nuqtalari faqat terminal obunachisiga (2026-11-29)
+    fetch('/api/v1/map-objects.geojson', { signal: ctl.signal, credentials: 'include', headers: authHeaders() })
       .then((r) => (r.ok ? r.json() : app ? Promise.reject(new Error('geojson')) : EMPTY))
       .catch(() => (app ? null : EMPTY))
       .then((d: FC | null) => {

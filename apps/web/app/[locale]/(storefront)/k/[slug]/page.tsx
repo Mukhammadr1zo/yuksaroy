@@ -4,7 +4,7 @@ import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { GlobeIcon, TelegramLogoIcon } from '@phosphor-icons/react/dist/ssr';
 import type { OrgKind, SearchLang } from '@yuksaroy/domain';
 import { Link } from '@/i18n/navigation';
-import { sapiOrNull } from '@/lib/server-api';
+import { uapiOrNull } from '@/lib/server-api';
 import { PhoneReveal } from '@/components/catalog/PhoneReveal';
 import { num } from '@/lib/format';
 import type { CompanyStorefront } from '@/lib/types-urgent';
@@ -16,7 +16,8 @@ import { LogoMark } from '@/components/site/Logo';
 import { url } from '@/lib/seo';
 
 type Params = { params: Promise<{ locale: string; slug: string }> };
-const load = (slug: string) => sapiOrNull<CompanyStorefront>(`/companies/${slug}`, 60);
+// Cookie bilan: terminallar obunasizga qulflangan (2026-11-29)
+const load = (slug: string) => uapiOrNull<CompanyStorefront>(`/companies/${slug}`);
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { locale, slug } = await params;
