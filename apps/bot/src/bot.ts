@@ -171,7 +171,7 @@ const T: Record<Lang, {
     terminals: (n) => `${n} terminal`, free: (n) => `${n} tasida bugun bo'sh joy`, cheapest: (p) => `eng arzon ${p}`, nearest: (km) => `eng yaqini ${km} km`,
     slots: (n) => (n > 0 ? `Bugun ${n} ta bo'sh joy` : "Bugun bo'sh joy yo'q"),
     contactBtn: "📱 Telefon raqamimni yuborish",
-    welcome: "YukSaroy ga xush kelibsiz.\nVagon raqamini shunchaki yuborsangiz, oxirgi joylashuvi chiqadi. Terminal uchun nima kerakligini oddiy so'zlar bilan yozing.",
+    welcome: "YukSaroy: vagon qayerda, terminal, avto va boshqa xizmatlar bir joyda. Pastdagi tugmani bosing.",
     askPhone: "Platformaga kirish kodini shu yerda olasiz. Avval telefon raqamingizni tasdiqlang:",
     askPhoneLogin: 'Kirish uchun telefon raqamingizni tasdiqlang.',
     ownContactOnly: "Iltimos, faqat o'z raqamingizni yuboring. Buning uchun pastdagi tugmadan foydalaning.",
@@ -190,7 +190,7 @@ const T: Record<Lang, {
     terminals: (n) => `${n} ${qtyWord('ru', 'terminals', n)}`, free: (n) => `${n} со свободными местами сегодня`, cheapest: (p) => `дешевле всего ${p}`, nearest: (km) => `ближайший ${km} км`,
     slots: (n) => (n > 0 ? `Сегодня свободно: ${n} ${qtyWord('ru', 'slots', n)}` : 'Сегодня свободных мест нет'),
     contactBtn: "📱 Отправить мой номер",
-    welcome: 'Добро пожаловать в YukSaroy.\nОтправьте номер вагона, и придёт его последнее местоположение. Нужен терминал: напишите простыми словами, что нужно.',
+    welcome: 'YukSaroy: где вагон, терминалы, авто и другие услуги в одном месте. Нажмите кнопку ниже.',
     askPhone: 'Код для входа на платформу придёт сюда. Сначала подтвердите номер телефона:',
     askPhoneLogin: 'Для входа подтвердите номер телефона.',
     ownContactOnly: 'Отправьте, пожалуйста, только свой номер. Воспользуйтесь кнопкой ниже.',
@@ -209,7 +209,7 @@ const T: Record<Lang, {
     terminals: (n) => `${n} terminal${n === 1 ? '' : 's'}`, free: (n) => `${n} with free spots today`, cheapest: (p) => `cheapest ${p}`, nearest: (km) => `nearest ${km} km`,
     slots: (n) => (n > 0 ? `${n} free spot${n === 1 ? '' : 's'} today` : 'No free spots today'),
     contactBtn: "📱 Send my phone number",
-    welcome: 'Welcome to YukSaroy.\nSend a wagon number and its last known location comes back. For a terminal, write in plain words what you need.',
+    welcome: 'YukSaroy: where your wagon is, terminals, trucks and other services in one place. Tap the button below.',
     askPhone: 'Your sign-in code will arrive here. First confirm your phone number:',
     askPhoneLogin: 'Confirm your phone number to sign in.',
     ownContactOnly: 'Please send only your own number. Use the button below.',
@@ -368,10 +368,9 @@ type Btn = ReturnType<typeof Markup.button.url> | ReturnType<typeof Markup.butto
 const rowsOf = (rows: (Btn | null)[][]) =>
   rows.map((r) => r.filter((b): b is Btn => b !== null)).filter((r) => r.length > 0);
 const appKeyboard = (lang: Lang) => {
-  // Vagon tugmasi aynan shu yerda: asosiy shikoyat odam /start dan keyin vagon qidiruvi
-  // borligini umuman ko'rmasligi edi. Mini App da APP_URL + /wagon (ya'ni /tg/wagon),
-  // https bo'lmasa sayt tomonidagi /wagon sahifasi ochiladi.
-  const rows = rowsOf([[appBtn(T[lang].app, '', lang)], [appBtn(W[lang].btn, '/wagon', lang)]]);
+  // Bitta tugma (egasi qarori 2026-11-29: "ortiqcha narsalarni olib tashla"): vagon qidiruvi endi
+  // Mini App bosh sahifasining eng tepasida, alohida tugma kerak emas.
+  const rows = rowsOf([[appBtn(T[lang].app, '', lang)]]);
   return rows.length ? Markup.inlineKeyboard(rows) : undefined;
 };
 
@@ -575,7 +574,9 @@ bot.start(async (ctx) => {
   const lang = langOf(ctx.from.language_code);
   report(ctx, 'bot.start', { start: payload?.startsWith('login_') ? 'login' : payload ? payload.slice(0, 32) : undefined });
   await ctx.reply(T[lang].welcome, appKeyboard(lang));
-  await askContact(ctx, lang, T[lang].askPhone);
+  // Telefon faqat saytga kirish havolasi bilan kelganda so'raladi: oddiy /start da ortiqcha qadam edi.
+  // Mini App telefonni o'zi bir tugma bilan so'raydi, bot vagon qidiruvida kerak bo'lsa so'raydi (NOT_LINKED).
+  if (payload?.startsWith('login_')) await askContact(ctx, lang, T[lang].askPhone);
 });
 
 bot.on('contact', async (ctx) => {
@@ -700,6 +701,18 @@ const setCommands = async () => {
       await bot.telegram.setMyCommands(commands, lang ? { language_code: lang } : undefined);
     } catch (e) {
       console.error('bot: setMyCommands', lang ?? 'default', e);
+    }
+  }
+  /*
+   * Chat pastidagi menyu tugmasi Mini App ni ochadi (egasi qarori 2026-11-29: botga kirgan odam
+   * ilovani bir bosishda ochsin). Faqat ommaviy https manzilda: aks holda Telegram rad etadi va
+   * sukut "/" menyusi qoladi. Xato botni yiqitmaydi.
+   */
+  if (WEB_APP) {
+    try {
+      await bot.telegram.setChatMenuButton({ menuButton: { type: 'web_app', text: 'YukSaroy', web_app: { url: APP_URL } } });
+    } catch (e) {
+      console.error('bot: setChatMenuButton', e);
     }
   }
 };
