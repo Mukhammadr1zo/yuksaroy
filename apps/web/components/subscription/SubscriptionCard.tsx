@@ -20,7 +20,7 @@ import { ConsentLine } from '@/components/site/ConsentLine';
 /** Ulangan online to'lov tizimlari: bo'sh obyekt = faqat qo'lda to'lov. */
 type PayLinks = { payme?: string; click?: string; uzum?: { serviceId: string; account: string; url: string } };
 type Pending = { id: string; no: string; months: number; amountTiyin: number; createdAt: string; payInstructions: { method: string; details: string }; payLinks?: PayLinks };
-type Grant = 'PHONE' | 'WAGON';
+type Grant = 'PHONE' | 'WAGON' | 'TERMINAL';
 /** pricePerMonthSom null: shu ruxsatni beradigan tarif hozir sotuvda yo'q. */
 type Plan = { grant: Grant; active: boolean; endsAt: string | null; pricePerMonthSom: number | null };
 type Me = { active: boolean; endsAt: string | null; expired: { endsAt: string; reveals: number } | null; pricePerMonthSom: number; phoneRevealDaily: number; wagonSearchFree: number; wagonSearchDaily?: number; plans: Plan[]; catalog?: PlanCard[]; pending: Pending | null;
@@ -30,7 +30,11 @@ type Created = { order: { id: string; no: string; months: number; amountTiyin: n
 
 const MONTHS = Array.from({ length: 12 }, (_, i) => i + 1);
 
-export function SubscriptionCard() {
+/**
+ * grant: shu ruxsatli tarif oldindan tanlanadi (Mini App terminal devoridagi "Obuna bo'lish" ->
+ * ?plan=terminal). Kod emas, ruxsat bo'yicha: admin tarif kodini o'zgartirsa ham havola ishlayveradi.
+ */
+export function SubscriptionCard({ grant }: { grant?: Grant } = {}) {
   const t = useTranslations('subscription');
   const locale = useLocale();
   const [me, setMe] = useState<Me | null>(null);
@@ -49,8 +53,10 @@ export function SubscriptionCard() {
     api<Me>('/subscription/me').then((m) => {
       setMe(m);
       // Birinchi tarif oldindan tanlangan: forma hech qachon narxsiz turmaydi
-      if (m.catalog?.length) setCode(m.catalog[0]!.code);
+      if (m.catalog?.length) setCode((grant && m.catalog.find((c) => c.grants.length === 1 && c.grants[0] === grant)?.code) || m.catalog[0]!.code);
     }).catch(() => setFailed(true));
+    // grant faqat birinchi ochilishda: keyin odam tanlovini o'zi o'zgartiradi
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [again]);
 
   async function cancelOrder(id: string) {

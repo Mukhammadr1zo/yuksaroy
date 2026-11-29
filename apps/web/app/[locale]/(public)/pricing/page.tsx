@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { CheckIcon } from '@phosphor-icons/react/dist/ssr';
-import { SUBSCRIPTION_GRANTS } from '@yuksaroy/domain';
+import { SUBSCRIPTION_CORE_GRANTS } from '@yuksaroy/domain';
 import { DashLink } from '@/components/site/DashLink';
 import { num } from '@/lib/format';
 import { subscriptionPrice } from '@/lib/subscription-price';
@@ -49,7 +49,7 @@ export default async function PricingPage({ params }: Params) {
   // Ajratilgan karta serverdagi sukut tarif bilan bir xil: hamma ruxsatni beradigan birinchi
   // tarif. Shunchaki birinchisi olinsa, admin arzon vagon tarifini oldinga qo'yganda unga
   // "Hammasi ichida" yorlig'i tushardi. To'liq tarif yo'q bo'lsa birinchisi
-  const full = sub.plans.findIndex((p) => SUBSCRIPTION_GRANTS.every((g) => p.grants.includes(g)));
+  const full = sub.plans.findIndex((p) => SUBSCRIPTION_CORE_GRANTS.every((g) => p.grants.includes(g)));
   const hotIdx = full === -1 ? 0 : full;
   const planCards: Card[] = sub.plans.length
     ? sub.plans.map((p, i) => ({

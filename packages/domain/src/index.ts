@@ -752,8 +752,17 @@ export type AdStatus = (typeof AD_STATUSES)[number];
  * Bitta bayroq o'rniga ro'yxat: telefon raqami va vagon qidiruvi alohida narxlanadi,
  * lekin bitta obuna ikkalasini ham ochishi mumkin (eski obunalar aynan shunday).
  */
-export const SUBSCRIPTION_GRANTS = ['PHONE', 'WAGON'] as const;
+export const SUBSCRIPTION_GRANTS = ['PHONE', 'WAGON', 'TERMINAL'] as const;
 export type SubscriptionGrant = (typeof SUBSCRIPTION_GRANTS)[number];
+/**
+ * Asosiy obuna ruxsatlari: "to'liq obuna" (sukut tarif, narxlar sahifasidagi asosiy karta)
+ * shu ikkalasini beradigan tarif. TERMINAL alohida sotiladi (egasi qarori 2026-11-29:
+ * terminallar ro'yxati alohida to'lov bilan), shuning uchun u "to'liq" shartiga kirmaydi:
+ * aks holda bugungi 99 000 so'mlik obuna sukut tarif bo'lmay qolardi.
+ */
+export const SUBSCRIPTION_CORE_GRANTS = ['PHONE', 'WAGON'] as const satisfies readonly SubscriptionGrant[];
+/** Obunasiz so'rovga terminal ro'yxati yopiq: API shu kod bilan 402 qaytaradi. */
+export const TERMINAL_SUB_REQUIRED = 'TERMINAL_SUB_REQUIRED';
 
 /**
  * Tarif ichida admin belgilay oladigan chegaralar.

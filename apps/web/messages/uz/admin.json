@@ -1115,7 +1115,8 @@
       "offSale": "Sotuvdan olingan",
       "grant": {
         "PHONE": "Telefon raqami",
-        "WAGON": "Vagon qidiruvi"
+        "WAGON": "Vagon qidiruvi",
+        "TERMINAL": "Terminallar ro'yxati"
       }
     },
     "shell": {

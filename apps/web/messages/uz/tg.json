@@ -53,7 +53,7 @@
       "fleet": "Mening vagonlarim",
       "fleetHint": "{n} ta vagon: qayerda, qaysi poyezdda",
       "trial": "{days} kun bepul sinab ko'ring",
-      "trialHint": "Telefon raqamlari va vagon qidiruvi to'liq ochiladi, karta so'ralmaydi",
+      "trialHint": "Telefon raqamlari, vagon qidiruvi va terminallar ochiladi, karta so'ralmaydi",
       "needs": "Xizmat kerak",
       "need": {
         "unload": "Tushirish",
@@ -413,6 +413,18 @@
         "urgent": "Shoshilinch so'rov",
         "listing": "E'lon berish"
       }
+    },
+    "paywall": {
+      "title": "Terminallar obunachilar uchun",
+      "lead": "Tushirish, yuklash, saqlash va bojxona ombori terminallari ro'yxati alohida obuna bilan ochiladi.",
+      "f1": "Har bir terminal: nomi, stansiyasi va joyi",
+      "f2": "Tariflar va bugungi bo'sh joy, bron qilish",
+      "f3": "Xaritada barcha terminallar",
+      "price": "Oyiga {price}",
+      "trial": "Avval {days} kun bepul sinab ko'ring",
+      "cta": "Obuna bo'lish",
+      "checking": "Obuna tekshirilmoqda",
+      "locked": "obuna bilan"
     }
   }
 }

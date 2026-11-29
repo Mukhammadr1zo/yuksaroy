@@ -102,7 +102,11 @@ const inRegion = (o: Obj, regions: RegionCode[]) => !regions.length || regions.i
  * only: faqat shu kalitlar (`kind:id`) chiziladi, masalan do'kon sahifasida tashkilot obyektlari.
  * bare (compact bilan): faqat xarita qatlami; ramkani (StripFrame) chaqiruvchi o'zi chizadi, bosh sahifa shunday qiladi.
  */
-export function MapView({ initial, cards, compact = false, bare = false, only, app = false }: { initial: MapState; cards?: Record<string, ReactNode>; compact?: boolean; bare?: boolean; only?: string[]; app?: boolean }) {
+/*
+ * noTerminals: Mini App'da terminal obunasi yo'q odamga terminal va shahobcha nuqtalari, toifa tugmasi va
+ * "bugun bo'sh joy" chizilmaydi (egasi qarori 2026-11-29: terminallar alohida obuna bilan).
+ */
+export function MapView({ initial, cards, compact = false, bare = false, only, app = false, noTerminals = false }: { initial: MapState; cards?: Record<string, ReactNode>; compact?: boolean; bare?: boolean; only?: string[]; app?: boolean; noTerminals?: boolean }) {
   const locale = useLocale();
   const lang = locale as SearchLang;
   const t = useTranslations('map');
@@ -289,7 +293,7 @@ export function MapView({ initial, cards, compact = false, bare = false, only, a
           const p = f.properties as unknown as Props;
           const [lng, lat] = f.geometry.coordinates as [number, number];
           return { key: `${p.kind}:${p.id}`, p, lng: lng!, lat: lat! };
-        }).filter((o) => !keep || keep.has(o.key)));
+        }).filter((o) => (!keep || keep.has(o.key)) && !(noTerminals && catOf(o.p.kind) === 'terminal')));
       });
     return () => ctl.abort();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -472,7 +476,9 @@ export function MapView({ initial, cards, compact = false, bare = false, only, a
     const path = app ? '/tg/search' : eff.free || eff.cat.length !== 1 ? '/terminals' : CAT_PATH[eff.cat[0]!];
     const p = new URLSearchParams();
     // Qidiruv sahifasida toifa har doim param bilan keladi: bir nechta toifa yoki 'bugun bo'sh' bo'lsa terminal
-    if (app) p.set('cat', eff.free || eff.cat.length !== 1 ? 'terminal' : eff.cat[0]!);
+    // noTerminals: terminal yopiq, havola ko'rinib turgan toifaga (bir nechta bo'lsa texnikaga) olib boradi
+    const shownCats = noTerminals ? eff.cat.filter((c) => c !== 'terminal') : eff.cat;
+    if (app) p.set('cat', noTerminals ? (shownCats.length === 1 ? shownCats[0]! : 'equipment') : eff.free || eff.cat.length !== 1 ? 'terminal' : eff.cat[0]!);
     if (eff.corridorKey) p.set('corridor', eff.corridorKey);
     else if (eff.regions.length) p.set('region', eff.regions.join(','));
     if (eff.near) { p.set('near', `${eff.near[0].toFixed(5)},${eff.near[1].toFixed(5)}`); p.set('radius', String(eff.radius)); }
@@ -619,7 +625,7 @@ export function MapView({ initial, cards, compact = false, bare = false, only, a
           ) : null}
 
           <div role="group" aria-label={t('catAria')} className="flex flex-wrap gap-1.5 px-4 pt-3">
-            {KINDS.map((k) => {
+            {KINDS.filter((k) => !(noTerminals && k === 'terminal')).map((k) => {
               const on = eff.cat.includes(k);
               return (
                 <button key={k} type="button" aria-pressed={on} onClick={() => toggle(k)} className={`${hit}inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition ${on ? 'border-navy bg-navy text-white' : 'border-line bg-white text-ink/80 hover:border-teal hover:text-teal-ink'}`}>
@@ -668,6 +674,7 @@ export function MapView({ initial, cards, compact = false, bare = false, only, a
               {busy ? tc('nearMe.busy') : eff.near ? tc('nearMe.active', { radius: eff.radius }) : tc('nearMe.idle')}
             </button>
             {/* Yorliq domen lug'atidan (chipLabel): chiplar qatori ham, katalog ham shu matnni ko'rsatadi */}
+            {noTerminals ? null : (
             <button
               type="button" aria-pressed={eff.free}
               onClick={() => apply({ ...materialize(s, eff), free: !eff.free })}
@@ -676,6 +683,7 @@ export function MapView({ initial, cards, compact = false, bare = false, only, a
               <CalendarCheckIcon size={16} weight="regular" aria-hidden="true" />
               {chipLabel(FREE_CHIP, lang)}
             </button>
+            )}
           </div>
           {geoErr ? <p className="px-4 pt-1 text-xs text-amber-ink">{geoErr}</p> : null}
 
@@ -717,7 +725,7 @@ export function MapView({ initial, cards, compact = false, bare = false, only, a
 
         {/* Legenda: uch toifa (shahobcha terminal ichida) + attributsiya (ODbL, CARTO) */}
         <ul aria-label={t('legend.aria')} className="pointer-events-none absolute bottom-[calc(var(--sheet)+12px)] left-3 z-10 flex max-w-[calc(100%-80px)] flex-wrap items-center gap-x-3 gap-y-1 rounded-full border border-line bg-white/90 px-3 py-1 font-mono text-[9px] uppercase tracking-[0.08em] text-muted transition-[bottom] duration-300">
-          {KINDS.map((k) => <li key={k} className="flex items-center gap-1.5"><KindBadge kind={k} />{t(`legend.${k}`)}</li>)}
+          {KINDS.filter((k) => !(noTerminals && k === 'terminal')).map((k) => <li key={k} className="flex items-center gap-1.5"><KindBadge kind={k} />{t(`legend.${k}`)}</li>)}
           <li className="normal-case tracking-normal text-muted/70">
             <a className={`${hitLink}pointer-events-auto hover:text-navy`} href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap</a>
             {', '}

@@ -3,14 +3,14 @@ import { XIcon } from '@phosphor-icons/react/dist/ssr';
 import { DEAL_KINDS, EQUIPMENT_KINDS, REGIONS, SERVICE_CODES, TERMINAL_KINDS, catalogSearch, chipLabel, corridorRegions, parseQuery, type RegionCode, type SearchCategory, type SearchChip, type SearchFilters, type SearchLang } from '@yuksaroy/domain';
 import { Link, redirect } from '@/i18n/navigation';
 import { qs, sapi } from '@/lib/server-api';
-import { pricePer } from '@/lib/format';
-import type { Page, TerminalCard } from '@/lib/types';
 import type { ListingPage } from '@/lib/types-listing';
-import { ListingRow, TerminalRow } from '@/components/tg/bits';
+import { ListingRow } from '@/components/tg/bits';
 import { listingPrice, regionName } from '@/components/tg/labels';
 import { Browse, toBrowse, type BrowseData, type BrowseFeature } from '@/components/tg/Browse';
 import { MoreRows } from '@/components/tg/MoreRows';
 import { SearchBox } from '@/components/tg/SearchBox';
+import { TerminalGate } from '@/components/tg/TerminalLock';
+import { TerminalResults } from '@/components/tg/TerminalResults';
 
 // /tg/search: /terminals bilan bir xil server mantiq (q -> parseQuery -> filtrlar), toifa bo'yicha terminal, texnika yoki avto ro'yxati. Ixcham qatorlar.
 // Filtrlar URL da aniq paramlar bilan turadi (region, station, service, kind, equipment, deal, near, radius, bookable, corridor):
@@ -70,7 +70,7 @@ export default async function TgSearchPage({ params, searchParams }: { params: P
   const { locale } = await params;
   setRequestLocale(locale);
   const lang = locale as SearchLang;
-  const [sp, t, tc, tl, th, tg] = await Promise.all([searchParams, getTranslations('tg.search'), getTranslations('catalog'), getTranslations('listing.decision'), getTranslations('tg.home.cats'), getTranslations('tg.common')]);
+  const [sp, t, tl, th, tg] = await Promise.all([searchParams, getTranslations('tg.search'), getTranslations('listing.decision'), getTranslations('tg.home.cats'), getTranslations('tg.common')]);
   const q = one(sp.q);
   const p = q ? parseQuery(q, { lang }) : null;
   const words = catalogSearch(q, p, (p?.chips.length ?? 0) > 0).q;
@@ -120,28 +120,13 @@ export default async function TgSearchPage({ params, searchParams }: { params: P
   let more: React.ReactNode = null;
   let fellBack = false;
   let shown = 0, failed = false;
+  // Terminallar faqat obunachiga (egasi qarori 2026-11-29): ro'yxat serverda chizilmaydi,
+  // TerminalResults uni /paid/terminals dan oladi (obunasizga 402 va devor). Bu yerda faqat filtrli yo'l
+  const termBase = cat === 'terminal'
+    ? `/terminals${qs({ region: apiRegion, station: f.station, service: f.service.join(','), kind: f.kind, near: f.near, radius: f.radius, bookable: f.bookable ? '1' : '', sort: 'rating' })}`
+    : '';
   try {
-  if (cat === 'terminal') {
-    // So'z bilan 0 chiqsa faqat filtr bilan qayta so'raladi (egasi qarori 2026-10-07)
-    const path = (w: string) => `/terminals${qs({ region: apiRegion, station: f.station, service: f.service.join(','), kind: f.kind, near: f.near, radius: f.radius, bookable: f.bookable ? '1' : '', q: w, sort: 'rating' })}`;
-    const first = await sapi<Page<TerminalCard>>(`${path(f.q)}&limit=${PAGE}`, 60);
-    fellBack = hasFilter && f.q !== '' && first.total === 0;
-    // used: birinchi sahifa aynan shu so'rov bilan olingan; MoreRows keyingi sahifalarni shu bilan so'raydi
-    const used = fellBack ? path('') : path(f.q);
-    const d = fellBack ? await sapi<Page<TerminalCard>>(`${used}&limit=${PAGE}`, 60) : first;
-    const s = d.summary;
-    shown = d.items.length;
-    // /terminals bilan bir xil: sonlar namunasiz (total - demo), nol sanoq chizilmaydi (egasi qarori 2026-10-07)
-    const real = d.total - (s?.demo ?? 0);
-    decision = [
-      real > 0 ? tc('decision.terminals', { count: real }) : null,
-      s?.freeToday ? tc('decision.freeToday', { count: s.freeToday }) : null,
-      s?.cheapestTiyin != null && s.cheapestUnit ? tc('decision.cheapest', { price: pricePer(s.cheapestTiyin, s.cheapestUnit, locale) }) : null,
-      s?.nearestKm != null ? tc('decision.nearest', { km: Math.round(s.nearestKm) }) : null,
-    ].filter(Boolean).join(tc('decision.separator'));
-    rows = d.items.map((x) => <TerminalRow key={x.id} t={x} lang={lang} />);
-    if (d.total > shown) more = <MoreRows key={used} path={used} kind="terminal" lang={lang} loaded={shown} total={d.total} demo={s?.demo ?? 0} shown={d.items.filter((x) => !x.isDemo).length} />;
-  } else {
+  if (cat !== 'terminal') {
     const kind = cat === 'truck' ? 'TRUCK' : f.equipment || EQUIPMENT_KINDS.join(',');
     // Texnika va avto: erkin matn e'lonlar qidiruviga q sifatida ketadi;
     const path = (w: string) => `/listings${qs({ kind, deal: f.deal, region: apiRegion, near: f.near, radius: f.radius, corridor: f.corridor, q: w, sort: f.near ? 'nearest' : 'new' })}`;
@@ -195,9 +180,13 @@ export default async function TgSearchPage({ params, searchParams }: { params: P
         </div>
       ) : null}
 
-      {data && browse ? <Browse data={data} lang={lang} /> : null}
-      {data && browseStations ? <Browse data={data} lang={lang} region={region} /> : null}
-
+      {cat === 'terminal' ? (
+        <TerminalGate>
+          {data && browse ? <Browse data={data} lang={lang} /> : null}
+          {data && browseStations ? <Browse data={data} lang={lang} region={region} /> : null}
+          <TerminalResults base={termBase} q={f.q} hasFilter={hasFilter} lang={lang} mapHref={mapHref} cleared={cleared} />
+        </TerminalGate>
+      ) : (<>
       <div className="mt-2 flex items-center justify-between gap-3">
         <p className="font-mono text-xs text-navy tabular-nums">{decision}</p>
         <Link href={mapHref} className="-mr-2 inline-flex min-h-11 shrink-0 items-center px-2 text-xs font-semibold text-teal-ink underline decoration-dotted">{t('map')}</Link>
@@ -216,6 +205,7 @@ export default async function TgSearchPage({ params, searchParams }: { params: P
           ) : rows}
       </div>
       {more}
+      </>)}
     </main>
   );
 }

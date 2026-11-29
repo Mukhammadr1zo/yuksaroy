@@ -1,6 +1,6 @@
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma, type Plan } from '@prisma/client';
-import { SUBSCRIPTION_FALLBACK, SUBSCRIPTION_GRANTS, SUBSCRIPTION_TRIAL_DAYS, type PlanLimitKey, type SubscriptionGrant } from '@yuksaroy/domain';
+import { SUBSCRIPTION_CORE_GRANTS, SUBSCRIPTION_FALLBACK, SUBSCRIPTION_GRANTS, SUBSCRIPTION_TRIAL_DAYS, type PlanLimitKey, type SubscriptionGrant } from '@yuksaroy/domain';
 import { onlinePayOn, payLinks } from '../payments/pay-links';
 import { PrismaService } from '../../common/prisma.service';
 import { PlatformConfigService } from '../../common/platform-config.service';
@@ -55,7 +55,7 @@ export const catalogView = (p: Plan) => ({
  * tarif yo'q bo'lsa tartib bo'yicha birinchi faol tarif (ro'yxat allaqachon shunday).
  */
 export function pickDefault(rows: readonly Plan[]): Plan | null {
-  const full = rows.filter((p) => SUBSCRIPTION_GRANTS.every((g) => p.grants.includes(g)));
+  const full = rows.filter((p) => SUBSCRIPTION_CORE_GRANTS.every((g) => p.grants.includes(g)));
   return full.sort((a, b) => a.sort - b.sort || a.priceMonthSom - b.priceMonthSom)[0] ?? rows[0] ?? null;
 }
 
@@ -68,6 +68,13 @@ export function cheapestIn(rows: readonly Plan[], grant: SubscriptionGrant, exac
   const fits = rows.filter((p) => (exact ? p.grants.length === 1 && p.grants[0] === grant : p.grants.includes(grant)));
   return fits.sort((a, b) => a.priceMonthSom - b.priceMonthSom || a.sort - b.sort)[0] ?? null;
 }
+
+/**
+ * Sinov nimani ochadi: sukut tarif ruxsatlari va terminallar ro'yxati. Terminal obunasi
+ * alohida sotiladi, lekin sinovdagi odam terminallar nima berishini ham ko'rsin
+ * (egasiga taklif 2026-11-29; boshqacha aytilsa TERMINAL shu yerdan olib tashlanadi).
+ */
+export const trialGrants = (planGrants: readonly string[]) => [...new Set([...planGrants, 'TERMINAL'])];
 
 type Row = { id: string; no: string; userId: string; months: number; grants: string[]; amountTiyin: bigint; status: string; provider: string | null; startsAt: Date | null; endsAt: Date | null; paidAt: Date | null; createdAt: Date };
 /** BigInt -> Number (JSON). */
@@ -429,7 +436,7 @@ export class SubscriptionService {
         const endsAt = new Date(now.getTime() + SUBSCRIPTION_TRIAL_DAYS * 86_400_000);
         return tx.subscription.create({
           data: {
-            no: `SINOV-${Number(nextval)}`, userId, months: 1, grants: p.grants, amountTiyin: 0n, status: 'ACTIVE', provider: 'trial',
+            no: `SINOV-${Number(nextval)}`, userId, months: 1, grants: trialGrants(p.grants), amountTiyin: 0n, status: 'ACTIVE', provider: 'trial',
             planId: p.id, limits: p.limits == null ? undefined : (p.limits as Prisma.InputJsonValue), startsAt: now, endsAt,
           },
         });

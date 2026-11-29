@@ -13,7 +13,7 @@
 import { useEffect, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import {
-  ArrowRightIcon, ArrowsDownUpIcon, ArrowSquareOutIcon, GiftIcon, LightningIcon, PackageIcon, SealCheckIcon,
+  ArrowRightIcon, ArrowsDownUpIcon, ArrowSquareOutIcon, GiftIcon, LightningIcon, LockSimpleIcon, PackageIcon, SealCheckIcon,
   StampIcon, TrainIcon, TrainRegionalIcon, TruckIcon, WarehouseIcon,
 } from '@phosphor-icons/react';
 import { parseWagonNos, WAGON } from '@yuksaroy/domain';
@@ -25,22 +25,24 @@ import type { OrderCard, Page, TerminalCard } from '@/lib/types';
 import { StatusPill } from '@/components/order/bits';
 import { haptic, useTg } from '@/components/tg/TgProvider';
 import { CARD, PhoneCard, TerminalRow, useLang } from '@/components/tg/bits';
+import { terminalAccess, type TerminalAccess } from '@/components/tg/TerminalLock';
 
 /** Xizmat plitkalari: har biri qidiruvning mavjud filtri (xizmat kodi yoki toifa). */
 const NEEDS = [
-  { key: 'unload', href: '/tg/search?cat=terminal&service=UNLOAD', Icon: ArrowsDownUpIcon },
-  { key: 'load', href: '/tg/search?cat=terminal&service=LOAD', Icon: PackageIcon },
-  { key: 'storage', href: '/tg/search?cat=terminal&service=STORAGE', Icon: WarehouseIcon },
-  { key: 'svx', href: '/tg/search?cat=terminal&service=SVX', Icon: SealCheckIcon },
-  { key: 'truck', href: '/tg/search?cat=truck', Icon: TruckIcon },
-  { key: 'equipment', href: '/tg/search?cat=equipment', Icon: TrainIcon },
+  // terminal: terminal obunasi bilan ochiladi (egasi qarori 2026-11-29); obunasiz bosilsa qidiruvda devor chiqadi
+  { key: 'unload', href: '/tg/search?cat=terminal&service=UNLOAD', Icon: ArrowsDownUpIcon, terminal: true },
+  { key: 'load', href: '/tg/search?cat=terminal&service=LOAD', Icon: PackageIcon, terminal: true },
+  { key: 'storage', href: '/tg/search?cat=terminal&service=STORAGE', Icon: WarehouseIcon, terminal: true },
+  { key: 'svx', href: '/tg/search?cat=terminal&service=SVX', Icon: SealCheckIcon, terminal: true },
+  { key: 'truck', href: '/tg/search?cat=truck', Icon: TruckIcon, terminal: false },
+  { key: 'equipment', href: '/tg/search?cat=equipment', Icon: TrainIcon, terminal: false },
 ] as const;
 
 type FleetMe = { park: { count: number } };
-type SubMe = { active: boolean; trial?: { days: number; available: boolean } };
 
 export default function TgHome() {
   const t = useTranslations('tg.home');
+  const tp = useTranslations('tg.paywall');
   const { me } = useTg();
   const lang = useLang();
   const locale = useLocale();
@@ -50,14 +52,21 @@ export default function TgHome() {
   const [fleet, setFleet] = useState<number | null>(null);
   const [trialDays, setTrialDays] = useState<number | null>(null);
   const [bookable, setBookable] = useState<TerminalCard[] | null>(null);
+  const [access, setAccess] = useState<TerminalAccess | null>(null);
   const [orders, setOrders] = useState<OrderCard[] | null>(null);
 
   useEffect(() => {
     // Ikkalasi ham jim: operator bo'lmasa 403, obuna yuklanmasa karta shunchaki chiqmaydi
     api<FleetMe>('/fleet/me').then((r) => setFleet(r.park.count)).catch(() => setFleet(null));
-    api<SubMe>('/subscription/me').then((s) => setTrialDays(!s.active && s.trial?.available ? s.trial.days : null)).catch(() => {});
-    // 2026-11-02: namunaga joy band qilinmaydi, "bo'sh joyli" qatorida ham chiqmaydi
-    api<Page<TerminalCard>>('/terminals?bookable=1&limit=6').then((r) => setBookable(r.items.filter((x) => !x.isDemo))).catch(() => setBookable([]));
+    // Obuna bitta so'rov (terminalAccess): sinov kartasi va terminal qulfi shundan
+    terminalAccess().then((a) => {
+      setAccess(a);
+      setTrialDays(a.trialDays);
+      // 2026-11-02: namunaga joy band qilinmaydi, "bo'sh joyli" qatorida ham chiqmaydi.
+      // 2026-11-29: terminallar faqat terminal obunachisiga (server /paid/terminals obunasizga 402)
+      if (!a.on) { setBookable([]); return; }
+      api<Page<TerminalCard>>('/paid/terminals?bookable=1&limit=6').then((r) => setBookable(r.items.filter((x) => !x.isDemo))).catch(() => setBookable([]));
+    }).catch(() => { setAccess({ on: false, priceSom: null, trialDays: null }); setBookable([]); });
     api<Page<OrderCard>>('/orders?scope=client&status=PENDING,CONFIRMED,IN_PROGRESS&limit=3').then((r) => setOrders(r.items)).catch(() => setOrders([]));
   }, []);
 
@@ -116,9 +125,15 @@ export default function TgHome() {
       {/* 4. Xizmat kerak: mijoz vazifasi bo'yicha */}
       <h2 className="mb-2 mt-6 text-sm font-bold">{t('needs')}</h2>
       <div className="grid grid-cols-2 gap-2">
-        {NEEDS.map(({ key, href, Icon }) => (
+        {NEEDS.map(({ key, href, Icon, terminal }) => (
           <Link key={key} href={href} onClick={() => haptic()} className={`${CARD} flex min-h-[84px] flex-col justify-between p-3 active:bg-sand`}>
-            <Icon size={22} weight="duotone" className="text-teal" aria-hidden="true" />
+            <span className="flex items-start justify-between gap-2">
+              <Icon size={22} weight="duotone" className="text-teal" aria-hidden="true" />
+              {/* Qulf faqat obunasi yo'q odamga va tekshiruv tugagach: obunachiga ortiqcha belgi chizilmaydi */}
+              {terminal && access && !access.on ? (
+                <span className="inline-flex items-center gap-1 rounded-full bg-sand px-2 py-0.5 text-[10px] font-semibold text-muted"><LockSimpleIcon size={11} weight="bold" aria-hidden="true" />{tp('locked')}</span>
+              ) : null}
+            </span>
             <span className="min-w-0">
               <span className="block text-sm font-bold leading-tight">{t(`need.${key}`)}</span>
               <span className="block text-[11px] leading-tight text-muted">{t(`need.${key}Hint`)}</span>
