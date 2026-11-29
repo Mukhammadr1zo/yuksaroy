@@ -33,6 +33,8 @@ export function OfferForm({ request, next, preview = false, me = null, source }:
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [justSent, setJustSent] = useState(false);
+  // Temir yo'l so'roviga huquq tashkilot tasdig'idan: xizmat profili emas, tashkilot sahifasiga yuboriladi
+  const rail = request.board === 'RAIL';
   /**
    * Yo'l uzunligi viloyat markazlaridan. Narx yozilganda maslahat satri so'm/km ga aylanadi:
    * tashuvchi o'z narxini odatdagi km narxi bilan solishtira oladi. Xizmat so'rovida yo'nalish
@@ -95,12 +97,13 @@ export function OfferForm({ request, next, preview = false, me = null, source }:
         <input className={`${INPUT} font-mono`} type="number" min={0} step={1000} inputMode="numeric" value={price} onChange={(e) => setPrice(e.target.value)} />
       </Field>
       <Field label={t('message')}>
-        <textarea className={INPUT} rows={3} maxLength={1000} placeholder={t('messagePh')} value={message} onChange={(e) => setMessage(e.target.value)} />
+        <textarea className={INPUT} rows={3} maxLength={1000} placeholder={t(rail ? 'messagePhRail' : 'messagePh')} value={message} onChange={(e) => setMessage(e.target.value)} />
       </Field>
       {err ? (
         <Notice tone="err">
-          {err === 'generic' || err === 'RATE_LIMITED' ? te(err) : t(err)}
-          {err === 'NOT_PROVIDER' ? <> <Link href="/dashboard/market?tab=profile" onClick={openOut(locale, '/dashboard/market?tab=profile')} className="font-semibold underline underline-offset-4">{t('NOT_PROVIDER_CTA')}</Link></> : null}
+          {err === 'generic' || err === 'RATE_LIMITED' ? te(err) : rail && err === 'NOT_PROVIDER' ? t('NOT_PROVIDER_RAIL') : t(err)}
+          {rail && err === 'NOT_PROVIDER' ? <> <Link href="/dashboard/organization" onClick={openOut(locale, '/dashboard/organization')} className="font-semibold underline underline-offset-4">{t('NOT_PROVIDER_RAIL_CTA')}</Link></> : null}
+          {!rail && err === 'NOT_PROVIDER' ? <> <Link href="/dashboard/market?tab=profile" onClick={openOut(locale, '/dashboard/market?tab=profile')} className="font-semibold underline underline-offset-4">{t('NOT_PROVIDER_CTA')}</Link></> : null}
         </Notice>
       ) : null}
       <div><button type="submit" disabled={busy} className={BTN_NAVY}>{busy ? t('sending') : t('send')}</button></div>

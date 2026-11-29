@@ -99,7 +99,9 @@
       "PAST": "This date has passed",
       "TOO_LONG": "Too long",
       "RATE_LIMITED": "Too many submissions. Try again in an hour.",
-      "generic": "Not sent. Please try again."
+      "generic": "Not sent. Please try again.",
+      "UNDERLOAD": "Too little cargo per wagon",
+      "OVERLOAD": "Too much cargo per wagon"
     },
     "form": {
       "title": "Short title",
@@ -165,7 +167,10 @@
       "OFFER_EXISTS": "You already sent an offer on this request.",
       "NOT_PROVIDER": "To answer service requests, first open a service profile of this type.",
       "NOT_PROVIDER_CTA": "Open a profile",
-      "onRequest": "price negotiable"
+      "onRequest": "price negotiable",
+      "NOT_PROVIDER_RAIL": "Only a verified wagon owner, forwarder or customs broker can answer this request.",
+      "NOT_PROVIDER_RAIL_CTA": "Get your company verified",
+      "messagePhRail": "When wagons can be supplied, tariff, what is included"
     },
     "statusPage": {
       "eyebrow": "Request status",
@@ -188,7 +193,8 @@
         "DONE": "Work completed",
         "CLOSED": "Request closed",
         "CANCELLED": "Request cancelled"
-      }
+      },
+      "boardRAIL": "Rail request"
     },
     "dash": {
       "title": "Cargo and services",

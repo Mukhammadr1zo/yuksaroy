@@ -70,7 +70,9 @@
         "equipmentHint": "ijara, sotuv, manevr"
       },
       "docs": "Deklarant, ekspeditor, hujjatlar",
-      "docsHint": "So'rov qoldiring, mutaxassislar taklif beradi"
+      "docsHint": "So'rov qoldiring, mutaxassislar taklif beradi",
+      "rail": "Temir yo'l bilan yuk",
+      "railAll": "So'rovlarim"
     },
     "phone": {
       "title": "Telefonni tasdiqlang",
@@ -413,6 +415,109 @@
         "urgent": "Shoshilinch so'rov",
         "listing": "E'lon berish"
       }
+    },
+    "rail": {
+      "title": "Temir yo'l yuki",
+      "lead": "Bitta so'rov yozing: tasdiqlangan vagon egalari, ekspeditor va deklarantlar narxini taklif qiladi.",
+      "ask": "Yukingiz qayerga ketadi?",
+      "dir": {
+        "IMPORT": "Chet eldan olib kelaman",
+        "EXPORT": "Chet elga jo'nataman",
+        "LOCAL": "O'zbekiston ichida"
+      },
+      "dirHint": {
+        "IMPORT": "Import: vagon, ekspeditor, bojxona",
+        "EXPORT": "Eksport: vagon, ekspeditor, deklarant",
+        "LOCAL": "Yuklash uchun bo'sh vagon"
+      },
+      "dirShort": {
+        "IMPORT": "Import",
+        "EXPORT": "Eksport",
+        "LOCAL": "Ichki"
+      },
+      "mine": "Mening so'rovlarim",
+      "mineEmpty": "Hali so'rov yo'q. Yuqoridan yo'nalishni tanlang.",
+      "incoming": "Sizga kelgan so'rovlar",
+      "incomingEmpty": "Hozir ochiq so'rov yo'q. Yangisi kelsa Telegramga xabar keladi.",
+      "offersCount": "{count, plural, =0 {taklif yo'q} other {# ta taklif}}",
+      "need": {
+        "WAGONS": "Vagon",
+        "FORWARDER": "Ekspeditor",
+        "DECLARANT": "Deklarant"
+      },
+      "needHint": {
+        "WAGONS": "vagon egasi yoki operator",
+        "FORWARDER": "tarif va yo'l hujjatlari",
+        "DECLARANT": "bojxona rasmiylashtiruvi"
+      },
+      "anyType": "Farqi yo'q",
+      "form": {
+        "title": "Yangi so'rov",
+        "direction": "Yo'nalish",
+        "from": "Jo'natish stansiyasi",
+        "to": "Borish stansiyasi",
+        "fromPh": {
+          "IMPORT": "Masalan, Almati-1 (Qozog'iston)",
+          "EXPORT": "Masalan, Angren",
+          "LOCAL": "Masalan, Angren"
+        },
+        "toPh": {
+          "IMPORT": "Masalan, Chuqursoy",
+          "EXPORT": "Masalan, Bandar-Abbos (Eron)",
+          "LOCAL": "Masalan, Navoiy"
+        },
+        "cargo": "Yuk nomi",
+        "cargoPh": "Masalan, ko'mir, sement, bug'doy",
+        "wagonType": "Vagon turi",
+        "wagons": "Vagon soni",
+        "weight": "Jami tonna",
+        "date": "Yuklash sanasi",
+        "optional": "ixtiyoriy",
+        "needs": "Qanday yordam kerak",
+        "note": "Izoh",
+        "notePh": "Masalan, har oy 20 vagon, yuklash joyi, qo'shimcha talablar",
+        "phone": "Telefon",
+        "phoneHint": "So'rov yuborilgan tasdiqlangan ijrochilarga ko'rinadi",
+        "privacy": "So'rov faqat admin tasdiqlagan vagon egalari, ekspeditor va deklarantlarga boradi.",
+        "send": "So'rovni yuborish",
+        "sending": "Yuborilmoqda",
+        "fix": "Belgilangan maydonlarni to'g'rilang",
+        "recommend": "Bu yuk uchun tavsiya: {types}",
+        "loadOk": "1 vagonga {per} t",
+        "loadUnder": "Xato: 1 vagonga {per} t to'g'ri keladi, {type} uchun bu juda kam (kamida {min} t). Jami tonnani yoki vagon sonini tekshiring.",
+        "loadOver": "Xato: 1 vagonga {per} t to'g'ri keladi, {type} ko'pi bilan {max} t ko'taradi. Vagon sonini oshiring yoki tonnani kamaytiring."
+      },
+      "detail": {
+        "eyebrow": "Temir yo'l so'rovi",
+        "direction": "Yo'nalish",
+        "route": "Yo'l",
+        "cargo": "Yuk",
+        "wagons": "Vagon",
+        "weight": "Og'irligi",
+        "date": "Yuklash",
+        "needs": "Kerak",
+        "note": "Izoh",
+        "sent": "{count, plural, other {So'rov # ta tasdiqlangan ijrochiga yuborildi. Takliflar shu yerda va Telegramda chiqadi.}}",
+        "sentNone": "Hozircha mos tasdiqlangan ijrochi yo'q. So'rov saqlandi: yangi tasdiqlangan ijrochilar uni ro'yxatda ko'radi.",
+        "offers": "Takliflar",
+        "noOffers": "Hali taklif yo'q. Taklif kelishi bilan Telegramga xabar keladi.",
+        "verified": "Tasdiqlangan",
+        "award": "Shu taklifni tanlash",
+        "awarding": "Tanlanmoqda",
+        "confirmAward": "Shu taklifni tanlaysizmi? Qolgan takliflar rad etiladi.",
+        "awardedNote": "Taklif tanlandi. Ijrochining raqami taklif ostida.",
+        "cancel": "So'rovni bekor qilish",
+        "confirmCancel": "So'rovni bekor qilasizmi?",
+        "done": "Ish bajarildi",
+        "offerTitle": "Taklif berish",
+        "notProvider": "Taklifni admin tasdiqlagan vagon egalari, ekspeditor va deklarantlar beradi.",
+        "notProviderCta": "Tashkilotni ro'yxatdan o'tkazish",
+        "clientPhone": "Mijoz raqami",
+        "notFound": "So'rov topilmadi",
+        "all": "Temir yo'l yuki"
+      },
+      "wagonsN": "{n} vagon",
+      "anyWagon": "vagon"
     },
     "paywall": {
       "title": "Terminallar obunachilar uchun",

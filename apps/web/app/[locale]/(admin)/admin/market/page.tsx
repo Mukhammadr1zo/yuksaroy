@@ -15,7 +15,7 @@ type Board = (typeof MARKET_BOARDS)[number];
 type Tab = 'requests' | 'profiles';
 type Req = {
   id: string; no: string; board: Board; serviceType: string | null; regionCode: string | null; fromRegion: string | null; toRegion: string | null;
-  cargoName: string | null; weightT: number | null; loadDate: string | null; title: string; status: string; createdBy: string | null;
+  cargoName: string | null; fromText?: string | null; toText?: string | null; wagonsCount?: number | null; weightT: number | null; loadDate: string | null; title: string; status: string; createdBy: string | null;
   contactPhone: string | null; offersCount: number; isDemo: boolean; createdAt: string;
 };
 type Profile = {
@@ -66,13 +66,14 @@ function Requests({ region, svc }: { region: (c: string | null) => string; svc: 
   const cols = [
     { key: 'no', head: tm('col.no'), cell: (r: Req) => (
       <>
-        <Link href={r.board === 'CARGO' ? `/cargo/${r.no}` : `/services/requests/${r.no}`} target="_blank" className="font-mono text-xs text-teal-ink underline">{r.no}</Link>
+        <Link href={r.board === 'CARGO' ? `/cargo/${r.no}` : r.board === 'RAIL' ? `/tg/rail/${r.no}` : `/services/requests/${r.no}`} target="_blank" className="font-mono text-xs text-teal-ink underline">{r.no}</Link>
         {r.isDemo ? <Pill tone="neutral">{tm('demo')}</Pill> : null}
       </>
     ) },
     { key: 'title', head: tc('name'), cell: (r: Req) => <span className="font-semibold">{r.title}</span> },
     { key: 'what', head: tm('col.what'), cell: (r: Req) => (r.board === 'CARGO'
       ? <span className="text-sm">{region(r.fromRegion)} {'->'} {region(r.toRegion)}{r.weightT ? <span className="ml-1 font-mono text-xs text-muted">{r.weightT} t</span> : null}</span>
+      : r.board === 'RAIL' ? <span className="text-sm">{r.fromText} {'->'} {r.toText}{r.wagonsCount ? <span className="ml-1 font-mono text-xs text-muted">{r.wagonsCount} x</span> : null}</span>
       : <span className="text-sm">{svc(r.serviceType)} <span className="font-mono text-xs text-muted">{region(r.regionCode)}</span></span>) },
     { key: 'status', head: tc('status'), cell: (r: Req) => <Pill tone={r.status === 'OPEN' ? 'ok' : r.status === 'AWARDED' ? 'warn' : 'neutral'}>{tm(`status.${r.status}`)}</Pill> },
     { key: 'by', head: tm('col.by'), cell: (r: Req) => <span>{r.createdBy ?? '-'}{r.contactPhone ? <span className="block font-mono text-[11px] text-muted">{r.contactPhone}</span> : null}</span> },

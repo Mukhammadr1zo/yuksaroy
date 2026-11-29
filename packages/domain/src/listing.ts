@@ -1,5 +1,5 @@
 // E'lonlar: temir yo'l texnikasi (ijara/sotuv) va avtotashuvchilar. Framework'siz, Prisma enum'lari shu bilan bir xil.
-import { MARKET, PAYMENT_TERMS, REGIONS, SERVICE_TYPES, normalizePhone, uzLocalDate, type RegionCode, type SearchLang } from './index';
+import { MARKET, PAYMENT_TERMS, RAIL_DIRECTIONS, RAIL_NEEDS, REGIONS, SERVICE_TYPES, normalizePhone, uzLocalDate, type RegionCode, type SearchLang } from './index';
 import { TransitionError } from './transition';
 import { DEAL_KINDS, type DealKind } from './search';
 
@@ -11,6 +11,31 @@ export const CONDITIONS = ['NEW', 'GOOD', 'NEEDS_REPAIR'] as const;
 export type Condition = (typeof CONDITIONS)[number];
 export const WAGON_TYPES = ['COVERED', 'GONDOLA', 'PLATFORM', 'TANK', 'HOPPER', 'REFRIGERATOR'] as const;
 export type WagonType = (typeof WAGON_TYPES)[number];
+/**
+ * Bitta vagonga yuklanadigan tonna: yuqori chegara vagonning yuk ko'tarish qobiliyati (keng tarqalgan
+ * modellar bo'yicha), quyi chegara amalda uchramaydigan darajada kam yuklama (yengil yuk ham shundan
+ * ko'p bo'ladi). Vagon turi tanlanmasa ANY. Logik nazorat: shu oraliqdan tashqaridagi so'rov yuborilmaydi
+ * (egasi qarori 2026-11-29). Raqamlar taxminiy: aniq model va yuk turiga qarab keyin aniqlashtiriladi.
+ */
+export const WAGON_LOAD_T: Record<WagonType | 'ANY', { min: number; max: number }> = {
+  COVERED: { min: 10, max: 68 },
+  GONDOLA: { min: 20, max: 75 },
+  PLATFORM: { min: 5, max: 72 },
+  TANK: { min: 20, max: 66 },
+  HOPPER: { min: 25, max: 72 },
+  REFRIGERATOR: { min: 5, max: 46 },
+  ANY: { min: 5, max: 75 },
+};
+/** Bir vagonga to'g'ri keladigan yuklama me'yordan chiqadimi: null = me'yorda yoki tekshirib bo'lmaydi. */
+export function wagonLoadIssue(weightT: number | null | undefined, wagonsCount: number | null | undefined, wagonType?: string | null):
+  { code: 'UNDERLOAD' | 'OVERLOAD'; perWagon: number; min: number; max: number } | null {
+  if (!weightT || !wagonsCount || weightT <= 0 || wagonsCount < 1) return null;
+  const n = WAGON_LOAD_T[(wagonType && (WAGON_TYPES as readonly string[]).includes(wagonType) ? wagonType : 'ANY') as WagonType | 'ANY'];
+  const perWagon = Math.round((weightT / wagonsCount) * 10) / 10;
+  if (perWagon > n.max) return { code: 'OVERLOAD', perWagon, ...n };
+  if (perWagon < n.min) return { code: 'UNDERLOAD', perWagon, ...n };
+  return null;
+}
 export const TRUCK_TYPES = ['TENT', 'REF', 'TIPPER', 'CONTAINER', 'FLATBED', 'TANK'] as const;
 export type TruckType = (typeof TRUCK_TYPES)[number];
 export const PRICE_UNITS = ['TOTAL', 'PER_MONTH', 'PER_DAY', 'PER_HOUR', 'PER_KM', 'PER_TON', 'PER_TRIP'] as const;
@@ -267,8 +292,10 @@ export type RequestInput = {
   cargoName?: string | null; weightT?: number | null; loadDate?: string | null; truckType?: string | null;
   volumeM3?: number | null; trucksCount?: number | null; paymentTerm?: string | null;
   contactPhone?: string | null;
+  // RAIL: yo'nalish, vagon turi va soni, qanday yordam kerak
+  direction?: string | null; wagonType?: string | null; wagonsCount?: number | null; needs?: string[] | null;
 };
-export type FieldError = 'REQUIRED' | 'INVALID' | 'RANGE' | 'PAST' | 'TOO_LONG';
+export type FieldError = 'REQUIRED' | 'INVALID' | 'RANGE' | 'PAST' | 'TOO_LONG' | 'UNDERLOAD' | 'OVERLOAD';
 
 // Nomlari `has`/`blank` emas: validateListing ichida boshqa ma'nodagi `has` bor, soyalanmasin
 const inList = (list: readonly string[], v: string | null | undefined) => !!v && list.includes(v);
@@ -283,7 +310,7 @@ export function validateRequest(i: RequestInput, today = uzLocalDate(new Date())
   // Yuk e'lonining sarlavhasi yuk nomi va og'irligidan o'zi tuziladi, tavsif ham ixtiyoriy:
   // yo'nalish, yuk va og'irlik yozilgandan keyin yana ikki matn so'rash formani og'irlashtiradi.
   // Xizmat so'rovida esa ikkalasi ham qoladi: u yerda mazmun aynan matnda.
-  if (i.board === 'CARGO') {
+  if (i.board === 'CARGO' || i.board === 'RAIL') {
     if (i.description && i.description.trim().length > MARKET.descriptionMax) e.description = 'TOO_LONG';
   } else {
     if (isBlank(i.title)) e.title = 'REQUIRED';
@@ -299,6 +326,31 @@ export function validateRequest(i: RequestInput, today = uzLocalDate(new Date())
   if (i.board === 'SERVICE') {
     if (!inList(SERVICE_TYPES, i.serviceType)) e.serviceType = i.serviceType ? 'INVALID' : 'REQUIRED';
     if (!inList(REGIONS, i.regionCode)) e.regionCode = i.regionCode ? 'INVALID' : 'REQUIRED';
+    return e;
+  }
+  if (i.board === 'RAIL') {
+    // Stansiya matn bilan: import va eksportda u chet eldagi stansiya, bazamizda yo'q bo'lishi mumkin
+    if (!inList(RAIL_DIRECTIONS, i.direction)) e.direction = i.direction ? 'INVALID' : 'REQUIRED';
+    if (isBlank(i.fromText)) e.fromText = 'REQUIRED';
+    if (isBlank(i.toText)) e.toText = 'REQUIRED';
+    if (isBlank(i.cargoName)) e.cargoName = 'REQUIRED';
+    else if (i.cargoName!.length > 120) e.cargoName = 'TOO_LONG';
+    if (i.wagonType && !inList(WAGON_TYPES, i.wagonType)) e.wagonType = 'INVALID';
+    if (i.wagonsCount == null) e.wagonsCount = 'REQUIRED';
+    else if (!Number.isInteger(i.wagonsCount) || i.wagonsCount < 1 || i.wagonsCount > 500) e.wagonsCount = 'RANGE';
+    const needs = i.needs ?? [];
+    if (!needs.length) e.needs = 'REQUIRED';
+    else if (needs.some((n) => !inList(RAIL_NEEDS, n)) || new Set(needs).size !== needs.length) e.needs = 'INVALID';
+    if (i.weightT != null && (!Number.isFinite(i.weightT) || i.weightT <= 0 || i.weightT > 100_000)) e.weightT = 'RANGE';
+    // Logik nazorat: bitta vagonga to'g'ri keladigan tonna vagon turi me'yoridan chiqmasin
+    else if (!e.wagonsCount && !e.wagonType) { const w = wagonLoadIssue(i.weightT, i.wagonsCount, i.wagonType); if (w) e.weightT = w.code; }
+    // Sana ixtiyoriy (muntazam yuk uchun aniq kun bo'lmasligi mumkin), lekin yozilsa to'g'ri va o'tmagan bo'lsin
+    if (i.loadDate) {
+      const d = new Date(`${i.loadDate}T00:00:00Z`);
+      if (Number.isNaN(d.getTime()) || d.toISOString().slice(0, 10) !== i.loadDate) e.loadDate = 'INVALID';
+      else if (i.loadDate < today) e.loadDate = 'PAST';
+    }
+    if (i.paymentTerm && !inList(PAYMENT_TERMS, i.paymentTerm)) e.paymentTerm = 'INVALID';
     return e;
   }
   if (i.board !== 'CARGO') { e.board = 'INVALID'; return e; }
@@ -326,6 +378,13 @@ export function validateRequest(i: RequestInput, today = uzLocalDate(new Date())
  * foydalanuvchi tilida ko'rsatadi, ya'ni ruscha sahifada sarlavha o'zbekcha bo'lib,
  * o'z tagidagi "Yo'nalish" fakti bilan ikki xil yozilardi.
  */
+/** Vagon so'rovi sarlavhasi: "Ахангаран → Навои, 20 vagon" (stansiya nomlari mijoz yozganicha). */
+export const railTitle = (i: Pick<RequestInput, 'fromText' | 'toText' | 'wagonsCount'>): string =>
+  [[i.fromText?.trim(), i.toText?.trim()].filter(Boolean).join(' → '), i.wagonsCount ? `${i.wagonsCount} vagon` : '']
+    .filter(Boolean)
+    .join(', ')
+    .slice(0, MARKET.titleMax);
+
 export const cargoTitle = (i: Pick<RequestInput, 'cargoName' | 'weightT'>): string =>
   [i.cargoName?.trim(), i.weightT ? `${i.weightT} t` : '']
     .filter(Boolean)

@@ -7,7 +7,8 @@ import { uzDate, uzDateTime } from '@/lib/format';
 import type { MarketRequest } from '@/lib/types-market';
 import { DemoBadge, useMarketLabels } from './bits';
 
-export const requestHref = (r: { board: string; no: string }) => (r.board === 'CARGO' ? `/cargo/${r.no}` : `/services/requests/${r.no}`);
+/** Temir yo'l so'rovi (RAIL) faqat Mini App'da: sahifasi /tg/rail/:no */
+export const requestHref = (r: { board: string; no: string }) => (r.board === 'CARGO' ? `/cargo/${r.no}` : r.board === 'RAIL' ? `/tg/rail/${r.no}` : `/services/requests/${r.no}`);
 
 export function RequestCard({ r, cta }: { r: MarketRequest; cta?: string }) {
   const locale = useLocale();

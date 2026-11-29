@@ -602,8 +602,34 @@ export const TRUCKS_WORD: Record<SearchLang, string> = { uz: 'ta mashina', ru: '
  * ham bosiladi), DONE esa "ish haqiqatan bajarildi". Bajarilgan ish soni ishonch belgisi,
  * shuning uchun u ikki ma'noli tugmadan sanalmaydi.
  */
-export const MARKET_BOARDS = ['SERVICE', 'CARGO'] as const;
+export const MARKET_BOARDS = ['SERVICE', 'CARGO', 'RAIL'] as const;
 export type MarketBoard = (typeof MARKET_BOARDS)[number];
+
+/**
+ * Temir yo'l yuk so'rovi (RAIL, egasi qarori 2026-11-29): mijoz yo'nalishni tanlaydi va bitta so'rovda
+ * vagon, ekspeditor va deklarant yordamini so'raydi. So'rov faqat TASDIQLANGAN shu turdagi tashkilotlarga boradi.
+ */
+export const RAIL_DIRECTIONS = ['IMPORT', 'EXPORT', 'LOCAL'] as const;
+export type RailDirection = (typeof RAIL_DIRECTIONS)[number];
+export const RAIL_NEEDS = ['WAGONS', 'FORWARDER', 'DECLARANT'] as const;
+export type RailNeed = (typeof RAIL_NEEDS)[number];
+/** Yordam turi -> uni beradigan tashkilot turi. */
+export const RAIL_NEED_KIND: Record<RailNeed, OrgKind> = { WAGONS: 'ASSET_OWNER', FORWARDER: 'FORWARDER', DECLARANT: 'DECLARANT' };
+/** Yo'nalish bo'yicha oldindan belgilangan yordam: import va eksportda chegara bor, ichkida faqat vagon. */
+export const RAIL_DEFAULT_NEEDS: Record<RailDirection, RailNeed[]> = {
+  IMPORT: ['WAGONS', 'FORWARDER', 'DECLARANT'], EXPORT: ['WAGONS', 'FORWARDER', 'DECLARANT'], LOCAL: ['WAGONS'],
+};
+/** Telegram xabari va sahifa uchun: har kimga o'z tilida. */
+export const RAIL_DIRECTION_LABELS: Record<SearchLang, Record<RailDirection, string>> = {
+  uz: { IMPORT: 'Import', EXPORT: 'Eksport', LOCAL: "O'zbekiston ichida" },
+  ru: { IMPORT: 'Импорт', EXPORT: 'Экспорт', LOCAL: 'По Узбекистану' },
+  en: { IMPORT: 'Import', EXPORT: 'Export', LOCAL: 'Within Uzbekistan' },
+};
+export const RAIL_NEED_LABELS: Record<SearchLang, Record<RailNeed, string>> = {
+  uz: { WAGONS: 'vagon', FORWARDER: 'ekspeditor', DECLARANT: 'deklarant' },
+  ru: { WAGONS: 'вагоны', FORWARDER: 'экспедитор', DECLARANT: 'декларант' },
+  en: { WAGONS: 'wagons', FORWARDER: 'forwarder', DECLARANT: 'customs broker' },
+};
 export const MARKET_STATUSES = ['OPEN', 'AWARDED', 'DONE', 'CLOSED', 'CANCELLED'] as const;
 export type MarketStatus = (typeof MARKET_STATUSES)[number];
 export const MARKET_OFFER_STATUSES = ['SENT', 'AWARDED', 'DECLINED'] as const;

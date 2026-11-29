@@ -277,7 +277,7 @@ export const CATALOG: Record<string, CatalogEntry> = {
     cat: 'action',
     emoji: '🚚',
     label: "Yuk so'rovi joyladi",
-    facts: (f) => [no(f.m.no), f.m.board === 'CARGO' ? 'yuk' : f.m.board === 'SERVICE' ? 'xizmat' : undefined],
+    facts: (f) => [no(f.m.no), f.m.board === 'CARGO' ? 'yuk' : f.m.board === 'SERVICE' ? 'xizmat' : f.m.board === 'RAIL' ? "temir yo'l" : undefined],
     href: (f) => (s(f.m.no, 30) ? `/admin/market?q=${enc(String(f.m.no))}` : '/admin/market'),
   },
   'market.offer': {

@@ -3,7 +3,8 @@
  * Mini App bosh sahifasi: mijoz vazifasidan boshlanadi (egasi so'rovi 2026-11-28/29).
  *
  * Tartib: 1) vagon qayerda (eng ko'p so'raladigan savol, raqam shu yerning o'zida),
- * 2) operatorga «Mening vagonlarim» (faqat ulangan operatorga), 3) obunasizga 10 kunlik sinov,
+ * 1a) temir yo'l yuki: import, eksport yoki ichki (bitta so'rov tasdiqlangan vagon egasi, ekspeditor
+ * va deklarantlarga boradi, 2026-11-29), 2) operatorga «Mening vagonlarim» (faqat ulangan operatorga), 3) obunasizga 10 kunlik sinov,
  * 4) xizmat kerak: tushirish, yuklash, saqlash, bojxona ombori, avto, teplovoz (qidiruv filtrlari),
  * 5) deklarant va ekspeditor (sayt xizmatlar markazi), 6) shoshilinch yordam, 7) faol buyurtmalar.
  * Katalog matn qidiruvi va toifa plitkalari olib tashlandi: ular «Qidiruv» tabida turibdi.
@@ -26,6 +27,7 @@ import { StatusPill } from '@/components/order/bits';
 import { haptic, useTg } from '@/components/tg/TgProvider';
 import { CARD, PhoneCard, TerminalRow, useLang } from '@/components/tg/bits';
 import { terminalAccess, type TerminalAccess } from '@/components/tg/TerminalLock';
+import { RailDirections } from '@/components/tg/rail';
 
 /** Xizmat plitkalari: har biri qidiruvning mavjud filtri (xizmat kodi yoki toifa). */
 const NEEDS = [
@@ -103,6 +105,13 @@ export default function TgHome() {
         </div>
         <p className={`mt-2 text-xs ${bad ? 'text-red-700' : 'text-muted'}`}>{bad ? t('wagonBad') : t('wagonHint2', { n: WAGON.batchMax })}</p>
       </form>
+
+      {/* 1a. Temir yo'l yuki: mijoz yo'nalishni tanlaydi, forma shunga moslanadi */}
+      <div className="mb-2 mt-6 flex items-center justify-between">
+        <h2 className="text-sm font-bold">{t('rail')}</h2>
+        <Link href="/tg/rail" onClick={() => haptic()} className="-mr-2 inline-flex min-h-11 items-center px-2 text-xs font-semibold text-teal-ink">{t('railAll')}</Link>
+      </div>
+      <RailDirections />
 
       {/* 2. Operatorga o'z parki (faqat ulangan va tasdiqlangan operator) */}
       {fleet !== null ? (

@@ -139,6 +139,12 @@ const TEXTS = {
     ru: '🚚 <b>Новый груз {no}</b>\n{where}\n{what}\n\nПредложить: {url}',
     en: '🚚 <b>New cargo {no}</b>\n{where}\n{what}\n\nMake an offer: {url}',
   },
+  /** Temir yo'l so'rovi: faqat tasdiqlangan vagon egasi, ekspeditor va deklarantlarga */
+  marketRailNew: {
+    uz: "🚆 <b>Yangi temir yo'l so'rovi {no}</b>\n{where}\n{what}\n\nTaklif berish: {url}",
+    ru: '🚆 <b>Новая ж/д заявка {no}</b>\n{where}\n{what}\n\nПредложить: {url}',
+    en: '🚆 <b>New rail request {no}</b>\n{where}\n{what}\n\nMake an offer: {url}',
+  },
   marketServiceNew: {
     uz: "🧾 <b>Yangi xizmat so'rovi {no}</b>\n{what} · {where}\n\n{title}\n\nTaklif berish: {url}",
     ru: '🧾 <b>Новый запрос на услугу {no}</b>\n{what} · {where}\n\n{title}\n\nПредложить: {url}',

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { MARKET_STATUSES } from '@yuksaroy/domain';
-import { MARKET_TRANSITIONS, canMarketTransition, cargoTitle, formatMarketNo, isListed, offerDenial, validateRequest } from './market.rules';
+import { MARKET_TRANSITIONS, canMarketTransition, cargoTitle, formatMarketNo, isListed, offerDenial, railProvider, railTitle, validateRequest } from './market.rules';
 
 describe('bozor holatlari', () => {
   it("jadval to'liq, yakuniy holatdan chiqib bo'lmaydi", () => {
@@ -142,5 +142,79 @@ describe("doskada ko'rinadimi (isListed)", () => {
   it('kun Toshkent bilan almashadi: UTC kechqurun Toshkentda ertangi kun', () => {
     // 20:00 UTC = Toshkentda ertasi 01:00, ya'ni 7-oktabrdagi yuklash allaqachon o'tgan
     expect(isListed(r({ loadDate: new Date('2026-10-07T00:00:00Z') }), new Date('2026-10-07T20:00:00Z'))).toBe(false);
+  });
+});
+
+describe("temir yo'l so'rovi (RAIL)", () => {
+  const today = '2026-11-29';
+  const rail = { board: 'RAIL', direction: 'IMPORT', fromText: 'Almati-1', toText: 'Chuqursoy', cargoName: "Ko'mir", wagonsCount: 20, needs: ['WAGONS', 'FORWARDER'] };
+
+  it('raqami VR bilan boshlanadi', () => {
+    expect(formatMarketNo('RAIL', 1003)).toBe('VR-1003');
+  });
+
+  it("to'g'ri so'rov xatosiz: sarlavha, tavsif, sana va og'irlik so'ralmaydi", () => {
+    expect(validateRequest(rail, today)).toEqual({});
+    expect(validateRequest({ ...rail, wagonType: 'GONDOLA', weightT: 1380, loadDate: '2026-12-05', paymentTerm: 'TRANSFER' }, today)).toEqual({});
+  });
+
+  it("yo'nalish, stansiyalar, yuk, vagon soni va yordam turi majburiy", () => {
+    const e = validateRequest({ board: 'RAIL' }, today);
+    expect(e).toMatchObject({ direction: 'REQUIRED', fromText: 'REQUIRED', toText: 'REQUIRED', cargoName: 'REQUIRED', wagonsCount: 'REQUIRED', needs: 'REQUIRED' });
+  });
+
+  it("noto'g'ri qiymatlar rad etiladi", () => {
+    expect(validateRequest({ ...rail, direction: 'TRANSIT' }, today).direction).toBe('INVALID');
+    expect(validateRequest({ ...rail, wagonType: 'BUS' }, today).wagonType).toBe('INVALID');
+    expect(validateRequest({ ...rail, wagonsCount: 0 }, today).wagonsCount).toBe('RANGE');
+    expect(validateRequest({ ...rail, wagonsCount: 501 }, today).wagonsCount).toBe('RANGE');
+    expect(validateRequest({ ...rail, wagonsCount: 2.5 }, today).wagonsCount).toBe('RANGE');
+    expect(validateRequest({ ...rail, needs: ['WAGONS', 'WAGONS'] }, today).needs).toBe('INVALID');
+    expect(validateRequest({ ...rail, needs: ['TERMINAL'] }, today).needs).toBe('INVALID');
+    expect(validateRequest({ ...rail, loadDate: '2026-11-28' }, today).loadDate).toBe('PAST');
+    expect(validateRequest({ ...rail, weightT: -5 }, today).weightT).toBe('RANGE');
+  });
+
+  it("sarlavha yo'l va vagon sonidan tuziladi", () => {
+    expect(railTitle(rail)).toContain('Almati-1');
+    expect(railTitle(rail)).toContain('20');
+  });
+
+  it("taklifni faqat so'ralgan yordamga mos tasdiqlangan tashkilot beradi", () => {
+    const r = { status: 'OPEN', createdById: 'u1', board: 'RAIL', serviceType: null, needs: ['WAGONS'] };
+    expect(offerDenial(r, 'u2', [], ['ASSET_OWNER'])).toBeNull();
+    expect(offerDenial(r, 'u2', [], ['DECLARANT'])).toBe('NOT_PROVIDER');
+    expect(offerDenial(r, 'u2', [], [])).toBe('NOT_PROVIDER');
+    expect(offerDenial({ ...r, needs: ['WAGONS', 'DECLARANT'] }, 'u2', [], ['DECLARANT'])).toBeNull();
+    expect(offerDenial(r, 'u1', [], ['ASSET_OWNER'])).toBe('OWN_REQUEST');
+  });
+
+  it('railProvider: tur mosligi', () => {
+    expect(railProvider(['FORWARDER'], ['FORWARDER', 'CARRIER'])).toBe(true);
+    expect(railProvider(['FORWARDER'], ['CARRIER'])).toBe(false);
+    expect(railProvider([], ['ASSET_OWNER'])).toBe(false);
+  });
+});
+
+describe("temir yo'l: vagonga yuklama me'yori (logik nazorat)", () => {
+  const today = '2026-11-29';
+  const rail = { board: 'RAIL', direction: 'LOCAL', fromText: 'Angren', toText: 'Navoiy', cargoName: "Ko'mir", wagonsCount: 10, needs: ['WAGONS'] };
+
+  it("10 vagonga 40 t: 1 vagonga 4 t, juda kam", () => {
+    expect(validateRequest({ ...rail, weightT: 40 }, today).weightT).toBe('UNDERLOAD');
+  });
+
+  it("yarim vagonga 80 t sig'maydi, 69 t bo'ladi", () => {
+    expect(validateRequest({ ...rail, wagonType: 'GONDOLA', weightT: 800 }, today).weightT).toBe('OVERLOAD');
+    expect(validateRequest({ ...rail, wagonType: 'GONDOLA', weightT: 690 }, today)).toEqual({});
+  });
+
+  it("me'yor vagon turiga qarab: refrijeratorga 50 t ko'p, yopiq vagonga 50 t to'g'ri", () => {
+    expect(validateRequest({ ...rail, wagonType: 'REFRIGERATOR', weightT: 500 }, today).weightT).toBe('OVERLOAD');
+    expect(validateRequest({ ...rail, wagonType: 'COVERED', weightT: 500 }, today)).toEqual({});
+  });
+
+  it("tonna yozilmasa nazorat yo'q", () => {
+    expect(validateRequest(rail, today)).toEqual({});
   });
 });

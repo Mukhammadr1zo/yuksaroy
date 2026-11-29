@@ -1,6 +1,6 @@
 import { BadRequestException, Controller, Get, HttpException, NotFoundException, Optional, Param, UseGuards } from '@nestjs/common';
 import { ApiCookieAuth, ApiTags } from '@nestjs/swagger';
-import { uzLocalDate, uzLocalToUtc } from '@yuksaroy/domain';
+import { RAIL_NEED_KIND, uzLocalDate, uzLocalToUtc, type RailNeed } from '@yuksaroy/domain';
 import { AuditService } from '../../common/audit.service';
 import { ActivityService } from '../activity/activity.service';
 import { PlatformConfigService } from '../../common/platform-config.service';
@@ -204,9 +204,16 @@ export class ContactsController {
             { OR: [{ status: 'OPEN' }, { status: { in: ['AWARDED', 'DONE'] }, offers: { some: { status: 'AWARDED', providerUserId: userId } } }] },
           ],
         },
-        select: { id: true, contactPhone: true, isDemo: true, status: true },
+        select: { id: true, contactPhone: true, isDemo: true, status: true, board: true, needs: true },
       });
       if (!r) return undefined;
+      // Temir yo'l so'rovining raqami ochiq paytda faqat mos TASDIQLANGAN ijrochiga (vagon egasi,
+      // ekspeditor, deklarant): so'rov ularga yuborilgan, boshqalarga mijoz raqami kerak emas
+      if (r.board === 'RAIL' && r.status === 'OPEN') {
+        const kinds = r.needs.map((n) => RAIL_NEED_KIND[n as RailNeed]).filter(Boolean);
+        const ok = await this.prisma.membership.findFirst({ where: { userId, org: { kycStatus: 'VERIFIED', isDemo: false, kinds: { hasSome: kinds } } }, select: { orgId: true } });
+        if (!ok) return undefined;
+      }
       // Tanlangan yoki bajarilgan so'rov: bitim tuzilgan, raqam obunasiz beriladi
       return { id: r.id, phone: r.isDemo ? null : some(r.contactPhone), free: r.status !== 'OPEN' };
     }

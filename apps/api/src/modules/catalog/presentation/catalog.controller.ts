@@ -6,6 +6,7 @@ import { EQUIPMENT_KINDS, REGIONS, RJUS, SEARCH_CATEGORIES, SERVICE_CODES, TERMI
 import { parseCorridor } from '../../listings/domain/listing-query';
 import { PrismaListingRepository } from '../../listings/infrastructure/prisma-listing.repository';
 import { nearestRegionWith } from '../domain/nearest-region';
+import { searchForeign } from '../domain/foreign-stations';
 import { CATALOG_REPOSITORY, type CatalogRepository, type GeoNear, type TerminalRecord } from '../domain/ports';
 import { mapFeatures, parseBbox } from './map-geojson';
 import { byDefault, fromPriceTiyin, publicTerminal, publicTerminalCard, summarize } from './mappers';
@@ -50,6 +51,12 @@ export class CatalogController {
   @Get('stations')
   stations(@Query('q') q = '', @Query('rju') rju?: string, @Query('limit') limit?: string) {
     return this.repo.searchStations(q.trim(), pickIn(rju, RJUS), clampInt(limit, 20, 1, 300));
+  }
+
+  /** Chet el stansiyalari (import/eksport so'rovi formasi): fayldan, bazada emas. `stations/:esr` dan oldin turishi shart emas, yo'l boshqa */
+  @Get('foreign-stations')
+  foreignStations(@Query('q') q = '', @Query('limit') limit?: string) {
+    return searchForeign(q, clampInt(limit, 8, 1, 20));
   }
 
   @Get('stations/:esr')

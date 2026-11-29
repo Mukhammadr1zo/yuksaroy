@@ -739,7 +739,8 @@
       "board": {
         "all": "Hammasi",
         "CARGO": "Yuk",
-        "SERVICE": "Xizmat"
+        "SERVICE": "Xizmat",
+        "RAIL": "Temir yo'l"
       },
       "status": {
         "OPEN": "Ochiq",
@@ -835,7 +836,11 @@
         "people": "Devorga urildi",
         "ordered": "Buyurtma yaratdi",
         "paid": "To'ladi",
-        "kind": { "phone": "Telefon", "wagon": "Vagon", "metrics": "Ko'rsatkichlar" },
+        "kind": {
+          "phone": "Telefon",
+          "wagon": "Vagon",
+          "metrics": "Ko'rsatkichlar"
+        },
         "decision": "Urilganlar ko'p, buyurtma kam bo'lsa: narx yoki obuna sahifasi to'sqinlik qilyapti. Buyurtma bor, to'lov yo'q bo'lsa: to'lov izohi va tasdiq kutishini tekshiring."
       },
       "deals": {

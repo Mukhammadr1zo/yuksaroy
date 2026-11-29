@@ -70,7 +70,9 @@
         "equipmentHint": "rent, sale, shunting"
       },
       "docs": "Customs broker, forwarder, documents",
-      "docsHint": "Leave a request and specialists make offers"
+      "docsHint": "Leave a request and specialists make offers",
+      "rail": "Cargo by rail",
+      "railAll": "My requests"
     },
     "phone": {
       "title": "Confirm your phone",
@@ -413,6 +415,109 @@
         "urgent": "Urgent request",
         "listing": "Post a listing"
       }
+    },
+    "rail": {
+      "title": "Rail freight",
+      "lead": "Write one request: verified wagon owners, forwarders and customs brokers send their price.",
+      "ask": "Where is your cargo going?",
+      "dir": {
+        "IMPORT": "Bringing in from abroad",
+        "EXPORT": "Sending abroad",
+        "LOCAL": "Within Uzbekistan"
+      },
+      "dirHint": {
+        "IMPORT": "Import: wagons, forwarder, customs",
+        "EXPORT": "Export: wagons, forwarder, customs broker",
+        "LOCAL": "Empty wagons for loading"
+      },
+      "dirShort": {
+        "IMPORT": "Import",
+        "EXPORT": "Export",
+        "LOCAL": "Domestic"
+      },
+      "mine": "My requests",
+      "mineEmpty": "No requests yet. Pick a direction above.",
+      "incoming": "Requests for you",
+      "incomingEmpty": "No open requests now. You will get a Telegram message when one comes.",
+      "offersCount": "{count, plural, =0 {no offers} one {# offer} other {# offers}}",
+      "need": {
+        "WAGONS": "Wagons",
+        "FORWARDER": "Forwarder",
+        "DECLARANT": "Customs broker"
+      },
+      "needHint": {
+        "WAGONS": "wagon owner or operator",
+        "FORWARDER": "tariff and shipping documents",
+        "DECLARANT": "customs clearance"
+      },
+      "anyType": "Any",
+      "form": {
+        "title": "New request",
+        "direction": "Direction",
+        "from": "Departure station",
+        "to": "Destination station",
+        "fromPh": {
+          "IMPORT": "E.g. Almaty-1 (Kazakhstan)",
+          "EXPORT": "E.g. Angren",
+          "LOCAL": "E.g. Angren"
+        },
+        "toPh": {
+          "IMPORT": "E.g. Chukursay",
+          "EXPORT": "E.g. Bandar Abbas (Iran)",
+          "LOCAL": "E.g. Navoi"
+        },
+        "cargo": "Cargo",
+        "cargoPh": "E.g. coal, cement, wheat",
+        "wagonType": "Wagon type",
+        "wagons": "Wagons",
+        "weight": "Total tonnes",
+        "date": "Loading date",
+        "optional": "optional",
+        "needs": "What help do you need",
+        "note": "Note",
+        "notePh": "E.g. 20 wagons a month, loading place, requirements",
+        "phone": "Phone",
+        "phoneHint": "Visible to the verified providers the request goes to",
+        "privacy": "The request goes only to wagon owners, forwarders and customs brokers verified by the admin.",
+        "send": "Send request",
+        "sending": "Sending",
+        "fix": "Fix the marked fields",
+        "recommend": "Suggested for this cargo: {types}",
+        "loadOk": "{per} t per wagon",
+        "loadUnder": "Error: {per} t per wagon is too little for a {type} (at least {min} t). Check the total tonnes or the number of wagons.",
+        "loadOver": "Error: {per} t per wagon, but a {type} carries at most {max} t. Add wagons or reduce the tonnes."
+      },
+      "detail": {
+        "eyebrow": "Rail request",
+        "direction": "Direction",
+        "route": "Route",
+        "cargo": "Cargo",
+        "wagons": "Wagons",
+        "weight": "Weight",
+        "date": "Loading",
+        "needs": "Needed",
+        "note": "Note",
+        "sent": "{count, plural, one {Sent to # verified provider. Offers will show here and in Telegram.} other {Sent to # verified providers. Offers will show here and in Telegram.}}",
+        "sentNone": "No matching verified providers yet. The request is saved: newly verified providers will see it in their list.",
+        "offers": "Offers",
+        "noOffers": "No offers yet. We will message you in Telegram when one comes.",
+        "verified": "Verified",
+        "award": "Choose this offer",
+        "awarding": "Choosing",
+        "confirmAward": "Choose this offer? The others will be declined.",
+        "awardedNote": "Offer chosen. The provider's phone is under the offer.",
+        "cancel": "Cancel request",
+        "confirmCancel": "Cancel the request?",
+        "done": "Work done",
+        "offerTitle": "Make an offer",
+        "notProvider": "Offers come from wagon owners, forwarders and customs brokers verified by the admin.",
+        "notProviderCta": "Register your company",
+        "clientPhone": "Client phone",
+        "notFound": "Request not found",
+        "all": "Rail freight"
+      },
+      "wagonsN": "{n} wagons",
+      "anyWagon": "wagon"
     },
     "paywall": {
       "title": "Terminals for subscribers",
