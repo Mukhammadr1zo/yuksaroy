@@ -4,7 +4,7 @@ import type { HttpException } from '@nestjs/common';
 import type { Plan } from '@prisma/client';
 import { TERMINAL_SUB_REQUIRED } from '@yuksaroy/domain';
 import type { PrismaListingRepository } from '../../listings/infrastructure/prisma-listing.repository';
-import { pickDefault, trialGrants, type SubscriptionService } from '../../subscription/subscription.service';
+import { pickDefault, type SubscriptionService } from '../../subscription/subscription.service';
 import type { CatalogRepository, TerminalRecord } from '../domain/ports';
 import { PaidTerminalsController } from './paid-terminals.controller';
 
@@ -56,8 +56,4 @@ describe('terminal tarifi asosiy obunaga aralashmaydi', () => {
     expect(pickDefault([plan('terminal', ['TERMINAL'], 49_000), plan('obuna', ['PHONE', 'WAGON'], 99_000)])?.code).toBe('obuna');
   });
 
-  it('sinov terminallarni ham ochadi, takrorsiz', () => {
-    expect(trialGrants(['PHONE', 'WAGON'])).toEqual(['PHONE', 'WAGON', 'TERMINAL']);
-    expect(trialGrants(['TERMINAL'])).toEqual(['TERMINAL']);
-  });
 });

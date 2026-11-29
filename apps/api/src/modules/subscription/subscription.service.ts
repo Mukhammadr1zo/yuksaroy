@@ -69,13 +69,6 @@ export function cheapestIn(rows: readonly Plan[], grant: SubscriptionGrant, exac
   return fits.sort((a, b) => a.priceMonthSom - b.priceMonthSom || a.sort - b.sort)[0] ?? null;
 }
 
-/**
- * Sinov nimani ochadi: sukut tarif ruxsatlari va terminallar ro'yxati. Terminal obunasi
- * alohida sotiladi, lekin sinovdagi odam terminallar nima berishini ham ko'rsin
- * (egasiga taklif 2026-11-29; boshqacha aytilsa TERMINAL shu yerdan olib tashlanadi).
- */
-export const trialGrants = (planGrants: readonly string[]) => [...new Set([...planGrants, 'TERMINAL'])];
-
 type Row = { id: string; no: string; userId: string; months: number; grants: string[]; amountTiyin: bigint; status: string; provider: string | null; startsAt: Date | null; endsAt: Date | null; paidAt: Date | null; createdAt: Date };
 /** BigInt -> Number (JSON). */
 export const subscriptionView = (s: Row) => ({ ...s, amountTiyin: Number(s.amountTiyin) });
@@ -436,7 +429,7 @@ export class SubscriptionService {
         const endsAt = new Date(now.getTime() + SUBSCRIPTION_TRIAL_DAYS * 86_400_000);
         return tx.subscription.create({
           data: {
-            no: `SINOV-${Number(nextval)}`, userId, months: 1, grants: trialGrants(p.grants), amountTiyin: 0n, status: 'ACTIVE', provider: 'trial',
+            no: `SINOV-${Number(nextval)}`, userId, months: 1, grants: p.grants, amountTiyin: 0n, status: 'ACTIVE', provider: 'trial',
             planId: p.id, limits: p.limits == null ? undefined : (p.limits as Prisma.InputJsonValue), startsAt: now, endsAt,
           },
         });

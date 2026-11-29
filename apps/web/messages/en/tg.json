@@ -53,7 +53,7 @@
       "fleet": "My wagons",
       "fleetHint": "{n} wagons: where they are, which train",
       "trial": "Try it free for {days} days",
-      "trialHint": "Phone numbers, wagon search and terminals open, no card needed",
+      "trialHint": "Phone numbers and wagon search fully open, no card needed",
       "needs": "I need a service",
       "need": {
         "unload": "Unloading",
@@ -526,7 +526,6 @@
       "f2": "Tariffs, free slots today and booking",
       "f3": "All terminals on the map",
       "price": "{price} per month",
-      "trial": "Try it free for {days} days first",
       "cta": "Subscribe",
       "checking": "Checking your subscription",
       "locked": "with subscription"

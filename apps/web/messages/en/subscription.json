@@ -98,7 +98,7 @@
     "grantOff": "not open",
     "trial": {
       "title": "Try it free for {days} days",
-      "lead": "Phone numbers, wagon search, the terminal list and everything else are fully open for {days} days. No card or payment needed.",
+      "lead": "Phone numbers, wagon search and everything else are fully open for {days} days. No card or payment needed.",
       "cta": "Start the free trial",
       "note": "The trial is given once per account. After it ends you can subscribe on this page."
     },

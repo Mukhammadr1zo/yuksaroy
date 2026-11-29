@@ -5,7 +5,7 @@
  *
  * Ma'lumot serverda ham yopiq: ro'yxat va karta /paid/terminals dan keladi, obunasizga 402.
  * Bu fayl faqat "kim ko'radi" degan savolga javob beradi va devorni chizadi: narx tarifdan
- * (/subscription/me), sinov taklifi bo'lsa u ham ko'rsatiladi.
+ * (/subscription/me).
  */
 import { useEffect, useState, type ReactNode } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
@@ -48,7 +48,8 @@ export function useTerminalAccess(): TerminalAccess | null {
 }
 
 /** Devor: nima ochiladi, narx, sinov va "Obuna bo'lish". */
-export function TerminalPaywall({ priceSom, trialDays }: { priceSom: number | null; trialDays: number | null }) {
+/** trialDays: chaqiruvchilar uchun qoldirilgan; 10 kunlik sinov terminalni OCHMAYDI (egasi 2026-11-29), shuning uchun devorda sinov yo'q. */
+export function TerminalPaywall({ priceSom }: { priceSom: number | null; trialDays?: number | null }) {
   const t = useTranslations('tg.paywall');
   const locale = useLocale();
   return (
@@ -62,7 +63,6 @@ export function TerminalPaywall({ priceSom, trialDays }: { priceSom: number | nu
         ))}
       </ul>
       {priceSom ? <p className="mt-4 font-mono text-lg font-bold tabular-nums text-navy">{t('price', { price: som(priceSom * 100, locale) })}</p> : null}
-      {trialDays ? <p className="mt-1 text-sm font-semibold text-teal-ink">{t('trial', { days: trialDays })}</p> : null}
       <Link href="/tg/subscription?plan=terminal" onClick={() => haptic()} className={`${BTN} mt-4`}>{t('cta')}</Link>
     </section>
   );
