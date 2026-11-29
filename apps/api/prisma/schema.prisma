@@ -1101,6 +1101,13 @@ model MarketRequest {
   volumeM3       Float? // CARGO: hajm, m3
   trucksCount    Int? // CARGO: nechta mashina kerak
   paymentTerm    String? // CARGO: domain PAYMENT_TERMS
+  /// RAIL: IMPORT | EXPORT | LOCAL (domain RAIL_DIRECTIONS); stansiyalar fromText/toText da, yuk cargoName da
+  direction      String?
+  /// RAIL: domain WAGON_TYPES (bo'sh = farqi yo'q)
+  wagonType      String?
+  wagonsCount    Int?
+  /// RAIL: qanday yordam kerak (WAGONS, FORWARDER, DECLARANT): so'rov shu turdagi tasdiqlangan tashkilotlarga boradi
+  needs          String[]     @default([])
   title          String
   description    String
   contactPhone   String? // raqamning o'zi obunachiga GET /contacts orqali

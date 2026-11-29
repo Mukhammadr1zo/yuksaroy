@@ -1,5 +1,5 @@
 // Xizmatlar markazi (/v1/services/profiles) va bozor (/v1/market) javob shakllari.
-import type { MarketBoard, MarketOfferStatus, MarketStatus, PaymentTerm, RegionCode, ServiceType, TruckType } from '@yuksaroy/domain';
+import type { MarketBoard, MarketOfferStatus, MarketStatus, PaymentTerm, RailDirection, RailNeed, RegionCode, ServiceType, TruckType, WagonType } from '@yuksaroy/domain';
 
 export interface ServiceProfileCard {
   id: string; userId: string; orgId: string | null; serviceType: ServiceType; title: string; description: string; regions: RegionCode[];
@@ -27,6 +27,8 @@ export interface MarketRequest {
   fromRegion: RegionCode | null; toRegion: RegionCode | null; fromText: string | null; toText: string | null;
   cargoName: string | null; weightT: number | null; loadDate: string | null; truckType: TruckType | null;
   volumeM3: number | null; trucksCount: number | null; paymentTerm: PaymentTerm | null;
+  /** Temir yo'l so'rovi (RAIL): yo'nalish, vagon turi va soni, qanday yordam kerak */
+  direction?: RailDirection | null; wagonType?: WagonType | null; wagonsCount?: number | null; needs?: RailNeed[];
   title: string; description: string; hasPhone: boolean; createdById: string; orgId: string | null; photos: string[];
   status: MarketStatus; awardedOfferId: string | null; isDemo: boolean; createdAt: string; updatedAt: string; offersCount: number;
   /** Faqat egasiga */
@@ -43,6 +45,7 @@ export type Paged<T> = { items: T[]; total: number; page: number; limit: number 
 export interface MarketStatusPublic {
   no: string; board: MarketBoard; title: string; status: MarketStatus; serviceType: ServiceType | null; regionCode: RegionCode | null;
   fromRegion: RegionCode | null; toRegion: RegionCode | null; cargoName: string | null; weightT: number | null; loadDate: string | null;
+  fromText?: string | null; toText?: string | null; direction?: string | null; wagonType?: string | null; wagonsCount?: number | null; needs?: string[];
   awarded: boolean; awardedProvider: { name: string; slug: string | null } | null; offers: number; isDemo: boolean; createdAt: string;
   timeline: { at: string; event: string }[];
 }

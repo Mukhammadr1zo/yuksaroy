@@ -26,12 +26,13 @@ export default async function MarketStatusPage({ params }: Params) {
   const lang = (['uz', 'ru', 'en'].includes(locale) ? locale : 'uz') as SearchLang;
   const region = (c: string | null) => (c ? SEARCH_LABELS[lang].region[c as RegionCode] ?? c : '');
   const cargo = s.board === 'CARGO';
-  const where = cargo ? `${region(s.fromRegion)} -> ${region(s.toRegion)}` : region(s.regionCode);
-  const what = cargo ? `${s.cargoName ?? ''}${s.weightT ? `, ${s.weightT} t` : ''}${s.loadDate ? `, ${uzDate(s.loadDate, lang)}` : ''}` : s.serviceType ? SERVICE_TYPE_LABELS[lang][s.serviceType] : '';
+  const rail = s.board === 'RAIL';
+  const where = cargo ? `${region(s.fromRegion)} -> ${region(s.toRegion)}` : rail ? `${s.fromText ?? ''} -> ${s.toText ?? ''}` : region(s.regionCode);
+  const what = rail ? `${s.cargoName ?? ''}${s.wagonsCount ? `, ${s.wagonsCount}` : ''}` : cargo ? `${s.cargoName ?? ''}${s.weightT ? `, ${s.weightT} t` : ''}${s.loadDate ? `, ${uzDate(s.loadDate, lang)}` : ''}` : s.serviceType ? SERVICE_TYPE_LABELS[lang][s.serviceType] : '';
   // Tashkilotsiz ijrochi (haydovchi) nomi ochiq sahifada chiqmaydi: faqat "tanlangan"
   const provider = s.awardedProvider?.name ?? (s.awarded ? t('providerPrivate') : t('noProvider'));
   const facts: [string, string][] = [
-    [t('board'), `${t(cargo ? 'boardCARGO' : 'boardSERVICE')}${what ? ` · ${what}` : ''}`],
+    [t('board'), `${t(cargo ? 'boardCARGO' : rail ? 'boardRAIL' : 'boardSERVICE')}${what ? ` · ${what}` : ''}`],
     [t('where'), where],
     [t('offers'), String(s.offers)],
     [t('provider'), provider],

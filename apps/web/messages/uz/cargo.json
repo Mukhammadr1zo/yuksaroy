@@ -165,7 +165,10 @@
       "OFFER_EXISTS": "Siz bu so'rovga taklif yuborgansiz.",
       "NOT_PROVIDER": "Xizmat so'roviga taklif berish uchun avval shu turdagi xizmat profilingizni oching.",
       "NOT_PROVIDER_CTA": "Profil ochish",
-      "onRequest": "narx kelishiladi"
+      "onRequest": "narx kelishiladi",
+      "NOT_PROVIDER_RAIL": "Bu so'rovga faqat tasdiqlangan vagon egasi, ekspeditor yoki deklarant taklif bera oladi.",
+      "NOT_PROVIDER_RAIL_CTA": "Tashkilotni tasdiqlatish",
+      "messagePhRail": "Vagon qachon beriladi, tarif, qanday xizmatlar kiradi"
     },
     "statusPage": {
       "eyebrow": "So'rov holati",
@@ -188,7 +191,8 @@
         "DONE": "Ish bajarildi",
         "CLOSED": "So'rov yopildi",
         "CANCELLED": "So'rov bekor qilindi"
-      }
+      },
+      "boardRAIL": "Temir yo'l so'rovi"
     },
     "dash": {
       "title": "Yuklar va xizmatlar",

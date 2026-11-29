@@ -6,7 +6,7 @@ import { Prisma } from '@prisma/client';
 import { ArrayMaxSize, IsArray, IsIn, IsInt, IsNumber, IsOptional, IsString, Matches, Max, MaxLength, Min } from 'class-validator';
 import type { FastifyRequest } from 'fastify';
 import { randomBytes } from 'node:crypto';
-import { LISTING, MARKET, MARKET_BOARDS, MARKET_STATUSES, REGIONS, SERVICE_TYPES, TRUCK_TYPES, normalizePhone, uzLocalDate, type MarketBoard, type MarketStatus } from '@yuksaroy/domain';
+import { LISTING, MARKET, MARKET_BOARDS, MARKET_STATUSES, RAIL_NEEDS, REGIONS, SERVICE_TYPES, TRUCK_TYPES, normalizePhone, uzLocalDate, type MarketBoard, type MarketStatus } from '@yuksaroy/domain';
 import { PHOTO_URL } from '../../common/file-url';
 import { AuditService } from '../../common/audit.service';
 import { sentCounts } from '../../common/fanout';
@@ -16,7 +16,7 @@ import { clampInt } from '../catalog/presentation/catalog.controller';
 import { CurrentUserId, JwtGuard, optionalUserId, readAccessToken } from '../identity/presentation/jwt.guard';
 import { TokenService } from '../identity/application/token.service';
 import { SESSION_STORE, USER_REPOSITORY, type SessionStore, type UserRepository } from '../identity/domain/ports';
-import { canMarketTransition, cargoTitle, formatMarketNo, offerDenial, staleBefore, validateRequest } from './market.rules';
+import { canMarketTransition, cargoTitle, formatMarketNo, offerDenial, railTitle, staleBefore, validateRequest } from './market.rules';
 import { MarketService, offerView, requestView } from './market.service';
 
 class CreateRequestDto {
@@ -37,6 +37,11 @@ class CreateRequestDto {
   @IsOptional() @IsInt() @Min(1) @Max(100) trucksCount?: number;
   @IsOptional() @IsString() @MaxLength(20) paymentTerm?: string;
   @IsOptional() @IsString() @MaxLength(20) contactPhone?: string;
+  /** RAIL: yo'nalish, vagon turi va soni, qanday yordam kerak (qiymatlar validateRequest da tekshiriladi) */
+  @IsOptional() @IsString() @MaxLength(10) direction?: string;
+  @IsOptional() @IsString() @MaxLength(20) wagonType?: string;
+  @IsOptional() @IsInt() @Min(1) @Max(500) wagonsCount?: number;
+  @IsOptional() @IsArray() @ArrayMaxSize(RAIL_NEEDS.length) @IsIn(RAIL_NEEDS, { each: true }) needs?: string[];
   /** Yukning surati. Faqat o'z serverimizdagi manzil: begona rasm sahifada chizilmasin */
   @IsOptional() @IsArray() @ArrayMaxSize(LISTING.maxPhotos) @Matches(PHOTO_URL, { each: true }) @MaxLength(500, { each: true }) photos?: string[];
   @IsOptional() @IsString() orgId?: string;
@@ -121,7 +126,8 @@ export class MarketController {
     const take = clampInt(lim, 20, 1, MARKET.listTake);
     const where: Prisma.MarketRequestWhereInput = {
       ...visible(),
-      ...(inList(MARKET_BOARDS, board) ? { board } : {}),
+      // Temir yo'l so'rovlari umumiy ro'yxatga aralashmaydi: faqat board=RAIL bilan so'ralganda
+      ...(inList(MARKET_BOARDS, board) ? { board } : { board: { not: 'RAIL' } }),
       ...(inList(SERVICE_TYPES, type) ? { serviceType: type } : {}),
       ...(inList(REGIONS, from) ? { fromRegion: from } : {}),
       ...(inList(REGIONS, to) ? { toRegion: to } : {}),
@@ -173,6 +179,15 @@ export class MarketController {
   }
 
   /**
+   * Temir yo'l so'rovlariga ijrochimi: tasdiqlangan tashkilotlari turlari. Bo'sh bo'lsa Mini App
+   * "ochiq so'rovlar" bo'limini ko'rsatmaydi va taklif formasi o'rniga tasdiqlash yo'lini aytadi.
+   */
+  @Get('rail/me') @UseGuards(JwtGuard) @ApiCookieAuth('ys_access')
+  async railMe(@CurrentUserId() userId: string) {
+    return { kinds: await this.market.verifiedKinds(userId) };
+  }
+
+  /**
    * Bitta so'rov raqami bo'yicha. Yopiq yoki eskirgan so'rov ham ochiladi (havola Telegramdan keladi),
    * ro'yxatdan tushgani sahifadan tushgani emas. Egasi bo'lsa takliflar va telefon ham qaytadi.
    */
@@ -201,26 +216,30 @@ export class MarketController {
     const contactPhone = dto.contactPhone?.trim() ? normalizePhone(dto.contactPhone) : null;
     const orgId = await this.market.memberOrgId(userId, dto.orgId);
     const cargo = dto.board === 'CARGO';
+    // RAIL (temir yo'l, egasi qarori 2026-11-29): stansiyalar matn bilan, viloyat yo'q (import/eksportda u chet elda)
+    const rail = dto.board === 'RAIL';
     const r = await this.prisma.$transaction(async (tx) => {
       const [{ nextval }] = await tx.$queryRaw<{ nextval: bigint }[]>`SELECT nextval('market_no_seq')`;
       return tx.marketRequest.create({
         data: {
           no: formatMarketNo(dto.board, Number(nextval)), board: dto.board,
-          // Yuk sarlavhasi yuk nomi va og'irligidan o'zi tuziladi: formada u so'ralmaydi
-          title: cargo ? cargoTitle(dto) : dto.title!.trim(),
+          // Yuk sarlavhasi yuk nomi va og'irligidan, vagon so'rovi yo'nalish va vagon sonidan o'zi tuziladi
+          title: cargo ? cargoTitle(dto) : rail ? railTitle(dto) : dto.title!.trim(),
           // Ustun NOT NULL: tavsif yuk e'lonida ixtiyoriy bo'lgani uchun bo'sh satr yoziladi
           description: dto.description?.trim() ?? '',
           contactPhone, createdById: userId, orgId,
           statusToken: randomBytes(16).toString('hex'),
           // SERVICE: tur + viloyat; CARGO: yo'nalish (regionCode = yuklash viloyati, bitta filtr bilan qidirish uchun)
-          serviceType: cargo ? null : dto.serviceType!, regionCode: cargo ? dto.fromRegion! : dto.regionCode!,
+          serviceType: cargo || rail ? null : dto.serviceType!, regionCode: cargo ? dto.fromRegion! : rail ? null : dto.regionCode!,
           fromRegion: cargo ? dto.fromRegion! : null, toRegion: cargo ? dto.toRegion! : null,
-          fromText: cargo ? dto.fromText?.trim() || null : null, toText: cargo ? dto.toText?.trim() || null : null,
-          cargoName: cargo ? dto.cargoName!.trim() : null, weightT: cargo ? dto.weightT! : null,
-          loadDate: cargo ? new Date(`${dto.loadDate}T00:00:00Z`) : null, truckType: cargo ? dto.truckType || null : null,
+          fromText: cargo || rail ? dto.fromText?.trim() || null : null, toText: cargo || rail ? dto.toText?.trim() || null : null,
+          cargoName: cargo || rail ? dto.cargoName!.trim() : null, weightT: cargo ? dto.weightT! : rail ? dto.weightT ?? null : null,
+          loadDate: (cargo || rail) && dto.loadDate ? new Date(`${dto.loadDate}T00:00:00Z`) : null, truckType: cargo ? dto.truckType || null : null,
           volumeM3: cargo ? dto.volumeM3 ?? null : null,
           trucksCount: cargo ? dto.trucksCount ?? null : null,
-          paymentTerm: cargo ? dto.paymentTerm || null : null,
+          paymentTerm: cargo || rail ? dto.paymentTerm || null : null,
+          direction: rail ? dto.direction! : null, wagonType: rail ? dto.wagonType || null : null,
+          wagonsCount: rail ? dto.wagonsCount! : null, needs: rail ? dto.needs ?? [] : [],
           photos: dto.photos ?? [],
         },
       });
@@ -245,7 +264,11 @@ export class MarketController {
     limit(offerBucket, userId);
     const r = await this.prisma.marketRequest.findUnique({ where: { id } });
     if (!r) throw new NotFoundException({ code: 'REQUEST_NOT_FOUND' });
-    const denial = offerDenial(r, userId, r.board === 'SERVICE' ? await this.market.activeServiceTypes(userId) : []);
+    const denial = offerDenial(
+      r, userId,
+      r.board === 'SERVICE' ? await this.market.activeServiceTypes(userId) : [],
+      r.board === 'RAIL' ? await this.market.verifiedKinds(userId) : [],
+    );
     if (denial === 'NOT_OPEN') throw new ConflictException({ code: 'REQUEST_NOT_OPEN', status: r.status });
     if (denial) throw new ForbiddenException({ code: denial });
     const providerOrgId = await this.market.memberOrgId(userId, dto.orgId);
@@ -357,6 +380,7 @@ export class MarketController {
     return {
       no: r.no, board: r.board, title: r.title, status: r.status, serviceType: r.serviceType, regionCode: r.regionCode,
       fromRegion: r.fromRegion, toRegion: r.toRegion, cargoName: r.cargoName, weightT: r.weightT, loadDate: r.loadDate,
+      fromText: r.fromText, toText: r.toText, direction: r.direction, wagonType: r.wagonType, wagonsCount: r.wagonsCount, needs: r.needs,
       awarded: !!awarded, awardedProvider: provider, offers: r.offers.length, timeline, createdAt: r.createdAt, isDemo: r.isDemo,
     };
   }

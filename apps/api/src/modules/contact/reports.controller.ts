@@ -110,7 +110,7 @@ export class ReportsController {
         where: { AND: [{ OR: [{ id }, { no: id }] }, { isDemo: false }] },
         select: { id: true, no: true, title: true, board: true },
       });
-      return r && { id: r.id, title: `${r.no} ${r.title}`, href: r.board === 'CARGO' ? `/cargo/${r.no}` : `/services/requests/${r.no}` };
+      return r && { id: r.id, title: `${r.no} ${r.title}`, href: r.board === 'CARGO' ? `/cargo/${r.no}` : r.board === 'RAIL' ? `/tg/rail/${r.no}` : `/services/requests/${r.no}` };
     }
 
     /*

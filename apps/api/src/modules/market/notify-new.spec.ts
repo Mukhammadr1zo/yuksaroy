@@ -341,3 +341,45 @@ describe('haqiqiy oluvchilar soni va adminga ogohlantirish', () => {
     expect(sent.map((s) => s.chat_id)).toEqual(['790061']);
   });
 });
+
+const rail = (extra: Record<string, unknown> = {}) => ({
+  id: 'vr1', no: 'VR-1', board: 'RAIL', title: 'Almati-1 -> Chuqursoy, 20 vagon', createdById: 'shipper', fromRegion: null, toRegion: null,
+  regionCode: null, fromText: 'Almati-1', toText: 'Chuqursoy', cargoName: "Ko'mir", weightT: null, truckType: null, serviceType: null,
+  direction: 'IMPORT', wagonType: 'GONDOLA', wagonsCount: 20, needs: ['WAGONS', 'DECLARANT'],
+  ...extra,
+}) as never;
+
+describe("yangi temir yo'l so'rovi xabari", () => {
+  it("faqat TASDIQLANGAN va so'ralgan turdagi tashkilot a'zolariga boradi", async () => {
+    const { svc, pushed, memberWhere, listingWhere, profileWhere } = setup({ members: ['wagon-owner', 'broker'] });
+    await run(svc, rail());
+    expect(pushed[0]).toEqual(['wagon-owner', 'broker']);
+    expect(memberWhere[0]).toMatchObject({
+      userId: { not: 'shipper' }, user: { isActive: true },
+      org: { isDemo: false, kycStatus: 'VERIFIED', kinds: { hasSome: ['ASSET_OWNER', 'DECLARANT'] } },
+    });
+    // Mashina e'lonlari va xizmat profillari qaralmaydi
+    expect(listingWhere).toHaveLength(0);
+    expect(profileWhere).toHaveLength(0);
+  });
+
+  it("xabar Mini App sahifasiga olib boradi va yo'l bilan yuk qatori yoziladi", async () => {
+    const { svc, notes } = setup({ members: ['wagon-owner'] });
+    await run(svc, rail());
+    expect(notes[0]!.href).toBe('/tg/rail/VR-1');
+    expect(notes[0]!.body).toContain('Almati-1 -> Chuqursoy');
+  });
+
+  it("yordam turi bo'lmasa hech kim qidirilmaydi", async () => {
+    const { svc, pushed, memberWhere } = setup({ members: ['x'] });
+    await run(svc, rail({ needs: [] }));
+    expect(memberWhere).toHaveLength(0);
+    expect(pushed).toHaveLength(0);
+  });
+
+  it("so'rov egasi va bloklangan hisob chetda", async () => {
+    const { svc, pushed } = setup({ members: ['shipper', 'blocked', 'ok'], inactive: ['blocked'] });
+    await run(svc, rail());
+    expect(pushed[0]).toEqual(['ok']);
+  });
+});

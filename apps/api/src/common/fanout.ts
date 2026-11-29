@@ -48,7 +48,7 @@ export async function logFanout(
   notifications: NotificationsService,
   f: {
     entity: Entity; id: string; no: string; createdById: string;
-    board: 'URGENT' | 'CARGO' | 'SERVICE'; region: string | null; type: string | null;
+    board: 'URGENT' | 'CARGO' | 'SERVICE' | 'RAIL'; region: string | null; type: string | null;
     /** Oluvchilarni bazadan topadi. Yiqilishi shu yerda ushlanadi (yuqoriga qarang) */
     find: () => Promise<string[]>;
     /** Ogohlantirish matni uchun: nima so'ralgan (adminning tilida) va qayerda */

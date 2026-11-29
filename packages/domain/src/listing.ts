@@ -1,5 +1,5 @@
 // E'lonlar: temir yo'l texnikasi (ijara/sotuv) va avtotashuvchilar. Framework'siz, Prisma enum'lari shu bilan bir xil.
-import { MARKET, PAYMENT_TERMS, REGIONS, SERVICE_TYPES, normalizePhone, uzLocalDate, type RegionCode, type SearchLang } from './index';
+import { MARKET, PAYMENT_TERMS, RAIL_DIRECTIONS, RAIL_NEEDS, REGIONS, SERVICE_TYPES, normalizePhone, uzLocalDate, type RegionCode, type SearchLang } from './index';
 import { TransitionError } from './transition';
 import { DEAL_KINDS, type DealKind } from './search';
 
@@ -267,6 +267,8 @@ export type RequestInput = {
   cargoName?: string | null; weightT?: number | null; loadDate?: string | null; truckType?: string | null;
   volumeM3?: number | null; trucksCount?: number | null; paymentTerm?: string | null;
   contactPhone?: string | null;
+  // RAIL: yo'nalish, vagon turi va soni, qanday yordam kerak
+  direction?: string | null; wagonType?: string | null; wagonsCount?: number | null; needs?: string[] | null;
 };
 export type FieldError = 'REQUIRED' | 'INVALID' | 'RANGE' | 'PAST' | 'TOO_LONG';
 
@@ -283,7 +285,7 @@ export function validateRequest(i: RequestInput, today = uzLocalDate(new Date())
   // Yuk e'lonining sarlavhasi yuk nomi va og'irligidan o'zi tuziladi, tavsif ham ixtiyoriy:
   // yo'nalish, yuk va og'irlik yozilgandan keyin yana ikki matn so'rash formani og'irlashtiradi.
   // Xizmat so'rovida esa ikkalasi ham qoladi: u yerda mazmun aynan matnda.
-  if (i.board === 'CARGO') {
+  if (i.board === 'CARGO' || i.board === 'RAIL') {
     if (i.description && i.description.trim().length > MARKET.descriptionMax) e.description = 'TOO_LONG';
   } else {
     if (isBlank(i.title)) e.title = 'REQUIRED';
@@ -299,6 +301,29 @@ export function validateRequest(i: RequestInput, today = uzLocalDate(new Date())
   if (i.board === 'SERVICE') {
     if (!inList(SERVICE_TYPES, i.serviceType)) e.serviceType = i.serviceType ? 'INVALID' : 'REQUIRED';
     if (!inList(REGIONS, i.regionCode)) e.regionCode = i.regionCode ? 'INVALID' : 'REQUIRED';
+    return e;
+  }
+  if (i.board === 'RAIL') {
+    // Stansiya matn bilan: import va eksportda u chet eldagi stansiya, bazamizda yo'q bo'lishi mumkin
+    if (!inList(RAIL_DIRECTIONS, i.direction)) e.direction = i.direction ? 'INVALID' : 'REQUIRED';
+    if (isBlank(i.fromText)) e.fromText = 'REQUIRED';
+    if (isBlank(i.toText)) e.toText = 'REQUIRED';
+    if (isBlank(i.cargoName)) e.cargoName = 'REQUIRED';
+    else if (i.cargoName!.length > 120) e.cargoName = 'TOO_LONG';
+    if (i.wagonType && !inList(WAGON_TYPES, i.wagonType)) e.wagonType = 'INVALID';
+    if (i.wagonsCount == null) e.wagonsCount = 'REQUIRED';
+    else if (!Number.isInteger(i.wagonsCount) || i.wagonsCount < 1 || i.wagonsCount > 500) e.wagonsCount = 'RANGE';
+    const needs = i.needs ?? [];
+    if (!needs.length) e.needs = 'REQUIRED';
+    else if (needs.some((n) => !inList(RAIL_NEEDS, n)) || new Set(needs).size !== needs.length) e.needs = 'INVALID';
+    if (i.weightT != null && (!Number.isFinite(i.weightT) || i.weightT <= 0 || i.weightT > 100_000)) e.weightT = 'RANGE';
+    // Sana ixtiyoriy (muntazam yuk uchun aniq kun bo'lmasligi mumkin), lekin yozilsa to'g'ri va o'tmagan bo'lsin
+    if (i.loadDate) {
+      const d = new Date(`${i.loadDate}T00:00:00Z`);
+      if (Number.isNaN(d.getTime()) || d.toISOString().slice(0, 10) !== i.loadDate) e.loadDate = 'INVALID';
+      else if (i.loadDate < today) e.loadDate = 'PAST';
+    }
+    if (i.paymentTerm && !inList(PAYMENT_TERMS, i.paymentTerm)) e.paymentTerm = 'INVALID';
     return e;
   }
   if (i.board !== 'CARGO') { e.board = 'INVALID'; return e; }
@@ -326,6 +351,13 @@ export function validateRequest(i: RequestInput, today = uzLocalDate(new Date())
  * foydalanuvchi tilida ko'rsatadi, ya'ni ruscha sahifada sarlavha o'zbekcha bo'lib,
  * o'z tagidagi "Yo'nalish" fakti bilan ikki xil yozilardi.
  */
+/** Vagon so'rovi sarlavhasi: "Ахангаран → Навои, 20 vagon" (stansiya nomlari mijoz yozganicha). */
+export const railTitle = (i: Pick<RequestInput, 'fromText' | 'toText' | 'wagonsCount'>): string =>
+  [[i.fromText?.trim(), i.toText?.trim()].filter(Boolean).join(' → '), i.wagonsCount ? `${i.wagonsCount} vagon` : '']
+    .filter(Boolean)
+    .join(', ')
+    .slice(0, MARKET.titleMax);
+
 export const cargoTitle = (i: Pick<RequestInput, 'cargoName' | 'weightT'>): string =>
   [i.cargoName?.trim(), i.weightT ? `${i.weightT} t` : '']
     .filter(Boolean)
