@@ -739,7 +739,8 @@
       "board": {
         "all": "All",
         "CARGO": "Cargo",
-        "SERVICE": "Service"
+        "SERVICE": "Service",
+        "RAIL": "Rail"
       },
       "status": {
         "OPEN": "Open",
@@ -835,7 +836,11 @@
         "people": "Hit the wall",
         "ordered": "Created an order",
         "paid": "Paid",
-        "kind": { "phone": "Phone", "wagon": "Wagon", "metrics": "Analytics" },
+        "kind": {
+          "phone": "Phone",
+          "wagon": "Wagon",
+          "metrics": "Analytics"
+        },
         "decision": "Many hits but few orders: the price or the subscription page is in the way. Orders but no payments: check the payment note and the confirmation wait."
       },
       "deals": {

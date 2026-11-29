@@ -143,7 +143,7 @@ function Requests({ focusId, t, tc }: { focusId: string | null; t: T; tc: T }) {
                 <span className={`font-mono text-xs tabular-nums ${offers.length ? 'text-teal-ink' : 'text-muted'}`}>{t('offersCount', { count: offers.length })}</span>
               </button>
               <p className="mt-1 text-xs text-muted">
-                {r.board === 'CARGO' ? `${L.region(r.fromRegion)} -> ${L.region(r.toRegion)}${routeKm != null ? ` · ${km(routeKm, locale)}` : ''} · ${r.cargoName ?? ''}${r.weightT ? `, ${r.weightT} t` : ''}` : `${r.serviceType ? L.service[r.serviceType] : ''} · ${L.region(r.regionCode)}`}
+                {r.board === 'CARGO' ? `${L.region(r.fromRegion)} -> ${L.region(r.toRegion)}${routeKm != null ? ` · ${km(routeKm, locale)}` : ''} · ${r.cargoName ?? ''}${r.weightT ? `, ${r.weightT} t` : ''}` : r.board === 'RAIL' ? `${r.fromText ?? ''} -> ${r.toText ?? ''} · ${r.cargoName ?? ''}` : `${r.serviceType ? L.service[r.serviceType] : ''} · ${L.region(r.regionCode)}`}
                 {' · '}{uzDateTime(r.createdAt, locale)}
               </p>
               {isOpen ? (
@@ -266,7 +266,7 @@ function Offers({ t, tc }: { t: T; tc: T }) {
               <span className="ml-auto font-mono text-xs text-muted tabular-nums">{uzDateTime(o.createdAt, locale)}</span>
             </div>
             <p className="mt-2 font-semibold wrap-anywhere">{o.request.title}</p>
-            <p className="text-xs text-muted">{o.request.board === 'CARGO' ? `${L.region(o.request.fromRegion)} -> ${L.region(o.request.toRegion)}${routeKm != null ? ` · ${km(routeKm, locale)}` : ''}` : `${o.request.serviceType ? L.service[o.request.serviceType] : ''} · ${L.region(o.request.regionCode)}`}</p>
+            <p className="text-xs text-muted">{o.request.board === 'CARGO' ? `${L.region(o.request.fromRegion)} -> ${L.region(o.request.toRegion)}${routeKm != null ? ` · ${km(routeKm, locale)}` : ''}` : o.request.board === 'RAIL' ? `${o.request.fromText ?? ''} -> ${o.request.toText ?? ''}` : `${o.request.serviceType ? L.service[o.request.serviceType] : ''} · ${L.region(o.request.regionCode)}`}</p>
             <p className="mt-2 text-sm">
               <span className="text-muted">{t('myPrice')}: </span>
               <span className="font-mono text-navy tabular-nums">

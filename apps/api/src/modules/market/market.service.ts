@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { PAYMENT_TERM_LABELS, REGION_LABELS, SERVICE_TYPE_LABELS, TRUCKS_WORD, uzDateText, uzLocalDate, type PaymentTerm, type RegionCode, type SearchLang, type ServiceType } from '@yuksaroy/domain';
+import { PAYMENT_TERM_LABELS, RAIL_DIRECTION_LABELS, RAIL_NEED_KIND, RAIL_NEED_LABELS, REGION_LABELS, LISTING_LABELS, SERVICE_TYPE_LABELS, TRUCKS_WORD, uzDateText, uzLocalDate, type PaymentTerm, type RailDirection, type RailNeed, type RegionCode, type WagonType, type SearchLang, type ServiceType } from '@yuksaroy/domain';
 import { env } from '../../common/env';
 import { logFanout } from '../../common/fanout';
 import { PrismaService } from '../../common/prisma.service';
@@ -13,6 +13,7 @@ export type RequestRow = {
   fromRegion: string | null; toRegion: string | null; fromText: string | null; toText: string | null;
   cargoName: string | null; weightT: number | null; loadDate: Date | null; truckType: string | null;
   volumeM3: number | null; trucksCount: number | null; paymentTerm: string | null;
+  direction?: string | null; wagonType?: string | null; wagonsCount?: number | null; needs?: string[];
   title: string; description: string; contactPhone: string | null; createdById: string; orgId: string | null;
   status: string; awardedOfferId: string | null; statusToken: string; isDemo: boolean; createdAt: Date; updatedAt: Date;
 };
@@ -58,13 +59,31 @@ const cargoLine = (r: RequestRow, l: string) => [
   r.trucksCount && r.trucksCount > 1 ? `${r.trucksCount} ${TRUCKS_WORD[lang(l)]}` : '',
   r.paymentTerm ? PAYMENT_TERM_LABELS[lang(l)][r.paymentTerm as PaymentTerm] ?? '' : '',
 ].filter(Boolean).join(', ');
-/** Yuk: yo'nalish; xizmat: viloyat. */
-const whereOf = (r: RequestRow) => (r.board === 'CARGO' ? `${region(r.fromRegion)} -> ${region(r.toRegion)}` : region(r.regionCode));
+/**
+ * Temir yo'l so'rovi qatori: yo'nalish turi, yuk, vagon turi va soni, qanday yordam kerak.
+ * Oluvchining tilida, bo'sh maydonlar chiqmaydi.
+ */
+const railLine = (r: RequestRow, l: string) => {
+  const L = lang(l);
+  const wagons = [r.wagonsCount ? String(r.wagonsCount) : '', r.wagonType ? LISTING_LABELS[L].wagonType[r.wagonType as WagonType] ?? r.wagonType : ''].filter(Boolean).join(' ');
+  const needs = (r.needs ?? []).map((n) => RAIL_NEED_LABELS[L][n as RailNeed] ?? n).join(', ');
+  return [
+    r.direction ? RAIL_DIRECTION_LABELS[L][r.direction as RailDirection] ?? '' : '',
+    r.cargoName,
+    wagons,
+    r.weightT ? `${r.weightT} t` : '',
+    needs ? `+ ${needs}` : '',
+  ].filter(Boolean).join(', ');
+};
+/** Yuk: viloyatlar; temir yo'l: stansiyalar; xizmat: viloyat. */
+const whereOf = (r: RequestRow) =>
+  r.board === 'CARGO' ? `${region(r.fromRegion)} -> ${region(r.toRegion)}` : r.board === 'RAIL' ? `${r.fromText ?? ''} -> ${r.toText ?? ''}` : region(r.regionCode);
+const whatOf = (r: RequestRow, l: string) => (r.board === 'CARGO' ? cargoLine(r, l) : r.board === 'RAIL' ? railLine(r, l) : svc(l, r.serviceType));
 const KIND: NotificationKind = 'market';
 /** Telegramdagi "Taklif yuborish" tugmasi matni (shoshilinch so'rovdagi bilan bir xil). */
 const OFFER_BTN: Record<SearchLang, string> = { uz: 'Taklif yuborish', ru: 'Предложить', en: 'Make an offer' };
 /** So'rov sahifasi: yuk va xizmat har xil joyda ochiladi. */
-const hrefOf = (r: { board: string; no: string }) => (r.board === 'CARGO' ? `/cargo/${r.no}` : `/services/requests/${r.no}`);
+const hrefOf = (r: { board: string; no: string }) => (r.board === 'CARGO' ? `/cargo/${r.no}` : r.board === 'RAIL' ? `/tg/rail/${r.no}` : `/services/requests/${r.no}`);
 
 /** Bozor uchun umumiy o'qishlar va bildirishnomalar. Xabar yuborish chaqiruvchini kuttirmaydi (void ... .catch). */
 @Injectable()
@@ -121,6 +140,18 @@ export class MarketService {
     return rows.map((r) => r.serviceType);
   }
 
+  /**
+   * Foydalanuvchi a'zo bo'lgan TASDIQLANGAN (namuna emas) tashkilotlar turlari: temir yo'l
+   * so'roviga taklif berish huquqi shundan (vagon egasi, ekspeditor, deklarant).
+   */
+  async verifiedKinds(userId: string): Promise<string[]> {
+    const ms = await this.prisma.membership.findMany({
+      where: { userId, org: { kycStatus: 'VERIFIED', isDemo: false } },
+      select: { org: { select: { kinds: true } } },
+    });
+    return [...new Set(ms.flatMap((m) => m.org.kinds as string[]))];
+  }
+
   /** Tashkilot a'zosimi; a'zo bo'lmasa null (so'rov shaxsiy nomdan ketadi). */
   async memberOrgId(userId: string, orgId: string | null | undefined): Promise<string | null> {
     if (!orgId) return null;
@@ -137,10 +168,11 @@ export class MarketService {
    */
   async fanout(r: RequestRow): Promise<{ userIds: string[]; sentReal: number | null }> {
     const cargo = r.board === 'CARGO';
+    const board = r.board === 'RAIL' ? 'RAIL' : cargo ? 'CARGO' : 'SERVICE';
     return logFanout(this.prisma, this.notifications, {
       entity: 'MarketRequest', id: r.id, no: r.no, createdById: r.createdById, find: () => this.recipients(r),
-      board: cargo ? 'CARGO' : 'SERVICE', region: (cargo ? r.fromRegion : null) ?? r.regionCode, type: cargo ? r.truckType : r.serviceType,
-      what: (l) => (cargo ? cargoLine(r, l) : svc(l, r.serviceType)), where: whereOf(r),
+      board, region: (cargo ? r.fromRegion : null) ?? r.regionCode, type: cargo ? r.truckType : board === 'RAIL' ? r.wagonType ?? null : r.serviceType,
+      what: (l) => whatOf(r, l), where: whereOf(r),
     });
   }
 
@@ -197,6 +229,15 @@ export class MarketService {
         skipUserIds: [r.createdById, ...userIds],
         values: { fromRegion: r.fromRegion ?? r.regionCode, toRegion: r.toRegion, truckType: r.truckType },
       }));
+    } else if (r.board === 'RAIL') {
+      // Faqat admin TASDIQLAGAN tashkilotlar: vagon egasi, ekspeditor, deklarant, so'ralgan
+      // yordamga qarab. Tasdiqlanmagan tashkilot mijoz so'rovini ko'rmaydi (2026-11-29).
+      const kinds = [...new Set((r.needs ?? []).map((n) => RAIL_NEED_KIND[n as RailNeed]).filter(Boolean))];
+      const ms = kinds.length ? await this.prisma.membership.findMany({
+        where: { userId: { not: r.createdById }, user: { isActive: true }, org: { isDemo: false, kycStatus: 'VERIFIED', kinds: { hasSome: kinds } } },
+        select: { userId: true }, take: 500,
+      }) : [];
+      userIds = ms.map((m) => m.userId).filter((id) => id !== r.createdById);
     } else {
       // Hudud: so'rov viloyati va qo'shnilari (yuk va shoshilinch so'rovdagi qoida). Hududi
       // ko'rsatilmagan profil hamma joyda ishlaydi deb hisoblanadi, /services ro'yxatida ham
@@ -228,16 +269,17 @@ export class MarketService {
     const where = whereOf(r);
     // Yuk xabari bir bosishda taklif beradigan Mini App sahifasini ochadi (2026-11-02): shoshilinch so'rovdagi kabi.
     // Tugma faqat https da: Telegram boshqa manzilni qabul qilmaydi, localhost da matndagi havola yetarli
-    const replyMarkup = r.board === 'CARGO' && env.WEB_ORIGIN.startsWith('https://')
-      ? (l: SearchLang) => ({ inline_keyboard: [[{ text: OFFER_BTN[l], web_app: { url: `${env.WEB_ORIGIN}/tg/cargo/${r.no}` } }]] })
+    const tgPath = r.board === 'CARGO' ? `/tg/cargo/${r.no}` : r.board === 'RAIL' ? `/tg/rail/${r.no}` : null;
+    const replyMarkup = tgPath && env.WEB_ORIGIN.startsWith('https://')
+      ? (l: SearchLang) => ({ inline_keyboard: [[{ text: OFFER_BTN[l], web_app: { url: `${env.WEB_ORIGIN}${tgPath}` } }]] })
       : undefined;
 
     await notifyBoth(this.prisma, this.notifications, {
       target: { userIds: [...userIds] },
-      kind: r.board === 'CARGO' ? 'marketCargoNew' : 'marketServiceNew',
+      kind: r.board === 'CARGO' ? 'marketCargoNew' : r.board === 'RAIL' ? 'marketRailNew' : 'marketServiceNew',
       inApp: KIND,
       href,
-      vars: (l) => ({ no: r.no, title: r.title.slice(0, 200), where, what: r.board === 'CARGO' ? cargoLine(r, l) : svc(l, r.serviceType) }),
+      vars: (l) => ({ no: r.no, title: r.title.slice(0, 200), where, what: whatOf(r, l) }),
       card: { title: `${r.no} · ${r.title}`, body: where },
       replyMarkup,
     });
