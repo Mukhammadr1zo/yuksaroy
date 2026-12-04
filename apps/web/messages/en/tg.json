@@ -78,7 +78,9 @@
       "hamroh": "Hamroh: we handle it all",
       "hamrohHint": "Wagons, loading, tariff payment, documents, unloading. One manager",
       "consult": "Expert advice",
-      "consultHint": "Describe your question, the bot gathers the details in 2-3 minutes"
+      "consultHint": "Describe your question, the bot gathers the details in 2-3 minutes",
+      "addTerminal": "Add my terminal",
+      "addTerminalHint": "Own a terminal? Enter its details, it appears once approved"
     },
     "phone": {
       "title": "Confirm your phone",
@@ -560,6 +562,55 @@
       "cta": "Subscribe",
       "checking": "Checking your subscription",
       "locked": "with subscription"
+    },
+    "addTerminal": {
+      "title": "Add my terminal",
+      "titleEdit": "Edit terminal",
+      "lead": "You enter the details yourself. Once an admin approves it, the terminal appears on the site and in the Mini App.",
+      "mine": "My terminals",
+      "pendingNote": "An admin is reviewing it. If you change it, it is reviewed again.",
+      "station": "Station",
+      "stationPh": "Station name",
+      "claimTitle": "The registry has {n} terminals at this station",
+      "claimLead": "If yours is one of them, tap \"This is mine\": an admin checks it, then you fill in the details here.",
+      "claimMine": "This is mine",
+      "claimPending": "Claim under review",
+      "claimNotePh": "Briefly: your role, a document, a phone (at least 10 characters)",
+      "claimSend": "Send the claim",
+      "claimOr": "If it is not in the list, fill in the form below.",
+      "org": "Organization name",
+      "orgPh": "For example, Bekabad Terminal LLC",
+      "orgHint": "The terminal is published under this organization.",
+      "name": "Terminal name",
+      "namePh": "For example, Bekabad cargo terminal",
+      "kind": "Type",
+      "services": "Services",
+      "prices": "Prices (UZS)",
+      "perTon": "/ ton",
+      "perDay": "/ day",
+      "pricesHint": "Left empty, it shows as \"price on request\".",
+      "phone": "Phone",
+      "phoneHint": "The number is visible to terminal subscribers.",
+      "address": "Address",
+      "addressPh": "District, street",
+      "photos": "Photos",
+      "is24h": "Open 24/7",
+      "hoursHint": "Hours: Mon-Sat 08:00-18:00. You can change them in the site dashboard.",
+      "submit": "Send for review",
+      "submitHint": "It appears on the site and in the Mini App once an admin approves it.",
+      "sending": "Sending",
+      "sentTitle": "Sent for review",
+      "sentLead": "Once an admin approves it, the terminal appears on the site and in the Mini App. You get the result in Telegram.",
+      "claimedTitle": "Claim sent",
+      "claimedLead": "An admin checks it. Once approved, you fill in the terminal details here and send them for review.",
+      "home": "Home",
+      "err": {
+        "note": "The note must be at least 10 characters.",
+        "failed": "Could not send. Try again.",
+        "STATION_NOT_FOUND": "Station not found.",
+        "CLAIM_PENDING": "A claim for this terminal is already under review.",
+        "TERMINAL_CLAIMED": "This terminal already has an owner."
+      }
     }
   }
 }

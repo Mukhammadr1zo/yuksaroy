@@ -70,7 +70,7 @@ export class TerminalAdminController {
   async claimable(@Query('station') station?: string) {
     if (!station?.trim()) throw new BadRequestException({ code: 'STATION_REQUIRED' });
     const rows = await this.prisma.terminal.findMany({
-      where: { orgId: null, isDemo: false, status: { not: 'HIDDEN' }, OR: [{ stationId: station.trim() }, { station: { esrCode: station.trim() } }] },
+      where: { orgId: null, kind: 'RAIL', isDemo: false, status: { not: 'HIDDEN' }, OR: [{ stationId: station.trim() }, { station: { esrCode: station.trim() } }] },
       select: { id: true, name: true, kind: true, claimStatus: true, registryNo: true, ownerNameRaw: true },
       orderBy: { name: 'asc' }, take: 50,
     });

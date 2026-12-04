@@ -13,7 +13,7 @@ import { useEffect, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import {
   ArrowRightIcon, ArrowsDownUpIcon, ChatCircleTextIcon, HandshakeIcon, GiftIcon, LightningIcon, MagnifyingGlassIcon, PackageIcon, SealCheckIcon,
-  StampIcon, TrainIcon, TrainRegionalIcon, TruckIcon, WarehouseIcon,
+  StampIcon, StorefrontIcon, TrainIcon, TrainRegionalIcon, TruckIcon, WarehouseIcon,
 } from '@phosphor-icons/react';
 import { parseWagonNos, WAGON } from '@yuksaroy/domain';
 import { Link, useRouter } from '@/i18n/navigation';
@@ -168,6 +168,13 @@ export default function TgHome() {
           <ArrowRightIcon size={18} className="ml-auto shrink-0 text-muted" aria-hidden="true" />
         </Link>
       ) : null}
+
+      {/* Terminal egasiga: o'z terminalini qo'shadi, admin tasdiqlagach sayt va Mini App da chiqadi (2026-12-05, OLX modeli) */}
+      <Link href="/tg/terminals/new" onClick={() => haptic()} className={`${CARD} mt-3 flex items-center gap-3 p-4 active:bg-sand`}>
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-teal-soft text-teal-ink"><StorefrontIcon size={22} weight="duotone" aria-hidden="true" /></span>
+        <span className="min-w-0"><span className="block font-bold">{t('addTerminal')}</span><span className="block text-xs text-muted">{t('addTerminalHint')}</span></span>
+        <ArrowRightIcon size={18} className="ml-auto shrink-0 text-muted" aria-hidden="true" />
+      </Link>
 
       {/* 4. Obunasizga sinov (faqat server taklif qilsa: online to'lov ulanmaguncha) */}
       {trialDays ? (

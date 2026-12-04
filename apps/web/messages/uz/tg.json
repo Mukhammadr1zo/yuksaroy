@@ -78,7 +78,9 @@
       "hamroh": "Hamroh: hammasini biz olib boramiz",
       "hamrohHint": "Vagon, yuklash, tarif to'lovi, hujjat, tushirish. Bitta menejer",
       "consult": "Mutaxassis maslahati",
-      "consultHint": "Savolingizni yozing, bot 2-3 daqiqada hammasini so'rab oladi"
+      "consultHint": "Savolingizni yozing, bot 2-3 daqiqada hammasini so'rab oladi",
+      "addTerminal": "Terminalimni qo'shish",
+      "addTerminalHint": "Terminal egasimisiz? Ma'lumot kiriting, tasdiqlangach chiqadi"
     },
     "phone": {
       "title": "Telefonni tasdiqlang",
@@ -560,6 +562,55 @@
       "cta": "Obuna bo'lish",
       "checking": "Obuna tekshirilmoqda",
       "locked": "obuna bilan"
+    },
+    "addTerminal": {
+      "title": "Terminalimni qo'shish",
+      "titleEdit": "Terminalni tahrirlash",
+      "lead": "Ma'lumotni o'zingiz kiritasiz. Admin tekshirib tasdiqlagach terminal sayt va Mini App da ko'rinadi.",
+      "mine": "Mening terminallarim",
+      "pendingNote": "Admin tekshirmoqda. O'zgartirsangiz, qayta tekshiriladi.",
+      "station": "Stansiya",
+      "stationPh": "Stansiya nomi",
+      "claimTitle": "Reestrda shu stansiyada {n} ta terminal bor",
+      "claimLead": "Sizning terminalingiz shulardan biri bo'lsa, \"Bu meniki\" ni bosing: admin tekshiradi, keyin ma'lumotini shu yerda to'ldirasiz.",
+      "claimMine": "Bu meniki",
+      "claimPending": "Da'vo ko'rilmoqda",
+      "claimNotePh": "Qisqacha: lavozimingiz, hujjat, telefon (kamida 10 belgi)",
+      "claimSend": "Da'voni yuborish",
+      "claimOr": "Ro'yxatda yo'q bo'lsa, pastdagi formani to'ldiring.",
+      "org": "Tashkilot nomi",
+      "orgPh": "Masalan, Bekobod Terminal MChJ",
+      "orgHint": "Terminal shu tashkilot nomidan chiqadi.",
+      "name": "Terminal nomi",
+      "namePh": "Masalan, Bekobod yuk terminali",
+      "kind": "Turi",
+      "services": "Xizmatlar",
+      "prices": "Narxlar (so'm)",
+      "perTon": "/ tonna",
+      "perDay": "/ kun",
+      "pricesHint": "Bo'sh qoldirsangiz \"narx so'rov bilan\" deb ko'rinadi.",
+      "phone": "Telefon",
+      "phoneHint": "Raqam terminal obunachilariga ko'rinadi.",
+      "address": "Manzil",
+      "addressPh": "Tuman, ko'cha",
+      "photos": "Rasmlar",
+      "is24h": "24/7 ishlaydi",
+      "hoursHint": "Ish vaqti: dushanba-shanba 08:00-18:00. Saytdagi kabinetda o'zgartirish mumkin.",
+      "submit": "Moderatsiyaga yuborish",
+      "submitHint": "Admin tasdiqlagach sayt va Mini App da chiqadi.",
+      "sending": "Yuborilmoqda",
+      "sentTitle": "Moderatsiyaga yuborildi",
+      "sentLead": "Admin tekshirib tasdiqlagach terminal sayt va Mini App da ko'rinadi. Natija Telegram ga keladi.",
+      "claimedTitle": "Da'vo yuborildi",
+      "claimedLead": "Admin tekshiradi. Tasdiqlangach terminal ma'lumotini shu yerda to'ldirib, moderatsiyaga yuborasiz.",
+      "home": "Bosh sahifa",
+      "err": {
+        "note": "Izoh kamida 10 belgi bo'lsin.",
+        "failed": "Yuborib bo'lmadi. Qayta urinib ko'ring.",
+        "STATION_NOT_FOUND": "Stansiya topilmadi.",
+        "CLAIM_PENDING": "Bu terminalga da'vo allaqachon ko'rilmoqda.",
+        "TERMINAL_CLAIMED": "Bu terminal allaqachon egasiga biriktirilgan."
+      }
     }
   }
 }
