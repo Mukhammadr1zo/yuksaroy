@@ -1313,3 +1313,42 @@ model PaymentTxn {
   @@index([subscriptionId])
   @@index([provider, providerTime])
 }
+
+/// Konsultatsiya va «Hamroh» (yukni boshidan oxirigacha olib borish) so'rovi: bot orqali (egasi 2026-12-05).
+/// Bot mijozdan barcha ma'lumotni so'rab oladi (INTAKE), mijoz tasdiqlagach super adminga karta ketadi,
+/// keyingi yozishma bot orqali. Narx kelishiladi. kind: CONSULT | HAMROH.
+/// status: INTAKE -> CONFIRM -> NEW -> ACCEPTED -> PRICED -> AGREED -> DONE; REJECTED, CANCELLED.
+model Consult {
+  id         String           @id @default(cuid())
+  no         String           @unique
+  kind       String
+  status     String           @default("INTAKE")
+  chatId     BigInt
+  userId     String?
+  lang       String           @default("uz")
+  /// Yig'ilgan ma'lumot (maydon -> javob) va qisqa xulosa
+  brief      Json?
+  summary    String?
+  category   String?
+  urgency    String?
+  priceTiyin BigInt?
+  rating     Int?
+  createdAt  DateTime         @default(now()) @db.Timestamptz(3)
+  updatedAt  DateTime         @updatedAt @db.Timestamptz(3)
+  messages   ConsultMessage[]
+
+  @@index([chatId, status])
+  @@index([userId])
+}
+
+/// Konsultatsiya yozishmasi: role CLIENT | BOT | ADMIN.
+model ConsultMessage {
+  id        String   @id @default(cuid())
+  consultId String
+  role      String
+  text      String
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  consult   Consult  @relation(fields: [consultId], references: [id], onDelete: Cascade)
+
+  @@index([consultId, createdAt])
+}
