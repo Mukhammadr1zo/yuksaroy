@@ -6,7 +6,7 @@
  * oldin qaror uchun uch bo'lim:
  *  - Mos so'rovlar: ochiq temir yo'l so'rovlari, bo'sh vagoni turgan yoki yuklangan vagoni tushirishga
  *    borayotgan stansiyadan (yoki shu MTU dan). Bir bosishda narx taklifi.
- *  - Teskari yuk: tushirishga ketayotgan vagonlar manzil bo'yicha, har manzilda nechta so'rov bor.
+ *  - Qaytish yuki: tushirishga ketayotgan vagonlar manzil bo'yicha, har manzilda nechta so'rov bor.
  *  - Bo'sh vagonlar: stansiya bo'yicha, turlari va eng uzoq turgani.
  * Ro'yxat avvalgidek: qaysi vagon qayerda, poyezd tarkibi bayroqlar bilan.
  */
@@ -199,7 +199,7 @@ function ReqButton({ here, near, nos, label, show }: { here: number; near: numbe
   );
 }
 
-/** Teskari yuk: tushirishga ketayotgan vagonlar manzil bo'yicha. */
+/** Qaytish yuki: tushirishga ketayotgan vagonlar manzil bo'yicha. */
 function Dests({ rows, card, show }: { rows: DestRow[]; card: string; show: (label: string, nos: string[]) => void }) {
   const t = useTranslations('fleet');
   if (!rows.length) return <p className="rounded-xl bg-sand p-3 text-sm text-muted">{t('backEmpty')}</p>;
