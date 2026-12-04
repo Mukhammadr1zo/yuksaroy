@@ -4,38 +4,25 @@
  *
  * Tartib: sarlavha va til tugmasi (chet elliklar ham kiradi); 1) vagon qayerda: to'q rangli asosiy blok,
  * raqam shu yerning o'zida; 2) temir yo'l yuki: import, eksport, ichki (uch ustunli plitka); 3) operatorga
- * «Mening vagonlarim»; 4) obunasizga 10 kunlik sinov; 5) xizmat kerak: tushirish, yuklash, saqlash, bojxona
- * ombori, avto, teplovoz (uch ustunli ixcham plitka); 6) deklarant va shoshilinch yordam yonma-yon;
- * 7) faol buyurtmalar va bo'sh joyli terminallar.
+ * «Mening vagonlarim»; 4) obunasizga 10 kunlik sinov; 5) shoshilinch yordam; 6) faol buyurtmalar va bo'sh joyli
+ * terminallar. "Xizmat kerak" plitkalari olib tashlandi (2026-12-05): terminal egasi o'zi kiritadi, admin tasdiqlaydi.
  * Har tugma ishlaydigan sahifaga olib boradi; backend kerak bo'lgan g'oyalar bu yerda yo'q.
  */
 import { useEffect, useState } from 'react';
-import { useLocale, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import {
-  ArrowRightIcon, ArrowsDownUpIcon, ChatCircleTextIcon, HandshakeIcon, GiftIcon, LightningIcon, MagnifyingGlassIcon, PackageIcon, SealCheckIcon,
-  StampIcon, TrainIcon, TrainRegionalIcon, TruckIcon, WarehouseIcon,
+  ArrowRightIcon, ChatCircleTextIcon, HandshakeIcon, GiftIcon, LightningIcon, MagnifyingGlassIcon, TrainIcon, TrainRegionalIcon,
 } from '@phosphor-icons/react';
 import { parseWagonNos, WAGON } from '@yuksaroy/domain';
 import { Link, useRouter } from '@/i18n/navigation';
 import { api } from '@/lib/api';
 import { som } from '@/lib/format';
-import { openOut } from '@/lib/open-out';
 import type { OrderCard, Page, TerminalCard } from '@/lib/types';
 import { StatusPill } from '@/components/order/bits';
 import { BOT, haptic, useTg } from '@/components/tg/TgProvider';
 import { CARD, PhoneCard, TerminalRow, useLang } from '@/components/tg/bits';
 import { LangSwitch } from '@/components/tg/lang';
 import { RailTiles } from '@/components/tg/rail';
-
-/** Xizmat plitkalari: har biri qidiruvning mavjud filtri (xizmat kodi yoki toifa). */
-const NEEDS = [
-  { key: 'unload', href: '/tg/search?cat=terminal&service=UNLOAD', Icon: ArrowsDownUpIcon },
-  { key: 'load', href: '/tg/search?cat=terminal&service=LOAD', Icon: PackageIcon },
-  { key: 'storage', href: '/tg/search?cat=terminal&service=STORAGE', Icon: WarehouseIcon },
-  { key: 'svx', href: '/tg/search?cat=terminal&service=SVX', Icon: SealCheckIcon },
-  { key: 'truck', href: '/tg/search?cat=truck', Icon: TruckIcon },
-  { key: 'equipment', href: '/tg/search?cat=equipment', Icon: TrainIcon },
-] as const;
 
 type FleetMe = { park: { count: number } };
 type SubMe = { active: boolean; trial?: { days: number; available: boolean } };
@@ -54,7 +41,6 @@ export default function TgHome() {
   const t = useTranslations('tg.home');
   const { me, setMe } = useTg();
   const lang = useLang();
-  const locale = useLocale();
   const router = useRouter();
   const [no, setNo] = useState('');
   // Maydondan chiqilgan yoki 'Topish' bosilgan: shundan keyin qisqa raqam ham xato deb ko'rsatiladi
@@ -177,29 +163,13 @@ export default function TgHome() {
         </Link>
       ) : null}
 
-      {/* 5. Xizmat kerak: uch ustunli ixcham plitka, maslahat matni ekran o'quvchiga */}
-      <Head title={t('needs')} />
-      <div className="grid grid-cols-3 gap-2">
-        {NEEDS.map(({ key, href, Icon }) => (
-          <Link key={key} href={href} onClick={() => haptic()} aria-label={`${t(`need.${key}`)}: ${t(`need.${key}Hint`)}`}
-            className={`${CARD} flex min-h-[92px] flex-col items-start justify-between p-3 transition active:scale-[0.97] active:bg-sand`}>
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-sand text-teal-ink"><Icon size={20} weight="duotone" aria-hidden="true" /></span>
-            <span className="text-[13px] font-semibold leading-tight">{t(`need.${key}`)}</span>
-          </Link>
-        ))}
-      </div>
-
-      {/* 6. Deklarant/ekspeditor (sayt xizmatlar markazi) va shoshilinch yordam yonma-yon */}
-      <div className="mt-2 grid grid-cols-2 gap-2">
-        <Link href="/services" onClick={(e) => { haptic(); openOut(locale, '/services')(e); }} className={`${CARD} flex min-h-[92px] flex-col justify-between p-3 active:bg-sand`}>
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-teal-soft text-teal-ink"><StampIcon size={20} weight="duotone" aria-hidden="true" /></span>
-          <span><span className="block text-[13px] font-semibold leading-tight">{t('docs')}</span><span className="mt-0.5 block text-[11px] leading-tight text-muted">{t('docsHint')}</span></span>
-        </Link>
-        <Link href="/tg/urgent" onClick={() => haptic('medium')} className="flex min-h-[92px] flex-col justify-between rounded-card border border-amber/40 bg-amber-soft p-3 active:opacity-90">
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber text-ink"><LightningIcon size={20} weight="fill" aria-hidden="true" /></span>
-          <span><span className="block text-[13px] font-semibold leading-tight text-amber-ink">{t('urgent')}</span><span className="mt-0.5 block text-[11px] leading-tight text-amber-ink/80">{t('urgentHint')}</span></span>
-        </Link>
-      </div>
+      {/* 5. Shoshilinch yordam: vagon turib qoldi. "Xizmat kerak" plitkalari olib tashlandi (egasi 2026-12-05):
+          terminallar endi egasi o'zi kiritib, admin tasdiqlagandagina ko'rinadi, deklarant esa maslahatga kirdi */}
+      <Link href="/tg/urgent" onClick={() => haptic('medium')} className="mt-3 flex items-center gap-3 rounded-card border border-amber/40 bg-amber-soft p-3 active:opacity-90">
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber text-ink"><LightningIcon size={20} weight="fill" aria-hidden="true" /></span>
+        <span className="min-w-0"><span className="block text-sm font-semibold text-amber-ink">{t('urgent')}</span><span className="block text-xs text-amber-ink/80">{t('urgentHint')}</span></span>
+        <ArrowRightIcon size={18} className="ml-auto shrink-0 text-amber-ink" aria-hidden="true" />
+      </Link>
 
       {/* 7. Faol buyurtmalar va bugun bo'sh joyli terminallar (bo'lsa) */}
       {orders && orders.length ? (
