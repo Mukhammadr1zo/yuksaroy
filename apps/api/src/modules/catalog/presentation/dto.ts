@@ -22,6 +22,20 @@ export class CreateTerminalDto {
   // ValidateIf, IsOptional emas: IsOptional null ni ham o'tkazib yuboradi va Prisma skalyar
   // ro'yxatga null yozolmay 500 beradi. Shunda null @IsArray() ga tushib 400 bo'ladi.
   @ValidateIf((o: { photos?: unknown }) => o.photos !== undefined) @IsArray() @ArrayMaxSize(LISTING.maxPhotos) @Matches(PHOTO_URL, { each: true }) @MaxLength(500, { each: true }) photos?: string[];
+  /*
+   * Temir yo'l pasporti: egasi o'zi to'ldiradi (2026-12-05, OLX modeli; egasi so'zi: "front, bir vaqtda
+   * qancha vagon tushira oladi, qo'shimcha xizmatlar"). Ustunlar reestr bilan bir xil, ochiq sahifa ularni
+   * temir yo'l kartasida ko'rsatadi. null = tozalash.
+   */
+  @IsOptional() @IsInt() @Min(0) @Max(100_000) lengthM?: number | null;
+  @IsOptional() @IsInt() @Min(0) @Max(200) trackCount?: number | null;
+  @IsOptional() @IsInt() @Min(0) @Max(2000) capacityWagons?: number | null;
+  @IsOptional() @IsInt() @Min(0) @Max(2000) loadCapacity?: number;
+  @IsOptional() @IsInt() @Min(0) @Max(2000) unloadCapacity?: number;
+  @IsOptional() @IsString() @MaxLength(120) loadFront?: string | null;
+  @IsOptional() @IsString() @MaxLength(120) unloadFront?: string | null;
+  @IsOptional() @IsString() @MaxLength(500) equipment?: string | null;
+  @IsOptional() @IsIn(['RAILWAY', 'PRIVATE']) locoType?: string | null;
 }
 
 export class UpdateTerminalDto extends PartialType(OmitType(CreateTerminalDto, ['orgId'] as const)) {

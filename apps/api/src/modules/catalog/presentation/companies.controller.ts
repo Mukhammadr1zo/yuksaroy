@@ -1,4 +1,5 @@
-import { Controller, Get, Inject, NotFoundException, Param, Query } from '@nestjs/common';
+import { Controller, Get, Header, Inject, NotFoundException, Param, Query, Req } from '@nestjs/common';
+import type { FastifyRequest } from 'fastify';
 import { ApiTags } from '@nestjs/swagger';
 import { Prisma } from '@prisma/client';
 import { ORG_KINDS, REGIONS } from '@yuksaroy/domain';
@@ -9,7 +10,8 @@ import type { Storefront } from '../../organizations/domain/ports';
 import { CATALOG_REPOSITORY, type CatalogRepository } from '../domain/ports';
 import { activeListing, visibleCompany as visible } from '../infrastructure/prisma-catalog.repository';
 import { clampInt, pickIn } from './catalog.controller';
-import { publicTerminalCard } from './mappers';
+import { TerminalViewer } from '../../subscription/terminal-viewer';
+import { lockedCard, publicTerminalCard } from './mappers';
 
 const cardSelect = (now: Date) => ({
   id: true, slug: true, name: true, kind: true, kinds: true, kycStatus: true, regionCode: true, isDemo: true,
@@ -28,6 +30,7 @@ export class CompaniesController {
   constructor(
     private readonly prisma: PrismaService,
     @Inject(CATALOG_REPOSITORY) private readonly repo: CatalogRepository,
+    private readonly viewer: TerminalViewer,
   ) {}
 
   @Get()
@@ -48,7 +51,8 @@ export class CompaniesController {
 
   /** Telefon obunachiga, GET /contacts/org/:id orqali; bu yerda faqat bor-yo'qligi. */
   @Get(':slug')
-  async detail(@Param('slug') slug: string) {
+  @Header('Cache-Control', 'private, no-store')
+  async detail(@Param('slug') slug: string, @Req() req: FastifyRequest) {
     const now = new Date();
     const o = await this.prisma.organization.findFirst({
       where: { slug, ...visible(now) },
@@ -61,11 +65,14 @@ export class CompaniesController {
     ]);
     const free = await this.repo.freeTodayByTerminal(terminals.map((t) => t.id), now);
     const storefront = (o.storefront as Storefront | null) ?? null;
+    // Terminallar obunachiga (egasi qarori 2026-11-29); tashkilot a'zosi o'z terminallarini doim ko'radi
+    const who = await this.viewer.of(req);
+    const full = who.full || (await this.viewer.orgIds(who.userId)).has(o.id);
     return {
       ...companyCard(o),
       description: o.description, telegram: o.telegram, website: o.website, hasPhone: !!o.phone?.trim(), storefront,
-      terminals: terminals.map((t) => publicTerminalCard(t, free[t.id] ?? 0)),
-      listings: listings.map((l) => listingCard(toListingRecord(l), undefined, now)),
+      terminals: terminals.map((t, i) => (full ? publicTerminalCard(t, free[t.id] ?? 0) : lockedCard(publicTerminalCard(t, free[t.id] ?? 0), i))),
+      listings: listings.map((l) => { const c = listingCard(toListingRecord(l), undefined, now); return full ? c : { ...c, object: null }; }),
     };
   }
 }

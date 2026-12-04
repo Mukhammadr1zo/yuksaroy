@@ -3,7 +3,7 @@ import { Link } from '@/i18n/navigation';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { GlobeIcon, PhoneIcon, TelegramLogoIcon } from '@phosphor-icons/react/dist/ssr';
 import { type OrgKind, type SearchLang } from '@yuksaroy/domain';
-import { sapiOrNull } from '@/lib/server-api';
+import { sapiOrNull, uapiOrNull } from '@/lib/server-api';
 import { num } from '@/lib/format';
 import type { CompanyDetail } from '@/lib/types-listing';
 import { DemoBadge, ListingCard, regionName } from '@/components/catalog/ListingCard';
@@ -26,7 +26,8 @@ export default async function CompanyPage({ params }: Params) {
   const { locale, slug } = await params;
   setRequestLocale(locale);
   const lang = locale as SearchLang;
-  const o = await sapiOrNull<CompanyDetail>(`/companies/${slug}`, 60);
+  // Cookie bilan: terminallar obunasizga qulflangan (2026-11-29), egasi va obunachi to'liq ko'radi
+  const o = await uapiOrNull<CompanyDetail>(`/companies/${slug}`);
   if (!o) notFound();
   const [t, tk, ta] = await Promise.all([getTranslations('companies'), getTranslations('orgKind'), getTranslations('a11y')]);
   const tg = o.telegram ? o.telegram.replace(/^@|^https?:\/\/t\.me\//, '') : null;

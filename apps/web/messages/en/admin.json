@@ -1126,7 +1126,8 @@
       "offSale": "Off sale",
       "grant": {
         "PHONE": "Phone number",
-        "WAGON": "Wagon search"
+        "WAGON": "Wagon search",
+        "TERMINAL": "Terminal list"
       }
     },
     "shell": {

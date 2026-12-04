@@ -1,6 +1,6 @@
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma, type Plan } from '@prisma/client';
-import { SUBSCRIPTION_FALLBACK, SUBSCRIPTION_GRANTS, SUBSCRIPTION_TRIAL_DAYS, type PlanLimitKey, type SubscriptionGrant } from '@yuksaroy/domain';
+import { SUBSCRIPTION_CORE_GRANTS, SUBSCRIPTION_FALLBACK, SUBSCRIPTION_GRANTS, SUBSCRIPTION_TRIAL_DAYS, type PlanLimitKey, type SubscriptionGrant } from '@yuksaroy/domain';
 import { onlinePayOn, payLinks } from '../payments/pay-links';
 import { PrismaService } from '../../common/prisma.service';
 import { PlatformConfigService } from '../../common/platform-config.service';
@@ -55,7 +55,7 @@ export const catalogView = (p: Plan) => ({
  * tarif yo'q bo'lsa tartib bo'yicha birinchi faol tarif (ro'yxat allaqachon shunday).
  */
 export function pickDefault(rows: readonly Plan[]): Plan | null {
-  const full = rows.filter((p) => SUBSCRIPTION_GRANTS.every((g) => p.grants.includes(g)));
+  const full = rows.filter((p) => SUBSCRIPTION_CORE_GRANTS.every((g) => p.grants.includes(g)));
   return full.sort((a, b) => a.sort - b.sort || a.priceMonthSom - b.priceMonthSom)[0] ?? rows[0] ?? null;
 }
 

@@ -33,6 +33,7 @@ function Wizard() {
   const ts = useTranslations('service');
   const ttm = useTranslations('terminal');
   const ta = useTranslations('a11y');
+  const tl = useTranslations('subscription.terminalLock');
   const [step, setStep] = useState(0);
   // Terminal sahifasidan kelgan bo'lsa (?terminal=slug) stansiya va terminal oldindan tanlanadi
   const preset = useSearchParams().get('terminal');
@@ -270,8 +271,16 @@ function Wizard() {
           <section className="rounded-card border border-line bg-white p-6">
             <h2 className="text-lg font-bold">{t('terminalHeading')}</h2>
             <p className="mt-1 text-sm text-muted">{t(offers[0]?.nearby ? 'offersLeadNearby' : 'offersLead', { station: station?.nameUz ?? '', count: offers.length })}</p>
+            {/* Bron faqat terminal obunachisiga (egasi qarori 2026-11-29): obunasizga takliflar nomsiz keladi */}
+            {offers.some((o) => o.terminal.locked) ? (
+              <div data-terminal-lock="booking" className="mt-4 rounded-xl border border-teal/40 bg-teal-soft p-4">
+                <p className="font-semibold text-navy">{tl('bookingTitle')}</p>
+                <p className="mt-1 text-sm text-ink/80">{tl('bookingLead')}</p>
+                <Link href="/dashboard/subscription?plan=terminal" className="mt-3 inline-flex min-h-11 items-center rounded-full bg-teal px-5 font-semibold text-white hover:bg-teal-ink">{tl('cta')}</Link>
+              </div>
+            ) : null}
             <ul className="mt-4 grid gap-2">
-              {offers.map((o) => (
+              {offers.filter((o) => !o.terminal.locked).map((o) => (
                 <li key={o.terminal.id}>
                   <button
                     type="button" onClick={() => pickOffer(o)} aria-pressed={offer?.terminal.id === o.terminal.id} disabled={!!o.terminal.isDemo}

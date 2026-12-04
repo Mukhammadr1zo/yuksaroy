@@ -7,12 +7,13 @@ import { parseState } from '@/components/map/state';
 import { TerminalCard } from '@/components/catalog/TerminalCard';
 import { ListingCard } from '@/components/catalog/ListingCard';
 import { Impressions } from '@/components/catalog/Impressions';
-import { sapi } from '@/lib/server-api';
+import { sapi, uapi } from '@/lib/server-api';
 import type { Page, TerminalCard as T } from '@/lib/types';
 import type { ListingPage } from '@/lib/types-listing';
 import { alt } from '@/lib/seo';
 
-export const revalidate = 60;
+// Keshsiz: terminal kartalari odamga qarab farq qiladi (obunasizga terminal nuqtalari ham yo'q, 2026-11-29)
+export const dynamic = 'force-dynamic';
 type Params = { params: Promise<{ locale: string }> };
 type SP = Record<string, string | string[] | undefined>;
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v.filter(Boolean).at(-1) : v) ?? '';
@@ -35,7 +36,7 @@ export default async function MapPage({ params, searchParams }: Params & { searc
   const initial = parseState((k) => one(sp[k]));
   // ponytail: 50 tadan ortiq obyektga karta tayyorlanmaydi, MapView qisqa qator ko'rsatadi; ko'payganda sahifalab olinadi
   const [terms, lists] = await Promise.all([
-    sapi<Page<T>>('/terminals?limit=50', 60).catch(() => null),
+    uapi<Page<T>>('/terminals?limit=50').catch(() => null),
     sapi<ListingPage>('/listings?limit=50', 60).catch(() => null),
   ]);
   const cards: Record<string, ReactNode> = {};
@@ -43,7 +44,7 @@ export default async function MapPage({ params, searchParams }: Params & { searc
   // (oxiriga surilganda) chizadi, shuning uchun sanoq aniq: ro'yxatda hali chizilmagan karta sanalmaydi.
   // Koordinatasiz terminal xaritada o'z nuqtasi bilan turmaydi (reestr shahobchasi stansiya guruhida), ya'ni
   // kartasi hech qachon chizilmaydi: birinchi 50 tadan ko'pi shunday edi va faqat sahifa yukini oshirardi
-  for (const x of terms?.items ?? []) if (x.lat != null && x.lng != null) cards[`terminal:${x.id}`] = <><TerminalCard t={x} /><Impressions kind="terminal" ids={[x.id]} surface="map" /></>;
+  for (const x of terms?.items ?? []) if (!x.locked && x.lat != null && x.lng != null) cards[`terminal:${x.id}`] = <><TerminalCard t={x} /><Impressions kind="terminal" ids={[x.id]} surface="map" /></>;
   for (const l of lists?.items ?? []) cards[`${l.kind === 'TRUCK' ? 'truck' : 'equipment'}:${l.id}`] = <><ListingCard l={l} /><Impressions kind="listing" ids={[l.id]} surface="map" /></>;
 
   return (

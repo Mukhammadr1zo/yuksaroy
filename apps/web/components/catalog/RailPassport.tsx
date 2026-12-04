@@ -1,4 +1,4 @@
-import { getLocale, getTranslations } from 'next-intl/server';
+import { useLocale, useTranslations } from 'next-intl';
 import { Link } from '@/i18n/navigation';
 import { num } from '@/lib/format';
 import type { RailPassport } from '@/lib/types';
@@ -7,10 +7,13 @@ import type { RailPassport } from '@/lib/types';
  * Temir yo'l terminalining texnik pasporti: hamma maydon bir jadvalda.
  * Bo'sh maydon chizilmaydi, aks holda jadval yolg'on to'liqlik ko'rsatardi.
  * Mas'ul shaxs raqami bu yerda yo'q: u obunachiga sahifa boshidagi tugma orqali (PhoneReveal).
+ *
+ * Sinxron va hook bilan (2026-11-29): sayt sahifasida server komponenti, Mini App'da esa terminal
+ * kartasi endi mijoz tomonida chiziladi (faqat obunachiga), ikkalasi ham shu bitta kartani ishlatadi.
  */
-export async function RailPassportCard({ rail, mineRef }: { rail: RailPassport; mineRef?: string | null }) {
-  const locale = await getLocale();
-  const t = await getTranslations('claim');
+export function RailPassportCard({ rail, mineRef }: { rail: RailPassport; mineRef?: string | null }) {
+  const locale = useLocale();
+  const t = useTranslations('claim');
   const m = (v: number | null) => (v == null ? null : t('meters', { count: num(v, locale) }));
   const w = (v: number | null) => (v ? t('wagons', { count: v }) : null);
   const loco = rail.locoType === 'RAILWAY' ? t('locoRailway') : rail.locoType === 'PRIVATE' ? t('locoPrivate') : null;

@@ -1,7 +1,10 @@
-import { Body, Controller, HttpCode, Post } from '@nestjs/common';
+import { Body, Controller, Header, HttpCode, Post, Req } from '@nestjs/common';
+import type { FastifyRequest } from 'fastify';
 import { ApiTags } from '@nestjs/swagger';
 import { IsArray, IsIn, IsInt, IsOptional, IsString, Matches, Max, Min } from 'class-validator';
 import { OPERATIONS, SERVICE_CODES, type Operation, type ServiceCode } from '@yuksaroy/domain';
+import { TerminalViewer } from '../../subscription/terminal-viewer';
+import { lockedCard } from '../../catalog/presentation/mappers';
 import { QuoteUseCase } from '../application/quote.usecase';
 
 export class QuoteDto {
@@ -20,10 +23,16 @@ export class QuoteDto {
 @ApiTags('pricing')
 @Controller('quote')
 export class QuoteController {
-  constructor(private readonly quote: QuoteUseCase) {}
+  constructor(private readonly quote: QuoteUseCase, private readonly viewer: TerminalViewer) {}
 
-  @Post() @HttpCode(200)
-  calc(@Body() dto: QuoteDto) {
-    return this.quote.execute(dto);
+  /**
+   * Narx hammaga, terminal kimligi faqat terminal obunachisiga (egasi qarori 2026-11-29):
+   * obunasiz odam taklif narxini ko'radi, lekin qaysi terminal ekanini emas (bron ham faqat obunachiga).
+   */
+  @Post() @HttpCode(200) @Header('Cache-Control', 'private, no-store')
+  async calc(@Body() dto: QuoteDto, @Req() req: FastifyRequest) {
+    const [r, who] = await Promise.all([this.quote.execute(dto), this.viewer.of(req)]);
+    if (who.full) return r;
+    return { ...r, offers: r.offers.map((o, i) => ({ ...o, terminal: lockedCard(o.terminal, i) })) };
   }
 }

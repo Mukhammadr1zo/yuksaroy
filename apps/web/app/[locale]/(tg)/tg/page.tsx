@@ -56,7 +56,8 @@ export default function TgHome() {
     api<FleetMe>('/fleet/me').then((r) => setFleet(r.park.count)).catch(() => setFleet(null));
     api<SubMe>('/subscription/me').then((s) => setTrialDays(!s.active && s.trial?.available ? s.trial.days : null)).catch(() => {});
     // 2026-11-02: namunaga joy band qilinmaydi, "bo'sh joyli" qatorida ham chiqmaydi
-    api<Page<TerminalCard>>('/terminals?bookable=1&limit=6').then((r) => setBookable(r.items.filter((x) => !x.isDemo))).catch(() => setBookable([]));
+    // 2026-11-29: obunasizga kartalar qulflangan keladi, bu blokda ular chiqmaydi (terminallar obunachiga)
+    api<Page<TerminalCard>>('/terminals?bookable=1&limit=6').then((r) => setBookable(r.items.filter((x) => !x.isDemo && !x.locked))).catch(() => setBookable([]));
     api<Page<OrderCard>>('/orders?scope=client&status=PENDING,CONFIRMED,IN_PROGRESS&limit=3').then((r) => setOrders(r.items)).catch(() => setOrders([]));
   }, []);
 

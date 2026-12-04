@@ -1,4 +1,5 @@
-import { Controller, Get, Header, Inject, NotFoundException, Param, Query } from '@nestjs/common';
+import { Controller, Get, Header, Inject, NotFoundException, Param, Query, Req } from '@nestjs/common';
+import type { FastifyRequest } from 'fastify';
 import { ApiTags } from '@nestjs/swagger';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -8,8 +9,9 @@ import { PrismaListingRepository } from '../../listings/infrastructure/prisma-li
 import { nearestRegionWith } from '../domain/nearest-region';
 import { searchForeign } from '../domain/foreign-stations';
 import { CATALOG_REPOSITORY, type CatalogRepository, type GeoNear, type TerminalRecord } from '../domain/ports';
+import { TerminalViewer } from '../../subscription/terminal-viewer';
 import { mapFeatures, parseBbox } from './map-geojson';
-import { byDefault, fromPriceTiyin, publicTerminal, publicTerminalCard, summarize } from './mappers';
+import { byDefault, fromPriceTiyin, lockedCard, publicTerminal, publicTerminalCard, summarize } from './mappers';
 
 /**
  * Qaror satri (bugun bo'sh joy, eng arzon, eng yaqin, baho) faqat haqiqiy obyektlardan.
@@ -46,7 +48,21 @@ export class CatalogController {
   constructor(
     @Inject(CATALOG_REPOSITORY) private readonly repo: CatalogRepository,
     private readonly listings: PrismaListingRepository,
+    private readonly viewer: TerminalViewer,
   ) {}
+
+  /**
+   * Kim to'liq ko'radi (TerminalViewer). `req` yo'q = ichki chaqiruv (PaidTerminalsController o'zi
+   * obunani tekshirgan), shuning uchun to'liq. Obunasizga o'z tashkilotining terminallari ochiq qoladi.
+   */
+  private async cardFor(req: FastifyRequest | undefined) {
+    const who = req ? await this.viewer.of(req) : { userId: null, full: true };
+    const mine = who.full ? new Set<string>() : await this.viewer.orgIds(who.userId);
+    return (t: TerminalRecord, free: number, geo: GeoNear | undefined, key: number) => {
+      const c = publicTerminalCard(t, free, geo);
+      return who.full || (t.orgId !== null && mine.has(t.orgId)) ? c : lockedCard(c, key);
+    };
+  }
 
   @Get('stations')
   stations(@Query('q') q = '', @Query('rju') rju?: string, @Query('limit') limit?: string) {
@@ -71,14 +87,20 @@ export class CatalogController {
     return this.repo.searchCargoTypes(q.trim(), clampInt(limit, 20, 1, 500));
   }
 
-  /** `region` va `service` vergulli ro'yxat bo'lishi mumkin: region IN, service AND. */
+  /**
+   * `region` va `service` vergulli ro'yxat bo'lishi mumkin: region IN, service AND.
+   * Javob odamga qarab farq qiladi (obunachi to'liq, qolgan qulflangan), shuning uchun CDN keshlamaydi.
+   */
   @Get('terminals')
+  @Header('Cache-Control', 'private, no-store')
   async terminals(
     @Query('station') station?: string, @Query('rju') rju?: string, @Query('kind') kind?: string, @Query('service') service?: string,
     @Query('q') q?: string, @Query('sort') sort?: string, @Query('page') page?: string, @Query('limit') limit?: string,
     @Query('region') region?: string, @Query('near') near?: string, @Query('radius') radius?: string, @Query('bookable') bookable?: string,
+    @Req() req?: FastifyRequest,
   ) {
     const now = new Date(), geo = geoNear(near, radius);
+    const card = await this.cardFor(req);
     const services = listIn(service, SERVICE_CODES), regions = listIn(region, REGIONS);
     const s = pickIn(sort, SORTS) ?? 'default';
     const p = clampInt(page, 1, 1, 1000), l = clampInt(limit, 20, 1, 50);
@@ -126,7 +148,7 @@ export class CatalogController {
       else if (s === 'nearest' && geo) all.sort((a, b) => distanceKm(geo.lat, geo.lng, a.lat!, a.lng!) - distanceKm(geo.lat, geo.lng, b.lat!, b.lng!));
       else all.sort(byDefault(geo));
       return {
-        items: all.slice((p - 1) * l, p * l).map((t) => publicTerminalCard(t, free[t.id] ?? 0, geo)),
+        items: all.slice((p - 1) * l, p * l).map((t, i) => card(t, free[t.id] ?? 0, geo, (p - 1) * l + i)),
         total: all.length, page: p, limit: l,
         summary: realSummary(all, free, geo, services),
       };
@@ -175,7 +197,7 @@ export class CatalogController {
       ? nearestRegionWith(regions[0]!, await this.repo.countTerminalsByRegion({ ...base, region: undefined }))
       : null;
     return {
-      items: pageRows.map((t) => publicTerminalCard(t, free[t.id] ?? 0, geo)),
+      items: pageRows.map((t, i) => card(t, free[t.id] ?? 0, geo, off + i)),
       total, page: p, limit: l,
       summary: realSummary(rich, free, geo, services),
       nearby,
@@ -183,12 +205,19 @@ export class CatalogController {
   }
 
   @Get('terminals/:slug')
-  async terminal(@Param('slug') slug: string) {
+  @Header('Cache-Control', 'private, no-store')
+  async terminal(@Param('slug') slug: string, @Req() req?: FastifyRequest) {
     const now = new Date();
     const t = await this.repo.findTerminalBySlug(slug, now);
     // Shahobcha reestrdan keladi va egasi yo'q: uni ham ochiq ko'rsatamiz, egasi keyin da'vo qiladi
-    const open = t !== null && t.status === 'ACTIVE' && (t.orgId !== null || t.kind === 'RAIL');
+    // Ochiq: faqat egasi kiritgan va admin tasdiqlagan (ACTIVE). Egasiz reestr yozuvi 404 (2026-12-05, OLX modeli)
+    const open = t !== null && t.status === 'ACTIVE' && t.orgId !== null;
     if (!open) throw new NotFoundException({ code: 'TERMINAL_NOT_FOUND' });
+    // Obunasizga 402 va narx (sayt sahifasi devor chizadi); egasi o'z terminalini doim ko'radi
+    if (req) {
+      const who = await this.viewer.of(req);
+      if (!who.full && !(t.orgId !== null && (await this.viewer.orgIds(who.userId)).has(t.orgId))) throw await this.viewer.wall();
+    }
     const free = await this.repo.freeTodayByTerminal([t.id], now);
     // Telefon raqami bu javobda yo'q: u obunachiga GET /contacts/terminal/:id orqali beriladi
     return publicTerminal(t, free[t.id] ?? 0);
@@ -200,16 +229,22 @@ export class CatalogController {
    * o'tkazadi. Ko'rinish qoidasi terminal yo'li bilan bir xil.
    */
   @Get('sidings/:id')
-  async sidingSlug(@Param('id') id: string) {
+  async sidingSlug(@Param('id') id: string, @Req() req: FastifyRequest) {
     const t = await this.repo.findTerminalById(id, new Date());
-    if (!t || t.kind !== 'RAIL' || t.status !== 'ACTIVE') throw new NotFoundException({ code: 'TERMINAL_NOT_FOUND' });
+    if (!t || t.kind !== 'RAIL' || t.status !== 'ACTIVE' || t.orgId === null) throw new NotFoundException({ code: 'TERMINAL_NOT_FOUND' });
+    // Slug nomdan yasalgan: obunasizga u ham berilmaydi
+    if (!(await this.viewer.of(req)).full) throw await this.viewer.wall();
     return { slug: t.slug };
   }
 
   /** Xarita: platformadagi obyektlar (temir yo'l tarmog'i emas). */
   @Get('map-objects')
-  mapObjects() {
-    return this.repo.mapObjects();
+  @Header('Cache-Control', 'private, no-store')
+  async mapObjects(@Req() req: FastifyRequest) {
+    // Obunasizga terminal va shahobcha nuqtalari yo'q (egasi qarori 2026-11-29)
+    if (!(await this.viewer.of(req)).full) return { terminals: [], sidings: [] };
+    // Stansiyadagi shahobcha guruhlari egasiz reestrdan: ochiq xaritada yo'q (2026-12-05)
+    return { ...(await this.repo.mapObjects()), sidings: [] };
   }
 
   /**
@@ -239,18 +274,23 @@ export class CatalogController {
    * `cat` vergulli (default hammasi), `bbox=W,S,E,N`, `region` vergulli, `corridor=A>B`. Eski `map-objects` o'zgarmagan.
    */
   @Get('map-objects.geojson')
-  @Header('Cache-Control', 'public, max-age=60, s-maxage=60')
-  async mapGeojson(@Query('cat') cat?: string, @Query('bbox') bbox?: string, @Query('region') region?: string, @Query('corridor') corridor?: string) {
+  // private: javob odamga qarab farq qiladi (obunasizga terminal nuqtalari yo'q), CDN umumiy keshlamasin
+  @Header('Cache-Control', 'private, max-age=60')
+  async mapGeojson(@Query('cat') cat?: string, @Query('bbox') bbox?: string, @Query('region') region?: string, @Query('corridor') corridor?: string, @Req() req?: FastifyRequest) {
     const now = new Date(), regions = listIn(region, REGIONS);
+    const full = req ? (await this.viewer.of(req)).full : false;
     const picked = listIn(cat, SEARCH_CATEGORIES), cats = picked.length ? picked : [...SEARCH_CATEGORIES];
+    // Terminal qatlami (egali terminallar va shahobchalar) faqat to'liq ko'radiganga
+    const termCat = full && cats.includes('terminal');
     const kinds: ListingKind[] = [...(cats.includes('equipment') ? EQUIPMENT_KINDS : []), ...(cats.includes('truck') ? (['TRUCK'] as const) : [])];
     const [terminals, objects, listings] = await Promise.all([
-      cats.includes('terminal') ? this.repo.listTerminals({ region: regions.length ? regions : undefined, owned: true }, now) : [],
-      cats.includes('terminal') ? this.repo.mapObjects() : null,
+      termCat ? this.repo.listTerminals({ region: regions.length ? regions : undefined, owned: true }, now) : [],
+      termCat ? this.repo.mapObjects() : null,
       kinds.length ? this.listings.listPublic({ kinds, regions }, now) : [],
     ]);
     const free = terminals.length ? await this.repo.freeTodayByTerminal(terminals.map((t) => t.id), now) : {};
-    const sidings = (objects?.sidings ?? []).filter((g) => !regions.length || (g.regionCode !== null && (regions as string[]).includes(g.regionCode)));
+    // Egasiz reestr guruhlari ochiq xaritada yo'q (2026-12-05, OLX modeli); egali shahobcha o'z nuqtasi bilan terminals ichida
+    const sidings = ([] as NonNullable<typeof objects>['sidings']).filter((g) => !regions.length || (g.regionCode !== null && (regions as string[]).includes(g.regionCode)));
     return mapFeatures({ terminals, free, sidings, listings }, { cats, bbox: parseBbox(bbox), corridor: parseCorridor(corridor) });
   }
 

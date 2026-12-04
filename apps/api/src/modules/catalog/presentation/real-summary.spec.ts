@@ -31,7 +31,7 @@ function controller(owned: TerminalRecord[], total: number) {
     listTerminals: async (f: TerminalFilter) => (f.owned ? owned : [real]),
     freeTodayByTerminal: async () => ({ demo: 9, real: 0 }),
   } as unknown as CatalogRepository;
-  return new CatalogController(repo, {} as PrismaListingRepository);
+  return new CatalogController(repo, {} as PrismaListingRepository, {} as never);
 }
 
 describe('GET /terminals summary', () => {

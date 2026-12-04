@@ -1,10 +1,11 @@
 import { Link } from '@/i18n/navigation';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { REGIONS, SERVICE_CODES, TERMINAL_KINDS, catalogSearch, chipLabel, corridorRegions, parseQuery, type RegionCode, type SearchChip, type SearchLang } from '@yuksaroy/domain';
-import { sapi, qs } from '@/lib/server-api';
+import { uapi, qs } from '@/lib/server-api';
 import { pricePer } from '@/lib/format';
 import type { Page, TerminalCard as T } from '@/lib/types';
 import { TerminalCard } from '@/components/catalog/TerminalCard';
+import { TerminalLockPanel } from '@/components/catalog/TerminalLock';
 import { AuthOnly } from '@/components/site/AuthOnly';
 import { RegionFilter } from '@/components/catalog/RegionFilter';
 import { NearMeButton } from '@/components/catalog/NearMeButton';
@@ -14,7 +15,8 @@ import { alt } from '@/lib/seo';
 import { MagnifyingGlassIcon, MapTrifoldIcon } from '@phosphor-icons/react/dist/ssr';
 import { Pagination } from '@/components/catalog/Pagination';
 
-export const revalidate = 60;
+// Keshsiz: ro'yxat odamga qarab farq qiladi (obunachi to'liq, qolganlar qulflangan karta, 2026-11-29)
+export const dynamic = 'force-dynamic';
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: 'meta.terminals' });
@@ -58,12 +60,14 @@ export default async function TerminalsPage({ params, searchParams }: { params: 
   const words = catalogSearch(raw.q, p, chips.length > 0);
   const page = Number(one(sp.page)) || 1;
   // nearby: natija bo'sh va bitta viloyat so'ralganda API shu filtrlar bilan topgan eng yaqin viloyat
-  const list = (q: string) => sapi<Page<T> & { nearby?: { region: RegionCode; total: number } | null }>(`/terminals${qs({ region, service, kind, near, radius, bookable: raw.bookable, q, sort: raw.sort, page, limit: 12 })}`, 60);
+  const list = (q: string) => uapi<Page<T> & { nearby?: { region: RegionCode; total: number } | null }>(`/terminals${qs({ region, service, kind, near, radius, bookable: raw.bookable, q, sort: raw.sort, page, limit: 12 })}`);
   const first = await list(words.q);
   // So'zlar bilan hech narsa chiqmasa filtrning o'zi bilan qayta so'raymiz va buni ochiq aytamiz:
   // bo'sh sahifa "bu viloyatda terminal yo'q" deb noto'g'ri tushunilardi
   const missed = words.fallback && first.total === 0;
   const data = missed ? await list('') : first;
+  // Obunasiz: kartalar qulflangan (nomsiz), ro'yxat ustida obuna taklifi
+  const locked = data.items.some((x) => x.locked);
 
   const base = { region: corridor ? '' : region, service, kind, near, radius, corridor, bookable: raw.bookable, sort: raw.sort, q: words.q };
   const href = (over: Partial<typeof base> & { page?: number }) => `/terminals${qs({ ...base, ...over })}`;
@@ -159,6 +163,7 @@ export default async function TerminalsPage({ params, searchParams }: { params: 
         </div>
       ) : null}
       {missed && data.items.length ? <p className="mt-4 rounded-card border border-amber/30 bg-amber-soft px-4 py-3 text-sm text-amber-ink wrap-anywhere">{th('wordsMissed', { words: words.q })}</p> : null}
+      {locked ? <div className="mt-4"><TerminalLockPanel variant="banner" /></div> : null}
       <div className="mt-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
         {data.items.length && decision ? <p className="font-mono text-sm text-navy tabular-nums">{decision}</p> : <span />}
         <Link href={mapHref} className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-line bg-white px-3.5 py-2 text-sm font-semibold text-navy transition-colors duration-150 hover:border-teal hover:text-teal-ink"><MapTrifoldIcon size={16} weight="duotone" className="text-teal" aria-hidden="true" />{th('viewOnMap')}</Link>
@@ -191,7 +196,7 @@ export default async function TerminalsPage({ params, searchParams }: { params: 
       ) : (
         <div className="mt-4 grid gap-4 md:grid-cols-2">
           {data.items.map((x) => <TerminalCard key={x.id} t={x} />)}
-          <Impressions kind="terminal" ids={data.items.map((x) => x.id)} surface="list" />
+          <Impressions kind="terminal" ids={data.items.filter((x) => !x.locked).map((x) => x.id)} surface="list" />
         </div>
       )}
 

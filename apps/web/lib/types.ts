@@ -29,6 +29,11 @@ export interface RailPassport extends RailCard {
 
 export interface TerminalCard {
   id: string; slug: string; name: string; kind: TerminalKind; status: string; regionCode: string | null;
+  /**
+   * Obunasizga qulflangan karta (egasi qarori 2026-11-29): nom, slug, stansiya, manzil, koordinata bo'sh,
+   * id esa terminal id si emas. Turi, viloyati, xizmat, narx va bugungi bo'sh joy qoladi.
+   */
+  locked?: true;
   /** Reestr shahobchasida stansiya bog'lanmagan bo'lishi mumkin: shunda stationNameRaw ishlatiladi. */
   station: { esrCode: string | null; nameUz: string; rju: Rju } | null;
   stationNameRaw: string | null; rail: RailCard | null;

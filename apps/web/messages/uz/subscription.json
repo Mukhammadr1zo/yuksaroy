@@ -91,7 +91,8 @@
     },
     "grant": {
       "PHONE": "Telefon raqamlari",
-      "WAGON": "Vagon qidiruvi"
+      "WAGON": "Vagon qidiruvi",
+      "TERMINAL": "Terminallar ro'yxati"
     },
     "grantUntil": "{until} gacha",
     "grantOff": "ochiq emas",
@@ -109,6 +110,21 @@
       "uzum": "Havola ochilmasa: Uzum Bank ilovasida «YukSaroy» xizmatini toping va hisob raqami sifatida {account} ni kiriting.",
       "after": "To'lov o'tishi bilan obuna o'zi yoqiladi, admin tasdig'i kerak emas.",
       "manual": "Yoki bank o'tkazmasi"
+    },
+    "terminalLock": {
+      "cardTitle": "Terminal nomi obunachilarga",
+      "cardHint": "Nomi, stansiyasi va manzili terminal obunasi bilan ochiladi",
+      "cta": "Obuna bo'lish",
+      "banner": "Terminallar nomi, joyi va bron qilish terminal obunachilariga. Oyiga {price}.",
+      "pageTitle": "Bu terminal obunachilar uchun",
+      "pageLead": "Tushirish, yuklash, saqlash va bojxona ombori terminallari alohida obuna bilan ochiladi.",
+      "f1": "Har bir terminal: nomi, stansiyasi va manzili",
+      "f2": "Tariflar, bugungi bo'sh joy va bron qilish",
+      "f3": "Xaritada barcha terminallar",
+      "price": "Oyiga {price}",
+      "bookingTitle": "Bron terminal obunachilariga",
+      "bookingLead": "Slot band qilish va terminalni tanlash terminal obunasi bilan ochiladi.",
+      "toList": "Terminallar ro'yxati"
     }
   }
 }

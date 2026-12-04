@@ -128,3 +128,20 @@ export const byDefault = (near?: GeoNear) => (a: TerminalRecord, b: TerminalReco
   Number(b.orgId !== null) - Number(a.orgId !== null)
   || (near && a.lat != null && a.lng != null && b.lat != null && b.lng != null ? distanceKm(near.lat, near.lng, a.lat, a.lng) - distanceKm(near.lat, near.lng, b.lat, b.lng) : 0)
   || a.name.localeCompare(b.name);
+
+/**
+ * Obunasizga terminal kartasi (egasi qarori 2026-11-29, B varianti): shakl o'sha, kimligi yo'q.
+ *
+ * Qoladi: turi, viloyati, xizmatlari, narxlari, bugungi bo'sh joy, baho, ish vaqti. Bular
+ * "obuna arzirmi" degan qaror uchun. Yo'q: id, slug (nomdan yasalgan), nom, stansiya, manzil,
+ * koordinata, rasm, reestr kartasi (egasi va mas'ul shaxs), tashkilot nomi, masofa.
+ * `key`: ro'yxat kaliti, terminal id si emas (id bilan slot va telefon so'rab bo'lardi).
+ */
+export function lockedCard(c: ReturnType<typeof publicTerminalCard>, key: number) {
+  return {
+    ...c,
+    id: `locked-${key}`, slug: '', name: '', station: null, stationNameRaw: null, rail: null,
+    address: null, lat: null, lng: null, photos: [], orgName: null, distanceKm: null,
+    locked: true as const,
+  };
+}

@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { REVIEW, distanceKm, type ServiceCode } from '@yuksaroy/domain';
-import { sapiOrNull } from '@/lib/server-api';
+import { isLocked, uapiOrLocked } from '@/lib/server-api';
 import { hoursSummary, pricePer, stationName} from '@/lib/format';
 import type { TerminalDetail } from '@/lib/types';
 import { parseIds } from '@/lib/compare';
@@ -26,9 +26,10 @@ export default async function TerminalsComparePage({ params, searchParams }: Pro
   const near = Number.isFinite(nLat) && Number.isFinite(nLng) ? { lat: nLat!, lng: nLng! } : null;
   const [t, tk, ts, tr, trv, found] = await Promise.all([
     getTranslations('compare'), getTranslations('kind'), getTranslations('service'), getTranslations('region'), getTranslations('reviews'),
-    Promise.all(slugs.map((s) => sapiOrNull<TerminalDetail>(`/terminals/${encodeURIComponent(s)}`, 60).catch(() => null))),
+    // Obunasizga terminal yopiq (2026-11-29): qulflangani solishtirishga kirmaydi
+    Promise.all(slugs.map((s) => uapiOrLocked<TerminalDetail>(`/terminals/${encodeURIComponent(s)}`).catch(() => null))),
   ]);
-  const items = found.filter((x): x is TerminalDetail => !!x);
+  const items = found.filter((x): x is TerminalDetail => !!x && !isLocked(x));
   const none = t('none');
   const v = (f: (x: TerminalDetail) => React.ReactNode) => items.map(f);
   // Tarif qatorlari: ustunlardagi xizmatlar birlashmasi, har biri uchun joriy umumiy tarif (yuk guruhisiz) yoki birinchi mos tarif

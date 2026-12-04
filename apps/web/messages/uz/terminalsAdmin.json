@@ -4,6 +4,7 @@
     "adminTab": "Terminal da'volari",
     "status": {
       "DRAFT": "Qoralama",
+      "PENDING": "Moderatsiyada",
       "ACTIVE": "Faol",
       "HIDDEN": "Yashirilgan"
     },
@@ -97,7 +98,7 @@
       "remove": "Olib tashlash",
       "dayOff": "dam olish",
       "saveDraft": "Saqlash",
-      "publish": "Faollashtirish",
+      "publish": "Moderatsiyaga yuborish",
       "unpublish": "Yashirish",
       "busy": "Yuborilmoqda",
       "saved": "Saqlandi.",
@@ -115,7 +116,9 @@
         "TERMINAL_UNCLAIMED": "Terminal hali tashkilotga biriktirilmagan. Da'vo tasdiqlanishini kuting.",
         "TERMINAL_NOT_FOUND": "Terminal topilmadi.",
         "DUPLICATE_SERVICE": "Xizmat takrorlangan."
-      }
+      },
+      "sentForReview": "Moderatsiyaga yuborildi. Admin tasdiqlagach terminal sayt va Mini App da ko'rinadi.",
+      "pendingHint": "Admin tekshirmoqda. Tasdiqlangach ochiq joyda ko'rinadi."
     },
     "tariffs": {
       "lead": "Tarif yangi versiya sifatida e'lon qilinadi: eskisi kuchga kirish kunida yopiladi, tarix saqlanadi.",
@@ -223,6 +226,10 @@
       "price": "Vagon boshiga narx, so'm",
       "saved": "Narx e'lon qilindi, ochiq sahifada ko'rinadi.",
       "slotHint": "Buyurtma kelishi uchun bo'sh joy ham kerak: uni pastdagi Joylar bo'limida qo'yasiz."
+    },
+    "moderation": {
+      "title": "Moderatsiya: egasi yubordi",
+      "lead": "Tasdiqlansa terminal sayt va Mini App da ko'rinadi. Rad etilsa qoralamaga qaytadi va sabab egasiga boradi."
     }
   }
 }

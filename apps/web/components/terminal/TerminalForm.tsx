@@ -20,7 +20,7 @@ import { PhoneField } from '@/components/ui/fields';
 
 type Tab = 'info' | 'tariffs' | 'slots' | 'stats';
 const TABS: Tab[] = ['info', 'tariffs', 'slots', 'stats'];
-const STATUS_TONE: Record<TerminalStatus, string> = { DRAFT: 'bg-line text-ink/70', ACTIVE: 'bg-teal text-white', HIDDEN: 'bg-amber-soft text-amber-ink' };
+const STATUS_TONE: Record<TerminalStatus, string> = { DRAFT: 'bg-line text-ink/70', PENDING: 'bg-amber-soft text-amber-ink', ACTIVE: 'bg-teal text-white', HIDDEN: 'bg-amber-soft text-amber-ink' };
 
 export function TerminalStatusPill({ status }: { status: TerminalStatus }) {
   const t = useTranslations('terminalsAdmin.status');
@@ -158,7 +158,8 @@ export function TerminalForm({ initial, onSaved }: { initial?: MyTerminal; onSav
       if (!rec) return;
       onSaved(rec);
       if (!id) { router.replace(`/dashboard/terminals/${rec.id}`); return; }
-      setNotice({ tone: 'ok', text: t(kind === 'publish' ? 'published' : kind === 'hide' ? 'hidden' : 'saved') });
+      // 2026-12-05 (OLX modeli): faollashtirish moderatsiyaga yuboradi, server PENDING qaytaradi
+      setNotice({ tone: 'ok', text: t(kind === 'publish' ? (rec.status === 'PENDING' ? 'sentForReview' : 'published') : kind === 'hide' ? 'hidden' : 'saved') });
     } catch (e) { setNotice({ tone: 'err', text: errText(e, te, te.has, tc('failed')) }); } finally { setBusy(null); }
   }
 
@@ -302,7 +303,8 @@ export function TerminalForm({ initial, onSaved }: { initial?: MyTerminal; onSav
 
       <div className="flex flex-wrap items-center gap-3">
         <button type="submit" disabled={busy !== null} className={BTN_GHOST}>{busy === 'save' ? tc('saving') : t('saveDraft')}</button>
-        {status !== 'ACTIVE' ? <button type="button" disabled={busy !== null} onClick={() => run('publish')} className={BTN_PRIMARY}>{busy === 'publish' ? t('busy') : t('publish')}</button> : null}
+        {status === 'PENDING' ? <p className="self-center text-sm text-amber-ink">{t('pendingHint')}</p> : null}
+        {status !== 'ACTIVE' && status !== 'PENDING' ? <button type="button" disabled={busy !== null} onClick={() => run('publish')} className={BTN_PRIMARY}>{busy === 'publish' ? t('busy') : t('publish')}</button> : null}
         {status === 'ACTIVE' ? <button type="button" disabled={busy !== null} onClick={() => run('hide')} className={BTN_GHOST}>{busy === 'hide' ? t('busy') : t('unpublish')}</button> : null}
         <Link href="/dashboard/terminals" className="ml-auto text-sm text-muted underline hover:text-ink">{t('backToList')}</Link>
       </div>

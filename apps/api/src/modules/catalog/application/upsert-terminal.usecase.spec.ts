@@ -9,7 +9,7 @@ vi.mock('../../../common/telegram', () => ({ notifyBoth: async (_p: unknown, _n:
 import { UpsertTerminalUseCase } from './upsert-terminal.usecase';
 
 type Row = { action: string; meta?: unknown };
-function make(o: { status: 'DRAFT' | 'ACTIVE' | 'HIDDEN'; audit?: Row[]; seenFirst?: boolean }) {
+function make(o: { status: 'DRAFT' | 'ACTIVE' | 'HIDDEN'; audit?: Row[]; seenFirst?: boolean; admin?: boolean }) {
   const updates: unknown[] = [];
   const logged: string[] = [];
   const repo = {
@@ -23,7 +23,7 @@ function make(o: { status: 'DRAFT' | 'ACTIVE' | 'HIDDEN'; audit?: Row[]; seenFir
   } } as never;
   const audit = { log: async (e: { action: string }) => { logged.push(e.action); } } as never;
   const access = { assertObjectAdmin: async () => {} } as never;
-  const admins = { adminUserIds: async () => ['a1'] } as never;
+  const admins = { adminUserIds: async () => ['a1'], isPlatformAdmin: async () => !!o.admin } as never;
   return { uc: new UpsertTerminalUseCase(repo, access, prisma, audit, {} as never, admins), updates, logged };
 }
 
@@ -44,10 +44,10 @@ describe('admin yashirgan obyekt', () => {
     await expect(uc.update('u1', 't1', { status: 'ACTIVE' })).rejects.toBeInstanceOf(ConflictException);
   });
 
-  it("egasining o'zi yashirgan bo'lsa qayta ocha oladi", async () => {
+  it("egasining o'zi yashirgan bo'lsa qayta ocha oladi (tasdiq bo'lmagani uchun moderatsiyaga)", async () => {
     const { uc, updates } = make({ status: 'HIDDEN', audit: [{ action: 'terminal.update', meta: { fields: ['status'] } }, { action: 'admin.terminal.bulkHide' }] });
     await uc.update('u1', 't1', { status: 'ACTIVE' });
-    expect(updates).toHaveLength(1);
+    expect(updates).toEqual([{ status: 'PENDING' }]);
   });
 
   it("admin qayta ochgandan keyin yana yashirmagan bo'lsa egasi tahrirlay oladi", async () => {
@@ -57,9 +57,18 @@ describe('admin yashirgan obyekt', () => {
 });
 
 describe('birinchi nashr', () => {
-  it('DRAFT dan ACTIVE ga birinchi marta: adminlarga xabar va belgi', async () => {
+  it('egasi DRAFT dan yuborsa: ochiq emas, adminlarga moderatsiya xabari (2026-12-05)', async () => {
     notified.length = 0;
-    const { uc, logged } = make({ status: 'DRAFT' });
+    const { uc, logged, updates } = make({ status: 'DRAFT' });
+    await uc.update('u1', 't1', { status: 'ACTIVE' });
+    expect(updates).toEqual([{ status: 'PENDING' }]);
+    expect(notified.map((n) => n.href)).toEqual(['/admin/terminals?moderation=1']);
+    expect(logged).toEqual([]);
+  });
+
+  it('admin DRAFT dan ACTIVE qilsa birinchi marta: adminlarga xabar va belgi', async () => {
+    notified.length = 0;
+    const { uc, logged } = make({ status: 'DRAFT', admin: true });
     await uc.update('u1', 't1', { status: 'ACTIVE' });
     expect(notified.map((n) => n.href)).toEqual(['/admin/terminals/t1']);
     expect(logged).toEqual(['terminal.firstPublish']);
@@ -67,7 +76,7 @@ describe('birinchi nashr', () => {
 
   it("avval nashr qilingan bo'lsa (yashirib qayta ochish) xabar takrorlanmaydi", async () => {
     notified.length = 0;
-    const { uc } = make({ status: 'DRAFT', seenFirst: true });
+    const { uc } = make({ status: 'DRAFT', seenFirst: true, admin: true });
     await uc.update('u1', 't1', { status: 'ACTIVE' });
     expect(notified).toHaveLength(0);
   });

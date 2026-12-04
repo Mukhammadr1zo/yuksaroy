@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import { QuickQuote } from '@/components/catalog/QuickQuote';
-import { sapiOrNull } from '@/lib/server-api';
+import { isLocked, uapi, uapiOrLocked } from '@/lib/server-api';
 import type { TerminalDetail } from '@/lib/types';
 import { alt } from '@/lib/seo';
 
@@ -19,9 +19,11 @@ export default async function QuotePage({ searchParams }: { searchParams: Promis
   // eski yo'l qoladi; ular slug berishga o'tgach u olib tashlanadi.
   // cuid (id) slug emas: u bilan ortiqcha so'rov yuborilmaydi
   const isId = !!terminal && /^c[a-z0-9]{24}$/.test(terminal);
+  // Obunasizga terminal yopiq (2026-11-29): qulflangan bo'lsa hisob stansiya bo'yicha qoladi, nomsiz takliflar bilan
+  const bySlug = terminal && !isId ? await uapiOrLocked<TerminalDetail>(`/terminals/${encodeURIComponent(terminal)}`) : null;
   const tt = terminal
-    ? (isId ? null : await sapiOrNull<TerminalDetail>(`/terminals/${encodeURIComponent(terminal)}`))
-      ?? (await sapiOrNull<{ items: TerminalDetail[] }>('/terminals?limit=50'))?.items.find((x) => x.id === terminal) ?? null
+    ? (bySlug && !isLocked(bySlug) ? bySlug : null)
+      ?? (await uapi<{ items: TerminalDetail[] }>('/terminals?limit=50').catch(() => null))?.items.find((x) => x.id === terminal) ?? null
     : null;
   return (
     <div className="mx-auto max-w-3xl px-6 py-10">

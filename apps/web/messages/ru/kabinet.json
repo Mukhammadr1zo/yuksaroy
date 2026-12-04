@@ -426,7 +426,8 @@
       "terminalStatus": {
         "DRAFT": "Черновик",
         "ACTIVE": "Активен",
-        "HIDDEN": "Скрыт"
+        "HIDDEN": "Скрыт",
+        "PENDING": "На модерации"
       },
       "freeToday": "Сегодня {count} свободных окон",
       "claimedAt": "Заявка: {date}",
