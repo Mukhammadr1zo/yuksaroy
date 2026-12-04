@@ -74,7 +74,11 @@
       "rail": "Temir yo'l bilan yuk",
       "railAll": "So'rovlarim",
       "wagonHint8": "Vagon raqami 8 xonali. {n} tagacha raqam, probel bilan. Birinchi qidiruv bepul.",
-      "wagonWrong": "Noto'g'ri: «{no}». Vagon raqami 8 xonali bo'ladi, siz {len} ta raqam yozdingiz."
+      "wagonWrong": "Noto'g'ri: «{no}». Vagon raqami 8 xonali bo'ladi, siz {len} ta raqam yozdingiz.",
+      "hamroh": "Hamroh: hammasini biz olib boramiz",
+      "hamrohHint": "Vagon, yuklash, tarif to'lovi, hujjat, tushirish. Bitta menejer",
+      "consult": "Mutaxassis maslahati",
+      "consultHint": "Savolingizni yozing, bot 2-3 daqiqada hammasini so'rab oladi"
     },
     "phone": {
       "title": "Telefonni tasdiqlang",
