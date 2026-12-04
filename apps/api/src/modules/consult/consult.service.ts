@@ -1,6 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import Anthropic from '@anthropic-ai/sdk';
-import { formatSom } from '@yuksaroy/domain';
+import { LEGAL_VERSION, formatSom } from '@yuksaroy/domain';
 import { env } from '../../common/env';
 import { PrismaService } from '../../common/prisma.service';
 import { PlatformAdmin } from '../organizations/application/platform-admin';
@@ -19,6 +19,13 @@ const KIND_LABEL: Record<Kind, string> = { CONSULT: 'Konsultatsiya', HAMROH: 'Ha
 /** Bitta so'rovda AI ga ko'pi bilan shuncha murojaat: undan keyin oddiy so'rovnoma (xarajat chegarasi) */
 const AI_TURNS = 25;
 const log = new Logger('Consult');
+/** Rozilik so'rovi: qisqa, iliq va aniq (nima olinadi va nima uchun). Havolalar matn ostida. */
+const CONSENT: Record<Lang, string> = {
+  uz: "Assalomu alaykum! Boshlashdan oldin bitta rasmiyat: so'rovingizni ko'rib chiqish uchun korxona, telefon va yuk haqidagi ma'lumotlaringizga ishlov beramiz. Ular O'zbekistondagi serverlarda saqlanadi va faqat so'rovingiz uchun ishlatiladi. «Roziman» tugmasini bosib, ommaviy ofertani qabul qilasiz va ma'lumotlaringizga ishlov berilishiga rozilik bildirasiz:",
+  ru: 'Здравствуйте! Перед началом одна формальность: чтобы рассмотреть заявку, мы обрабатываем данные о компании, телефоне и грузе. Они хранятся на серверах в Узбекистане и используются только для вашей заявки. Нажимая «Согласен», вы принимаете публичную оферту и даете согласие на обработку персональных данных:',
+  en: 'Hello! One formality before we start: to review your request we process data about your company, phone and cargo. It is stored on servers in Uzbekistan and used only for your request. By tapping "I agree" you accept the public offer and consent to the processing of your personal data:',
+};
+const CONSENT_BTN: Record<Lang, string> = { uz: 'Roziman', ru: 'Согласен', en: 'I agree' };
 
 type Row = { id: string; no: string; kind: string; status: string; chatId: bigint; lang: string; brief: unknown; summary: string | null; category: string | null; urgency: string | null; priceTiyin: bigint | null };
 
@@ -44,6 +51,17 @@ export class ConsultService {
   /** Yangi so'rov: avvalgi tugallanmagan so'roq bekor qilinadi, birinchi savol qaytadi. */
   async start(chatId: string, lang: Lang, kind: Kind, name?: string): Promise<BotReply> {
     const chat = BigInt(chatId);
+    // Birinchi so'rovdan oldin oferta va shaxsga doir ma'lumotlarga rozilik (egasi 2026-12-05): bot mijozdan
+    // korxona, telefon va yuk ma'lumotini oladi, ya'ni rozilik so'ramasdan boshlab bo'lmaydi
+    if (!(await this.consented(chat))) {
+      const web = env.WEB_ORIGIN.replace(/\/+$/, '');
+      const pre = lang === 'uz' ? '' : `/${lang}`;
+      return {
+        handled: true,
+        reply: `${CONSENT[lang]}\n\n${web}${pre}/oferta\n${web}${pre}/privacy`,
+        buttons: [[{ text: CONSENT_BTN[lang], data: `ks:consent:${kind}:${lang}` }]],
+      };
+    }
     await this.prisma.consult.updateMany({ where: { chatId: chat, status: { in: ['INTAKE', 'CONFIRM'] } }, data: { status: 'CANCELLED' } });
     const link = await this.prisma.telegramLink.findUnique({ where: { chatId: chat }, select: { userId: true, user: { select: { phone: true, fullName: true } } } });
     const brief: Brief = {};
@@ -135,6 +153,16 @@ export class ConsultService {
   /** Tugma bosildi: mijoz (tasdiq, tuzatish, narxga rozilik, baho) yoki super admin amallari. */
   async callback(chatId: string, data: string): Promise<BotReply> {
     const [, action, id, arg] = data.split(':');
+    // Rozilik tugmasi: jurnalga yoziladi va so'rov shu zahoti boshlanadi
+    if (action === 'consent' && (id === 'CONSULT' || id === 'HAMROH')) {
+      const chat = BigInt(chatId);
+      if (!(await this.consented(chat))) {
+        const link = await this.prisma.telegramLink.findUnique({ where: { chatId: chat }, select: { userId: true } });
+        await this.prisma.consent.create({ data: { chatId: chat, userId: link?.userId ?? null, version: LEGAL_VERSION, channel: 'bot' } });
+      }
+      const lang: Lang = arg === 'ru' || arg === 'en' ? arg : 'uz';
+      return this.start(chatId, lang, id);
+    }
     const r = id ? await this.prisma.consult.findUnique({ where: { id } }) : null;
     if (!r || !action) return { handled: true, reply: '-' };
     const lang = r.lang as Lang;
@@ -239,6 +267,15 @@ export class ConsultService {
   }
 
   // ── Yordamchilar ──
+
+  /** Shu chat (yoki unga bog'langan hisob) joriy oferta versiyasiga rozi bo'lganmi. */
+  private async consented(chat: bigint): Promise<boolean> {
+    const link = await this.prisma.telegramLink.findUnique({ where: { chatId: chat }, select: { userId: true } });
+    const row = await this.prisma.consent.findFirst({
+      where: { version: LEGAL_VERSION, OR: [{ chatId: chat }, ...(link ? [{ userId: link.userId }] : [])] }, select: { id: true },
+    });
+    return !!row;
+  }
 
   private active(chatId: string): Promise<Row | null> {
     return this.prisma.consult.findFirst({ where: { chatId: BigInt(chatId), status: { in: LIVE } }, orderBy: { createdAt: 'desc' } }) as Promise<Row | null>;

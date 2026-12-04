@@ -8,6 +8,15 @@
     "wagon": "Vagon qidiruvi",
     "terms": "Shartlar",
     "privacy": "Maxfiylik",
-    "consent": "Davom etsangiz <terms>Shartlar</terms> va <privacy>Maxfiylik</privacy> bilan rozi bo'lasiz."
+    "consent": "Davom etsangiz <offer>Ommaviy oferta</offer>ni qabul qilasiz va <privacy>Maxfiylik siyosati</privacy> bo'yicha ma'lumotlaringizga ishlov berilishiga rozi bo'lasiz.",
+    "offer": "Ommaviy oferta",
+    "legalGate": {
+      "title": "Foydalanish shartlari",
+      "body": "Xizmatdan foydalanish uchun ommaviy ofertani qabul qilishingiz va ma'lumotlaringizga ishlov berilishiga rozilik berishingiz kerak. Ma'lumotlar O'zbekistondagi serverlarda saqlanadi va faqat xizmat ko'rsatish uchun ishlatiladi.",
+      "check": "<offer>Ommaviy oferta</offer>ni o'qib chiqdim va qabul qilaman, <privacy>Maxfiylik siyosati</privacy>ga muvofiq shaxsga doir ma'lumotlarimga ishlov berilishiga roziman.",
+      "accept": "Qabul qilaman va davom etaman",
+      "saving": "Saqlanmoqda",
+      "failed": "Saqlab bo'lmadi. Qayta urinib ko'ring."
+    }
   }
 }

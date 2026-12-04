@@ -10,7 +10,7 @@ export const dynamic = 'force-dynamic';
 
 // /sitemap.xml: statik yo'llar, obyekti bor viloyat hublari, tafsilot sahifalari (terminal, e'lon, kompaniya), uch til (uz prefiksiz).
 // Temir yo'l terminallarining cuid manzillari bu yerda yo'q: faqat viloyat hublari; sahifalarning o'zi indekslanaveradi.
-const STATIC = ['', '/terminals', '/equipment', '/carriers', '/companies', '/standards', '/quote', '/map', '/booking', '/for-shippers', '/for-providers', '/urgent', '/cargo', '/services', '/wagon', '/help', '/pricing', '/features', '/features/assistant', '/about', '/contact', '/advertise', '/blog', '/terms', '/privacy', ...POSTS.map((p) => `/blog/${p.slug}`)];
+const STATIC = ['', '/terminals', '/equipment', '/carriers', '/companies', '/standards', '/quote', '/map', '/booking', '/for-shippers', '/for-providers', '/urgent', '/cargo', '/services', '/wagon', '/help', '/pricing', '/features', '/features/assistant', '/about', '/contact', '/advertise', '/blog', '/oferta', '/terms', '/privacy', ...POSTS.map((p) => `/blog/${p.slug}`)];
 /** Viloyat hublari: faqat haqiqiy obyekti bor viloyatlar. */
 const hubs = (cat: string, rows: { regionCode: string | null; serviceRegions?: string[] }[]) => {
   const has = new Set(rows.flatMap((r) => [r.regionCode, ...(r.serviceRegions ?? [])]).filter((x): x is string => x !== null));

@@ -37,6 +37,12 @@ export const ORG_KIND_ROLES: Record<OrgKind, readonly Role[]> = {
   PLATFORM: ['PLATFORM_OPERATOR', 'PLATFORM_ADMIN'],
 };
 
+/**
+ * Ommaviy oferta va maxfiylik siyosati tahriri (egasi 2026-12-05). Matn jiddiy o'zgarganda SHU qiymat yangilanadi:
+ * foydalanuvchidan qayta rozilik so'raladi (Consent jadvali), sayt sahifasida ham shu sana ko'rinadi.
+ */
+export const LEGAL_VERSION = '2026-12-05';
+
 export const KYC_STATUSES = ['NONE', 'PENDING', 'VERIFIED', 'REJECTED'] as const;
 export type KycStatus = (typeof KYC_STATUSES)[number];
 

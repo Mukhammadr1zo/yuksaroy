@@ -1352,3 +1352,20 @@ model ConsultMessage {
 
   @@index([consultId, createdAt])
 }
+
+/// Oferta va shaxsga doir ma'lumotlarga ishlov berishga rozilik jurnali (egasi 2026-12-05): nizoda isbot.
+/// Faqat qo'shiladi, o'chirilmaydi. version = oferta tahriri sanasi (domain LEGAL_VERSION).
+/// channel: miniapp | web | bot. Botda hisobsiz mijoz ham rozi bo'ladi, shuning uchun userId yoki chatId.
+model Consent {
+  id        String   @id @default(cuid())
+  userId    String?
+  chatId    BigInt?
+  version   String
+  channel   String
+  ip        String?
+  userAgent String?
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([userId, version])
+  @@index([chatId, version])
+}

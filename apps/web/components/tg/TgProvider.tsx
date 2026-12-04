@@ -10,6 +10,7 @@ import { Link, usePathname, useRouter } from '@/i18n/navigation';
 import { routing } from '@/i18n/routing';
 import { api, post, setTgTokens, tgTokens } from '@/lib/api';
 import type { LoginResponse, Me } from '@/lib/types-auth';
+import { ConsentForm, useConsent } from '@/components/legal/ConsentGate';
 import { ChannelGate, useChannelGate } from './channel';
 import { LangGate, guessLang, langChosen, storedLang, useSetLang, type Lang } from './lang';
 import { TabBar } from './TabBar';
@@ -213,8 +214,10 @@ export function TgProvider({ children }: { children: ReactNode }) {
   const typing = useTyping(pathname);
   const waiting = status === 'in' && !routedDone && !!startParam && pathname === '/tg' && !!routeOfStartParam(startParam);
   // Til tanlangach majburiy obuna: Telegram kanal (bot tekshiradi) va Instagram (egasi 2026-12-05)
-  const gate = useChannelGate(status === 'in' && langStep === 'ok');
-  const asking = status === 'in' && (langStep !== 'ok' || gate.state !== 'ok');
+  // Tildan keyin oferta va ma'lumotlarga rozilik (katakcha, bazada jurnal), keyin kanal obunasi
+  const consent = useConsent(status === 'in' && langStep === 'ok');
+  const gate = useChannelGate(status === 'in' && langStep === 'ok' && consent.state === 'ok');
+  const asking = status === 'in' && (langStep !== 'ok' || consent.state !== 'ok' || gate.state !== 'ok');
   const bar = status === 'in' && !waiting && !asking && !mainVisible && !typing;
 
   const ctx: Ctx = { tg, status, me, needsPhone: !!me && !me.phone, startParam, setMe, relogin, logout };
@@ -224,6 +227,8 @@ export function TgProvider({ children }: { children: ReactNode }) {
       <div className="tg-root" data-tabbar={bar ? '' : undefined}>
         {status === 'out' ? <Fallback loggedOut={!!tg} tg={tg} /> : status === 'error' ? <BootError onRetry={relogin} /> : status === 'boot' || waiting || langStep === 'unknown' ? <Boot />
           : langStep === 'ask' ? <LangGate suggested={guessLang(tg?.initDataUnsafe.user?.language_code)} onDone={chooseLang} />
+          : consent.state === 'wait' ? <Boot />
+          : consent.state === 'ask' ? <main id="main" className="mx-auto max-w-md px-5 pb-8 pt-10"><ConsentForm channel="miniapp" onDone={consent.pass} /></main>
           : gate.state === 'wait' ? <Boot />
           : gate.state === 'ask' ? <ChannelGate tg={tg} check={gate.check} recheck={gate.recheck} onPass={gate.pass} /> : children}
         {status === 'in' && !waiting && !asking ? <TabBar hidden={!bar} /> : null}
