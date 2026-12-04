@@ -93,7 +93,7 @@ export class ReportsController {
       // Shahobcha ham terminal: egasi tasdiqlanmagan obyekt ham shikoyat qabul qiladi,
       // chunki aynan unda noto'g'ri ma'lumot ko'p uchraydi.
       const t = await this.prisma.terminal.findFirst({
-        where: { AND: [byIdOrSlug, { status: 'ACTIVE' }, { isDemo: false }, { OR: [{ orgId: { not: null } }, { kind: 'RAIL' }] }] },
+        where: { AND: [byIdOrSlug, { status: 'ACTIVE' }, { isDemo: false }, { orgId: { not: null } }] },
         select: { id: true, name: true, slug: true },
       });
       return t && { id: t.id, title: t.name, href: `/terminals/${t.slug}` };

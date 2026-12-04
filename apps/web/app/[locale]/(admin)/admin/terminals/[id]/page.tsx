@@ -40,7 +40,7 @@ type Impact = { tariffs: number; reviews: number; services: number; slots: numbe
 
 const PATH = '/admin/catalog/terminals';
 const CLAIM_TONE: Record<ClaimStatus, 'ok' | 'warn' | 'bad' | 'neutral'> = { APPROVED: 'ok', PENDING: 'warn', REJECTED: 'bad', NONE: 'neutral' };
-const STATUS_TONE: Record<TerminalStatus, 'ok' | 'warn' | 'neutral'> = { ACTIVE: 'ok', DRAFT: 'warn', HIDDEN: 'neutral' };
+const STATUS_TONE: Record<TerminalStatus, 'ok' | 'warn' | 'neutral'> = { ACTIVE: 'ok', PENDING: 'warn', DRAFT: 'warn', HIDDEN: 'neutral' };
 
 export default function TerminalPage() {
   const { id } = useParams<{ id: string }>();
@@ -102,6 +102,7 @@ function General({ d, claimant, reload }: { d: Detail; claimant: string | null; 
   const tt = useTranslations('admin.terminals');
   const to = useTranslations('admin.object');
   const tcl = useTranslations('claimStatus');
+  const tm = useTranslations('terminalsAdmin.moderation');
   const locale = useLocale();
   const router = useRouter();
   const { isOwner } = useAdminMe();
@@ -164,6 +165,15 @@ function General({ d, claimant, reload }: { d: Detail; claimant: string | null; 
             {d.claimStatus === 'PENDING' ? <Decide path={`/terminals/${d.id}/claim/decide`} reasonKey="reason" requireReason onDone={() => void reload()} /> : null}
           </div>
         </Section>
+      ) : null}
+
+      {/* Moderatsiya (2026-12-05, OLX modeli): egasi yuborgan terminal admin tasdig'isiz ochiq joyda chiqmaydi */}
+      {d.status === 'PENDING' ? (
+        <div className={`${CARD} border-amber/40 p-4`}>
+          <p className="text-sm font-semibold">{tm('title')}</p>
+          <p className="mt-1 text-xs text-muted">{tm('lead')}</p>
+          <Decide path={`/admin/terminals/${d.id}/moderate`} reasonKey="reason" requireReason onDone={() => void reload()} />
+        </div>
       ) : null}
 
       <div className={`${CARD} p-4`}>

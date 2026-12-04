@@ -426,7 +426,8 @@
       "terminalStatus": {
         "DRAFT": "Qoralama",
         "ACTIVE": "Faol",
-        "HIDDEN": "Yashirin"
+        "HIDDEN": "Yashirin",
+        "PENDING": "Moderatsiyada"
       },
       "freeToday": "Bugun {count} ta bo'sh joy",
       "claimedAt": "Da'vo: {date}",

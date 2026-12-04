@@ -244,6 +244,8 @@ enum TerminalKind {
 
 enum TerminalStatus {
   DRAFT
+  /// Egasi yuborgan, admin moderatsiyasini kutmoqda (2026-12-05)
+  PENDING
   ACTIVE
   HIDDEN
 }

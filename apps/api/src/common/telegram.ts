@@ -128,6 +128,17 @@ const TEXTS = {
     ru: '✅ <b>Заявка на объект одобрена</b>\n{object}\n\n{url}',
     en: '✅ <b>Ownership claim approved</b>\n{object}\n\n{url}',
   },
+  // Egasiga: terminali moderatsiyadan o'tdi va ochiq joyda ko'rinadi, yoki sabab bilan qaytdi (2026-12-05)
+  terminalApproved: {
+    uz: "✅ <b>Terminal tasdiqlandi</b>\n{object}\nEndi sayt va Mini App'da ko'rinadi.\n\n{url}",
+    ru: '✅ <b>Терминал одобрен</b>\n{object}\nТеперь он виден на сайте и в Mini App.\n\n{url}',
+    en: '✅ <b>Terminal approved</b>\n{object}\nIt is now visible on the site and in the Mini App.\n\n{url}',
+  },
+  terminalRejected: {
+    uz: "❌ <b>Terminal qaytarildi</b>\n{object}\nSabab: {reason}\nTuzatib, qayta yuboring.\n\n{url}",
+    ru: '❌ <b>Терминал возвращён</b>\n{object}\nПричина: {reason}\nИсправьте и отправьте снова.\n\n{url}',
+    en: '❌ <b>Terminal returned</b>\n{object}\nReason: {reason}\nFix it and send it again.\n\n{url}',
+  },
   claimRejected: {
     uz: "❌ <b>Da'vo rad etildi</b>\n{object}\nSabab: {reason}\n\n{url}",
     ru: '❌ <b>Заявка на объект отклонена</b>\n{object}\nПричина: {reason}\n\n{url}',

@@ -4,6 +4,7 @@
     "adminTab": "Terminal claims",
     "status": {
       "DRAFT": "Draft",
+      "PENDING": "Under review",
       "ACTIVE": "Active",
       "HIDDEN": "Hidden"
     },
@@ -97,7 +98,7 @@
       "remove": "Remove",
       "dayOff": "day off",
       "saveDraft": "Save",
-      "publish": "Activate",
+      "publish": "Send for review",
       "unpublish": "Hide",
       "busy": "Sending",
       "saved": "Saved.",
@@ -115,7 +116,9 @@
         "TERMINAL_UNCLAIMED": "The terminal is not attached to an organization yet. Wait for the claim decision.",
         "TERMINAL_NOT_FOUND": "Terminal not found.",
         "DUPLICATE_SERVICE": "Duplicate service."
-      }
+      },
+      "sentForReview": "Sent for review. The terminal appears on the site and in the Mini App once an admin approves it.",
+      "pendingHint": "An admin is reviewing it. It becomes visible once approved."
     },
     "tariffs": {
       "lead": "A tariff is published as a new version: the previous one closes on the effective date, history is kept.",
@@ -223,6 +226,10 @@
       "price": "Price per wagon, som",
       "saved": "The price is published and now shows on the public page.",
       "slotHint": "An order also needs a free slot; add one in the Slots section below."
+    },
+    "moderation": {
+      "title": "Review: sent by the owner",
+      "lead": "Once approved, the terminal appears on the site and in the Mini App. If rejected, it goes back to draft and the owner gets the reason."
     }
   }
 }

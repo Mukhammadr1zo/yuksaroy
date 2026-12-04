@@ -62,6 +62,22 @@ export class TerminalAdminController {
   }
 
   /**
+   * Da'vo uchun: shu stansiyadagi egasiz reestr terminallari (2026-12-05, OLX modeli). Reestr ochiq
+   * joyda yo'q, shuning uchun egasi o'z terminalini "Terminalimni qo'shish" formasida stansiya bo'yicha
+   * topadi. Faqat kirgan odamga va faqat bitta stansiya: butun reestrni ko'chirib bo'lmasin. Telefon yo'q.
+   */
+  @Get('terminals/claimable')
+  async claimable(@Query('station') station?: string) {
+    if (!station?.trim()) throw new BadRequestException({ code: 'STATION_REQUIRED' });
+    const rows = await this.prisma.terminal.findMany({
+      where: { orgId: null, isDemo: false, status: { not: 'HIDDEN' }, OR: [{ stationId: station.trim() }, { station: { esrCode: station.trim() } }] },
+      select: { id: true, name: true, kind: true, claimStatus: true, registryNo: true, ownerNameRaw: true },
+      orderBy: { name: 'asc' }, take: 50,
+    });
+    return rows.map((r) => ({ id: r.id, name: r.name, kind: r.kind, claimStatus: r.claimStatus, registryNo: r.registryNo, ownerNameRaw: r.ownerNameRaw }));
+  }
+
+  /**
    * Katalogdagi egasiz obyektga da'vo -> PENDING, platforma admini hal qiladi.
    * Qoida obyekt turiga qarab ikki xil, sababi use-case izohida.
    */
@@ -110,8 +126,11 @@ export class TerminalAdminController {
    */
   @Get('admin/terminals')
   @UseGuards(PlatformAdminGuard)
-  async adminTerminals(@CurrentUserId() userId: string, @Query('claim') claim?: string, @Query('pool') pool?: string) {
-    const filter = pool === '1'
+  async adminTerminals(@CurrentUserId() userId: string, @Query('claim') claim?: string, @Query('pool') pool?: string, @Query('moderation') moderation?: string) {
+    // moderation=1: egasi yuborgan, tasdiq kutayotgan terminallar (PENDING, 2026-12-05)
+    const filter = moderation === '1'
+      ? { owned: true as const, status: 'PENDING' as const }
+      : pool === '1'
       ? { owned: false as const, status: 'ANY' as const }
       : { claimStatus: pickIn(claim, CLAIM_STATUSES) ?? ('PENDING' as const), status: 'ANY' as const };
     const items = await this.repo.listTerminals(filter, new Date());
@@ -145,6 +164,14 @@ export class TerminalAdminController {
     const users = await this.prisma.user.findMany({ where: { id: { in: [...new Set(actorOf.values())] } }, select: { id: true, phone: true } });
     const phoneOf = new Map(users.flatMap((u) => (u.phone ? [[u.id, u.phone] as const] : [])));
     return new Map([...actorOf].flatMap(([t, u]) => { const p = phoneOf.get(u); return p ? [[t, p] as const] : []; }));
+  }
+
+  /** Moderatsiya: PENDING -> ACTIVE yoki sabab bilan DRAFT (egasi tuzatib qayta yuboradi). */
+  @Post('admin/terminals/:id/moderate')
+  @UseGuards(PlatformAdminGuard)
+  async moderateTerminal(@CurrentUserId() userId: string, @Param('id') id: string, @Body() dto: ClaimDecideDto) {
+    if (!dto.approve && !dto.reason?.trim()) throw new BadRequestException({ code: 'REASON_REQUIRED' });
+    return this.upsert.moderate(userId, id, dto.approve, dto.reason?.trim());
   }
 
   @Post('terminals')

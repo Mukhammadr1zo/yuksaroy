@@ -123,8 +123,9 @@ export function terminalWhere(f: TerminalFilter): Prisma.TerminalWhereInput {
       ...(f.claimOrgIds ? [{ OR: [{ orgId: { in: f.claimOrgIds } }, { claimOrgId: { in: f.claimOrgIds } }] }] : []),
       // Har bir so'ralgan xizmat yoqilgan bo'lishi shart
       ...services.map((s) => ({ services: { some: { serviceCode: s, isEnabled: true } } })),
-      // Ochiq katalog: egasi bor obyekt yoki reestrdan kelgan temir yo'l terminali
-      ...(f.publicCatalog ? [{ OR: [{ orgId: { not: null } }, { kind: 'RAIL' as const }] }] : []),
+      // Ochiq katalog: faqat egasi kiritgan va admin tasdiqlagan (ACTIVE) obyekt. Egasiz reestr
+      // (~1700 shahobcha) ochiq joyda umuman yo'q, uni faqat admin panel ko'radi (egasi qarori 2026-12-05, OLX modeli)
+      ...(f.publicCatalog ? [{ orgId: { not: null } }] : []),
       // Har so'z alohida va hammasi topilishi shart: sahifa shaharni lug'at nomi bilan yuboradi,
       // so'rov esa aralash yozuvda keladi ("Qo'qon биокимё"). Ibora sifatida u na kirill nomga, na
       // lotin maydonga mos kelardi. So'z tartibi ham ahamiyatsiz bo'ldi.
@@ -241,7 +242,9 @@ export class PrismaCatalogRepository implements CatalogRepository {
     // egasiga ikki xabar ketardi. Endi ikkinchisi nol qator yangilaydi.
     const r = await this.prisma.terminal.updateMany({
       where: { id, claimStatus: 'PENDING' },
-      data: approve ? { orgId: t.claimOrgId, claimedAt: now, claimStatus: 'APPROVED' } : { claimStatus: 'REJECTED' },
+      // Tasdiqlangan da'vo terminalni darhol ochiq qilmaydi (egasi qarori 2026-12-05, OLX modeli): u egasiga
+      // qoralama (DRAFT) bo'lib o'tadi, egasi to'ldirib yuboradi, admin moderatsiyadan o'tkazgach ochiq joyda chiqadi
+      data: approve ? { orgId: t.claimOrgId, claimedAt: now, claimStatus: 'APPROVED', status: 'DRAFT' } : { claimStatus: 'REJECTED' },
     });
     if (r.count === 0) return null;
     return this.findTerminalById(id, now);
@@ -348,7 +351,8 @@ export class PrismaCatalogRepository implements CatalogRepository {
       where: { isListed: true, lat: { not: null }, lng: { not: null } },
       select: {
         id: true, esrCode: true, nameUz: true, nameRu: true, nameEn: true, rju: true,
-        lat: true, lng: true, _count: { select: { terminals: { where: { kind: 'RAIL' } } } },
+        // Faqat ochiq (egali, tasdiqlangan) terminallar sanaladi: egasiz reestr ochiq joyda yo'q (2026-12-05)
+        lat: true, lng: true, _count: { select: { terminals: { where: { status: 'ACTIVE', orgId: { not: null } } } } },
       },
       orderBy: { nameUz: 'asc' },
     });
@@ -371,8 +375,9 @@ export class PrismaCatalogRepository implements CatalogRepository {
       // terminals: ochiq katalog qamrovi (egasi bor avto/aralash + butun temir yo'l reestri),
       // aks holda bosh sahifa "2 terminal" deb turib katalog 1 700 ta ko'rsatardi.
       // sidings: faqat temir yo'l turi, admin panel uchun; ochiq sahifalar alohida ko'rsatmaydi.
-      this.prisma.terminal.count({ where: { status: 'ACTIVE', ...real, OR: [{ orgId: { not: null } }, { kind: 'RAIL' }] } }),
-      this.prisma.terminal.count({ where: { status: 'ACTIVE', kind: 'RAIL', ...real } }),
+      // 2026-12-05 (OLX modeli): ochiq son faqat egasi kiritgan va tasdiqlangan terminallar, reestr sanalmaydi
+      this.prisma.terminal.count({ where: { status: 'ACTIVE', ...real, orgId: { not: null } } }),
+      this.prisma.terminal.count({ where: { status: 'ACTIVE', kind: 'RAIL', ...real, orgId: { not: null } } }),
       this.prisma.station.count(),
       this.prisma.listing.count({ where: { ...activeListing(now), ...real } }),
       this.prisma.organization.count({ where: { ...visibleCompany(now), ...real } }),

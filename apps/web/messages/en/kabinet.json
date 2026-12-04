@@ -426,7 +426,8 @@
       "terminalStatus": {
         "DRAFT": "Draft",
         "ACTIVE": "Active",
-        "HIDDEN": "Hidden"
+        "HIDDEN": "Hidden",
+        "PENDING": "Under review"
       },
       "freeToday": "{count} free spots today",
       "claimedAt": "Claim: {date}",

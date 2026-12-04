@@ -122,7 +122,8 @@ export const TERMINAL_KIND_LABELS: Record<TerminalKind, string> = {
   RAIL: "Temir yo'l yuk terminali", ROAD: 'Avto yuk terminali', MULTI: "Avto va temir yo'l terminali",
 };
 
-export const TERMINAL_STATUSES = ['DRAFT', 'ACTIVE', 'HIDDEN'] as const;
+/** PENDING: egasi yuborgan, admin moderatsiyasini kutmoqda (2026-12-05, OLX modeli). Ochiq joyda faqat ACTIVE. */
+export const TERMINAL_STATUSES = ['DRAFT', 'PENDING', 'ACTIVE', 'HIDDEN'] as const;
 export type TerminalStatus = (typeof TERMINAL_STATUSES)[number];
 
 /** Terminal xizmatlari. LOAD/UNLOAD: asosiy operatsiya, qolganlari qo'shimcha. */

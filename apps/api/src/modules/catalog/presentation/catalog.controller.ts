@@ -210,7 +210,8 @@ export class CatalogController {
     const now = new Date();
     const t = await this.repo.findTerminalBySlug(slug, now);
     // Shahobcha reestrdan keladi va egasi yo'q: uni ham ochiq ko'rsatamiz, egasi keyin da'vo qiladi
-    const open = t !== null && t.status === 'ACTIVE' && (t.orgId !== null || t.kind === 'RAIL');
+    // Ochiq: faqat egasi kiritgan va admin tasdiqlagan (ACTIVE). Egasiz reestr yozuvi 404 (2026-12-05, OLX modeli)
+    const open = t !== null && t.status === 'ACTIVE' && t.orgId !== null;
     if (!open) throw new NotFoundException({ code: 'TERMINAL_NOT_FOUND' });
     // Obunasizga 402 va narx (sayt sahifasi devor chizadi); egasi o'z terminalini doim ko'radi
     if (req) {
@@ -230,7 +231,7 @@ export class CatalogController {
   @Get('sidings/:id')
   async sidingSlug(@Param('id') id: string, @Req() req: FastifyRequest) {
     const t = await this.repo.findTerminalById(id, new Date());
-    if (!t || t.kind !== 'RAIL' || t.status !== 'ACTIVE') throw new NotFoundException({ code: 'TERMINAL_NOT_FOUND' });
+    if (!t || t.kind !== 'RAIL' || t.status !== 'ACTIVE' || t.orgId === null) throw new NotFoundException({ code: 'TERMINAL_NOT_FOUND' });
     // Slug nomdan yasalgan: obunasizga u ham berilmaydi
     if (!(await this.viewer.of(req)).full) throw await this.viewer.wall();
     return { slug: t.slug };
@@ -242,7 +243,8 @@ export class CatalogController {
   async mapObjects(@Req() req: FastifyRequest) {
     // Obunasizga terminal va shahobcha nuqtalari yo'q (egasi qarori 2026-11-29)
     if (!(await this.viewer.of(req)).full) return { terminals: [], sidings: [] };
-    return this.repo.mapObjects();
+    // Stansiyadagi shahobcha guruhlari egasiz reestrdan: ochiq xaritada yo'q (2026-12-05)
+    return { ...(await this.repo.mapObjects()), sidings: [] };
   }
 
   /**
@@ -287,7 +289,8 @@ export class CatalogController {
       kinds.length ? this.listings.listPublic({ kinds, regions }, now) : [],
     ]);
     const free = terminals.length ? await this.repo.freeTodayByTerminal(terminals.map((t) => t.id), now) : {};
-    const sidings = (objects?.sidings ?? []).filter((g) => !regions.length || (g.regionCode !== null && (regions as string[]).includes(g.regionCode)));
+    // Egasiz reestr guruhlari ochiq xaritada yo'q (2026-12-05, OLX modeli); egali shahobcha o'z nuqtasi bilan terminals ichida
+    const sidings = ([] as NonNullable<typeof objects>['sidings']).filter((g) => !regions.length || (g.regionCode !== null && (regions as string[]).includes(g.regionCode)));
     return mapFeatures({ terminals, free, sidings, listings }, { cats, bbox: parseBbox(bbox), corridor: parseCorridor(corridor) });
   }
 

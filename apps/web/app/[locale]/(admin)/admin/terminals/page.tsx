@@ -35,7 +35,7 @@ type Row = {
  */
 const F0 = { q: '', kind: '', region: '', status: '', claim: '', owned: '', ownerKind: '', orgId: '', sort: '', dir: '', page: 1, new: '' };
 const CLAIM_TONE: Record<ClaimStatus, 'ok' | 'warn' | 'bad' | 'neutral'> = { APPROVED: 'ok', PENDING: 'warn', REJECTED: 'bad', NONE: 'neutral' };
-const STATUS_TONE: Record<TerminalStatus, 'ok' | 'warn' | 'neutral'> = { ACTIVE: 'ok', DRAFT: 'warn', HIDDEN: 'neutral' };
+const STATUS_TONE: Record<TerminalStatus, 'ok' | 'warn' | 'neutral'> = { ACTIVE: 'ok', PENDING: 'warn', DRAFT: 'warn', HIDDEN: 'neutral' };
 const NEW: Draft = { kind: 'RAIL', status: 'DRAFT', is24h: false, claimStatus: 'NONE' };
 const PATH = '/admin/catalog/terminals';
 const LIMIT = 30;
