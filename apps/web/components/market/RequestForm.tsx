@@ -59,7 +59,8 @@ const readRoute = (): Pick<Draft, 'fromRegion' | 'toRegion'> => {
   } catch { return { fromRegion: '', toRegion: '' }; }
 };
 
-export function RequestForm({ board, serviceType }: { board: MarketBoard; serviceType?: string }) {
+/** title: profil narx ro'yxatidan "Buyurtma berish" bosilganda xizmat nomi oldindan yoziladi (2026-12-05). */
+export function RequestForm({ board, serviceType, title }: { board: MarketBoard; serviceType?: string; title?: string }) {
   const t = useTranslations('market.form');
   const te = useTranslations('market.err');
   const L = useMarketLabels();
@@ -68,7 +69,7 @@ export function RequestForm({ board, serviceType }: { board: MarketBoard; servic
   const picked = (SERVICE_TYPES as readonly string[]).includes(serviceType ?? '') ? serviceType! : '';
   const [d, setD] = useState<Draft>(() => {
     const saved = readDraft(board);
-    return { ...EMPTY, ...saved, serviceType: picked || saved.serviceType || '' };
+    return { ...EMPTY, ...saved, serviceType: picked || saved.serviceType || '', ...(title ? { title: title.slice(0, 120) } : {}) };
   });
   // Yo'nalish havoladan sahifa ulangandan keyin o'qiladi: server va birinchi mijoz chizmasi bir xil
   // bo'lsin (gidratatsiya). Saqlangan qoralama yoki odam tanlagan qiymat havoladan ustun.

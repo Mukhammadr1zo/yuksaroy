@@ -1,4 +1,4 @@
-import { ConflictException, Controller, Get, HttpCode, NotFoundException, Param, Post, Query, UseGuards } from '@nestjs/common';
+import { BadRequestException, Body, ConflictException, Controller, Get, HttpCode, NotFoundException, Param, Post, Query, UseGuards } from '@nestjs/common';
 import { ApiCookieAuth, ApiTags } from '@nestjs/swagger';
 import { MARKET, MARKET_BOARDS, SERVICE_TYPES } from '@yuksaroy/domain';
 import { AuditService } from '../../common/audit.service';
@@ -8,7 +8,7 @@ import { CurrentUserId, JwtGuard } from '../identity/presentation/jwt.guard';
 import { PlatformAdminGuard } from '../organizations/presentation/platform-admin.guard';
 import { marketStatus, visible } from './market.controller';
 import { canMarketTransition } from './market.rules';
-import { offerView, requestView } from './market.service';
+import { MarketService, offerView, requestView } from './market.service';
 import { profileView } from './services.controller';
 
 const INCLUDE = { user: { select: { fullName: true } }, org: { select: { name: true, slug: true, kycStatus: true } } } as const;
@@ -19,7 +19,7 @@ const INCLUDE = { user: { select: { fullName: true } }, org: { select: { name: t
 @UseGuards(JwtGuard, PlatformAdminGuard)
 @ApiCookieAuth('ys_access')
 export class AdminMarketController {
-  constructor(private readonly prisma: PrismaService, private readonly audit: AuditService) {}
+  constructor(private readonly prisma: PrismaService, private readonly audit: AuditService, private readonly market: MarketService) {}
 
   /** `q`: raqam (SR-, CR-) bo'yicha, buyruq paleti shu ro'yxat bilan ochadi. */
   @Get('market/requests')
@@ -61,12 +61,32 @@ export class AdminMarketController {
   async profiles(@Query('type') type?: string, @Query('status') status?: string, @Query('page') page?: string, @Query('limit') lim?: string) {
     const p = clampInt(page, 1, 1, 10_000);
     const take = clampInt(lim, 30, 1, MARKET.listTake);
-    const where = { ...(type && (SERVICE_TYPES as readonly string[]).includes(type) ? { serviceType: type } : {}), ...(status === 'ACTIVE' || status === 'HIDDEN' || status === 'BLOCKED' ? { status } : {}) };
+    const where = { ...(type && (SERVICE_TYPES as readonly string[]).includes(type) ? { serviceType: type } : {}), ...(status && ['PENDING', 'ACTIVE', 'HIDDEN', 'REJECTED', 'BLOCKED'].includes(status) ? { status } : {}) };
     const [total, rows] = await Promise.all([
       this.prisma.serviceProfile.count({ where }),
       this.prisma.serviceProfile.findMany({ where, include: INCLUDE, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], skip: (p - 1) * take, take }),
     ]);
     return { items: rows.map((r) => profileView(r, true, true)), total, page: p, limit: take };
+  }
+
+  /** Tasdiq (egasi 2026-12-05): yangi profil faqat admin ko'rgandan keyin saytda chiqadi. */
+  @Post('services/profiles/:id/approve') @HttpCode(200)
+  async approveProfile(@CurrentUserId() adminId: string, @Param('id') id: string) {
+    const n = await this.prisma.serviceProfile.updateMany({ where: { id, status: { in: ['PENDING', 'REJECTED', 'BLOCKED'] } }, data: { status: 'ACTIVE', reviewNote: null } });
+    if (!n.count) throw new NotFoundException({ code: 'PROFILE_NOT_FOUND' });
+    await this.audit.log({ actorId: adminId, action: 'admin.service.profile.approve', entity: 'ServiceProfile', entityId: id });
+    void this.market.rescoreProfile(id).catch(() => {});
+    return { ok: true };
+  }
+
+  @Post('services/profiles/:id/reject') @HttpCode(200)
+  async rejectProfile(@CurrentUserId() adminId: string, @Param('id') id: string, @Body() body: { note?: string }) {
+    const note = typeof body?.note === 'string' ? body.note.trim().slice(0, 500) : '';
+    if (!note) throw new BadRequestException({ code: 'VALIDATION', errors: { note: 'REQUIRED' } });
+    const n = await this.prisma.serviceProfile.updateMany({ where: { id, status: 'PENDING' }, data: { status: 'REJECTED', reviewNote: note } });
+    if (!n.count) throw new NotFoundException({ code: 'PROFILE_NOT_FOUND' });
+    await this.audit.log({ actorId: adminId, action: 'admin.service.profile.reject', entity: 'ServiceProfile', entityId: id, meta: { note } });
+    return { ok: true };
   }
 
   /** Admin yashirgani BLOCKED: egasining HIDDEN idan farqli, egasi PATCH bilan qayta ocha olmaydi. */

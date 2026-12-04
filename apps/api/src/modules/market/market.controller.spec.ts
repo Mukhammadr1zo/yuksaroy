@@ -57,7 +57,7 @@ function db(reqs: Req[], offers: Off[], profiles: Prof[] = []) {
       findUnique: async ({ where }: Any) => profiles.find((x) => x.id === where.id) ?? null,
       create: async ({ data }: Any) => {
         if (profiles.some((x) => x.userId === data.userId && x.serviceType === data.serviceType)) throw known('P2002');
-        const row = { id: `p${profiles.length + 1}`, userId: data.userId, serviceType: data.serviceType, status: 'ACTIVE' };
+        const row = { id: `p${profiles.length + 1}`, userId: data.userId, serviceType: data.serviceType, status: data.status ?? 'ACTIVE' };
         profiles.push(row);
         return profRow(row);
       },
@@ -74,7 +74,7 @@ function db(reqs: Req[], offers: Off[], profiles: Prof[] = []) {
 }
 
 const audit = { log: async () => {} } as unknown as AuditService;
-const market = { orgsOf: async () => new Map(), namesOf: async () => new Map(), memberOrgId: async () => null, activeServiceTypes: async () => [], notifyAward: async () => {}, notifyDeclined: async () => {}, notifyOffer: async () => {}, notifyNew: async () => {}, postChannel: async () => {} } as unknown as MarketService;
+const market = { orgsOf: async () => new Map(), namesOf: async () => new Map(), memberOrgId: async () => null, activeServiceTypes: async () => [], notifyAward: async () => {}, notifyDeclined: async () => {}, notifyOffer: async () => {}, notifyNew: async () => {}, postChannel: async () => {}, rescoreProfile: async () => null, rescoreUser: async () => {} } as unknown as MarketService;
 // Token = sessiya nomi: "live" tirik, "revoked" bekor qilingan, boshqasi noto'g'ri imzo
 const tokens = { verifyAccess: (t: string) => { if (t === 'live' || t === 'revoked') return { sub: 'owner', sid: t }; throw new Error('TOKEN_INVALID'); } } as unknown as TokenService;
 const users = { findById: async (id: string) => ({ id, isActive: true }) } as unknown as UserRepository;
@@ -161,7 +161,7 @@ describe("egasining ko'rinishi", () => {
 describe('admin yashirish', () => {
   it("faqat OPEN so'rov bekor qilinadi; tanlangan so'rov holat jadvaliga ko'ra qoladi", async () => {
     const reqs = [request(), request({ id: 'r2', no: 'CR-1002', status: 'AWARDED', awardedOfferId: 'o9' })];
-    const a = new AdminMarketController(prisma(db(reqs, [])), audit);
+    const a = new AdminMarketController(prisma(db(reqs, [])), audit, {} as never);
     await expect(a.hideRequest('admin', 'r1')).resolves.toEqual({ ok: true });
     expect(reqs[0]!.status).toBe('CANCELLED');
     await conflict(a.hideRequest('admin', 'r2'), 'MARKET_TRANSITION');
@@ -171,7 +171,7 @@ describe('admin yashirish', () => {
   it('profil BLOCKED bo\'ladi va egasi uni qayta ocha olmaydi, tahrirlay olmaydi', async () => {
     const profiles: Prof[] = [{ id: 'p1', userId: 'u1', serviceType: 'DOCS', status: 'ACTIVE' }];
     const p = db([], [], profiles);
-    await new AdminMarketController(prisma(p), audit).hideProfile('admin', 'p1');
+    await new AdminMarketController(prisma(p), audit, {} as never).hideProfile('admin', 'p1');
     expect(profiles[0]!.status).toBe('BLOCKED');
     const s = new ServicesController(prisma(p), audit, market);
     await conflict(s.patch('u1', 'p1', { status: 'ACTIVE' }), 'PROFILE_BLOCKED');
@@ -188,7 +188,7 @@ describe('bir turda bitta profil', () => {
   it('ikkinchi yaratish bazadagi noyoblikdan PROFILE_EXISTS bilan qaytadi', async () => {
     const s = new ServicesController(prisma(db([], [], [])), audit, market);
     const dto = { serviceType: 'DOCS' as const, title: 'Hujjat', description: 'Eksport hujjatlari', regions: [] };
-    await expect(s.create('u1', dto)).resolves.toMatchObject({ serviceType: 'DOCS', status: 'ACTIVE' });
+    await expect(s.create('u1', dto)).resolves.toMatchObject({ serviceType: 'DOCS', status: 'PENDING' });
     await conflict(s.create('u1', dto), 'PROFILE_EXISTS');
   });
 });

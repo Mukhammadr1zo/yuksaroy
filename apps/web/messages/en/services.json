@@ -77,6 +77,44 @@
       "chosenLead": "The customer chose you and shared a number. Press the button to see it.",
       "chosenNoPhone": "The customer chose you but did not share a number. They can contact you themselves.",
       "myOfferTitle": "Your offer"
+    },
+    "profile": {
+      "score": "Score",
+      "scoreHint": "Built from client ratings, profile completeness, reply speed and company verification",
+      "countries": "Countries with agents",
+      "cargo": "Cargo",
+      "wagons": "Wagon types",
+      "src": {
+        "OWN": "own wagons",
+        "LEASE": "leased",
+        "BOTH": "own and leased"
+      },
+      "routes": "Routes",
+      "days": "{n} days",
+      "prices": "Price list",
+      "order": "Order",
+      "unit": {
+        "WAGON": "wagon",
+        "TON": "ton",
+        "CONTAINER": "container",
+        "TRIP": "trip",
+        "DOC": "document",
+        "HOUR": "hour",
+        "DAY": "day",
+        "SERVICE": "service"
+      },
+      "reviews": "Ratings",
+      "summary": "{avg} · {count} ratings",
+      "none": "No ratings yet",
+      "emptyBody": "No ratings yet. A client who picked this provider for their request rates first.",
+      "formTitle": "Rate the service",
+      "formHint": "You picked this provider for your request, so you can leave a rating.",
+      "placeholder": "How was the service? (optional)",
+      "send": "Send",
+      "sending": "Sending",
+      "failed": "Could not save, please try again.",
+      "thanks": "Thank you for your rating.",
+      "anonymous": "Client"
     }
   }
 }
