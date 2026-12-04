@@ -291,7 +291,7 @@ function Result({ r, locale }: { r: WagonResult; locale: string }) {
       </div>
       <span className={`mt-2 inline-block rounded-full px-3 py-1 text-xs font-semibold ${TONE[c.state]}`}>{t(`state.${c.state}`)}</span>
       <dl className="mt-1"><Row k={t('date')} v={dayLabel(c.date, locale)} mono /></dl>
-      <TripView r={r} locale={locale} subscribeHref="/tg/subscription" />
+      <TripView r={r} locale={locale} subscribeHref="/tg/subscription" history={false} />
       <p className="mt-2 text-xs text-muted">{t('fetchedAt', { at: uzDateTime(r.fetchedAt, locale) })}</p>
     </section>
   );
