@@ -1,7 +1,7 @@
 import { BadRequestException, Body, Controller, ForbiddenException, Get, Inject, NotFoundException, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
 import { ApiCookieAuth, ApiTags } from '@nestjs/swagger';
 import { PartialType, PickType } from '@nestjs/swagger';
-import { ArrayMaxSize, ArrayMinSize, IsArray, IsBoolean, IsIn, IsOptional, IsString, Length, Matches, MaxLength } from 'class-validator';
+import { ArrayMaxSize, ArrayMinSize, IsArray, IsBoolean, IsIn, IsObject, IsOptional, IsString, Length, Matches, MaxLength } from 'class-validator';
 import { PHOTO_URL } from '../../../common/file-url';
 import { KYC_STATUSES, ORG_KINDS, REGIONS, ROLES, normalizePhone, type KycStatus, type OrgKind, type RegionCode, type Role } from '@yuksaroy/domain';
 import { CurrentUserId, JwtGuard } from '../../identity/presentation/jwt.guard';
@@ -30,9 +30,12 @@ class CreateOrgDto {
   @IsOptional() @IsIn(REGIONS) regionCode?: RegionCode;
   @IsOptional() @IsArray() @IsIn(ROLES, { each: true }) roles?: Role[];
   @IsOptional() @IsString() @MaxLength(300) address?: string;
+  /** Bank rekvizitlari: { director, bankName, mfo, account }, qiymatlar domain cleanRequisites da tekshiriladi */
+  @IsOptional() @IsObject() requisites?: Record<string, unknown>;
 }
 class UpdateOrgDto extends PartialType(PickType(CreateOrgDto, ['name', 'kinds', 'stir', 'phone', 'description', 'telegram', 'website', 'regionCode'] as const)) {
   @IsOptional() @IsString() @MaxLength(300) address?: string;
+  @IsOptional() @IsObject() requisites?: Record<string, unknown>;
 }
 class InviteDto {
   @IsString() phone!: string;
@@ -129,10 +132,9 @@ export class OrgsController {
     if (!m?.isOwner) throw new ForbiddenException({ code: 'NOT_OWNER' });
     if (!m.org.stir) throw new BadRequestException({ code: 'STIR_REQUIRED' });
     if (m.org.kycStatus === 'VERIFIED' || m.org.kycStatus === 'PENDING') throw new BadRequestException({ code: 'KYC_ALREADY', status: m.org.kycStatus });
-    // Hujjatsiz tasdiq bo'lmaydi: operator nimaga qarab tasdiqlashini bilishi kerak.
-    // Shart serverda, chunki mijozga ishonilmaydi; brauzer faqat tugmani o'chiradi.
+    // Hujjat ixtiyoriy (egasi 2026-12-05: biznesni minimal qadam bilan joylash): STIR majburiy va operator uni soliq
+    // reestrida tekshiradi. Hujjat yuklansa navbatda ko'rinadi, yuklanmasa operator STIR va rekvizitlarga qaraydi.
     const files = filesOrThrow(dto.files);
-    if (!files.length) throw new BadRequestException({ code: 'DOC_REQUIRED' });
     const org = await this.orgs.update(id, { kycStatus: 'PENDING', kycRequestedAt: new Date(), kycNote: null, kycDocs: files });
     await this.audit.log({ actorId: userId, action: 'org.kyc.request', entity: 'Organization', entityId: id });
     // Namuna tashkilot bu yerga tusha olmaydi: uning egasi faol emas va JwtGuard uni kiritmaydi

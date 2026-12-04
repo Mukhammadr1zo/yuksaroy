@@ -33,6 +33,9 @@ export class UpdateMeDto {
   @IsOptional() @IsEmail() @MaxLength(160) email?: string | null;
   @IsOptional() @IsUrl({ require_tld: false }) @MaxLength(500) avatarUrl?: string | null;
   @IsOptional() @IsArray() @IsString({ each: true }) personalRoles?: string[];
+  /** Mini App profili va biznes turlari: qiymatlar kontrollerda domain ro'yxati bilan suziladi */
+  @IsOptional() @IsString() @MaxLength(20) audience?: string;
+  @IsOptional() @IsArray() @IsString({ each: true }) bizKinds?: string[];
 }
 export class LoginDto {
   @IsString() @Matches(PHONE) phone!: string;
