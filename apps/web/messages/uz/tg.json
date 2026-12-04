@@ -523,6 +523,26 @@
         "EXPORT": "chet elga",
         "LOCAL": "mamlakat ichida"
       }
+    },
+    "gate": {
+      "title": "Bo'sh vagon haqida birinchi bo'lib biling",
+      "lead": "Temir yo'l yuki bilan ishlaydiganlar hamjamiyatiga qo'shiling. Bepul, bir daqiqa.",
+      "telegram": "Telegram kanal",
+      "tgHint": "Bo'sh vagonlar va yangi yuk so'rovlari har kuni",
+      "instagram": "Instagram",
+      "igHint": "Terminallar, vagonlar va mijozlar tajribasi suratda",
+      "perks": [
+        "Bo'sh vagonlar va yangi yuk so'rovlari raqobatchilardan oldin",
+        "Tarif, chegara va qoidalardagi o'zgarishlar qisqa tilda",
+        "Vagon topish, yuklash va hujjatlar bo'yicha amaliy maslahatlar"
+      ],
+      "subscribe": "Qo'shilish",
+      "follow": "Kuzatish",
+      "done": "Bajarildi",
+      "check": "Tayyor, ilovaga kirish",
+      "checking": "Tekshirilmoqda",
+      "notYet": "Kanalda sizni hali ko'rmadik. «Qo'shilish» ni bosing, kanalga obuna bo'ling va shu yerga qayting.",
+      "igFirst": "Instagram sahifasini ham oching, keyin ilova ochiladi."
     }
   }
 }

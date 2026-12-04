@@ -523,6 +523,26 @@
         "EXPORT": "abroad",
         "LOCAL": "in Uzbekistan"
       }
+    },
+    "gate": {
+      "title": "Be first to know about free wagons",
+      "lead": "Join the community of people who move cargo by rail. Free, takes a minute.",
+      "telegram": "Telegram channel",
+      "tgHint": "Free wagons and new cargo requests every day",
+      "instagram": "Instagram",
+      "igHint": "Terminals, wagons and client stories in photos",
+      "perks": [
+        "Free wagons and new cargo requests before your competitors",
+        "Tariff, border and rule changes in plain words",
+        "Practical tips on finding wagons, loading and paperwork"
+      ],
+      "subscribe": "Join",
+      "follow": "Follow",
+      "done": "Done",
+      "check": "Done, open the app",
+      "checking": "Checking",
+      "notYet": "We do not see you in the channel yet. Tap Join, subscribe and come back here.",
+      "igFirst": "Open the Instagram page too, then the app opens."
     }
   }
 }

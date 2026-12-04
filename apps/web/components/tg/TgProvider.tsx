@@ -10,6 +10,7 @@ import { Link, usePathname, useRouter } from '@/i18n/navigation';
 import { routing } from '@/i18n/routing';
 import { api, post, setTgTokens, tgTokens } from '@/lib/api';
 import type { LoginResponse, Me } from '@/lib/types-auth';
+import { ChannelGate, useChannelGate } from './channel';
 import { LangGate, guessLang, langChosen, storedLang, useSetLang, type Lang } from './lang';
 import { TabBar } from './TabBar';
 import { TAB_ROOT, hasRealQuery, isTabRoot, tabOf } from './nav';
@@ -211,7 +212,9 @@ export function TgProvider({ children }: { children: ReactNode }) {
   const mainVisible = useSyncExternalStore(subMain, getMain, () => false);
   const typing = useTyping(pathname);
   const waiting = status === 'in' && !routedDone && !!startParam && pathname === '/tg' && !!routeOfStartParam(startParam);
-  const asking = status === 'in' && langStep !== 'ok';
+  // Til tanlangach majburiy obuna: Telegram kanal (bot tekshiradi) va Instagram (egasi 2026-12-05)
+  const gate = useChannelGate(status === 'in' && langStep === 'ok');
+  const asking = status === 'in' && (langStep !== 'ok' || gate.state !== 'ok');
   const bar = status === 'in' && !waiting && !asking && !mainVisible && !typing;
 
   const ctx: Ctx = { tg, status, me, needsPhone: !!me && !me.phone, startParam, setMe, relogin, logout };
@@ -220,7 +223,9 @@ export function TgProvider({ children }: { children: ReactNode }) {
       {/* data-tabbar: --tg-tabbar-space va pastki bo'shliq shundan (tg.css), kontent panel ostida qolmaydi */}
       <div className="tg-root" data-tabbar={bar ? '' : undefined}>
         {status === 'out' ? <Fallback loggedOut={!!tg} tg={tg} /> : status === 'error' ? <BootError onRetry={relogin} /> : status === 'boot' || waiting || langStep === 'unknown' ? <Boot />
-          : asking ? <LangGate suggested={guessLang(tg?.initDataUnsafe.user?.language_code)} onDone={chooseLang} /> : children}
+          : langStep === 'ask' ? <LangGate suggested={guessLang(tg?.initDataUnsafe.user?.language_code)} onDone={chooseLang} />
+          : gate.state === 'wait' ? <Boot />
+          : gate.state === 'ask' ? <ChannelGate tg={tg} check={gate.check} recheck={gate.recheck} onPass={gate.pass} /> : children}
         {status === 'in' && !waiting && !asking ? <TabBar hidden={!bar} /> : null}
       </div>
       {/* useSearchParams statik render'ni buzmasin: alohida Suspense ichida */}
