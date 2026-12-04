@@ -1,20 +1,18 @@
 'use client';
 /**
- * Mini App bosh sahifasi: mijoz vazifasidan boshlanadi (egasi so'rovi 2026-11-28/29).
+ * Mini App bosh sahifasi: mijoz vazifasidan boshlanadi (egasi so'rovi 2026-11-28/29, qayta dizayn 2026-12-05).
  *
- * Tartib: 1) vagon qayerda (eng ko'p so'raladigan savol, raqam shu yerning o'zida),
- * 1a) temir yo'l yuki: import, eksport yoki ichki (bitta so'rov tasdiqlangan vagon egasi, ekspeditor
- * va deklarantlarga boradi, 2026-11-29), 2) operatorga «Mening vagonlarim» (faqat ulangan operatorga), 3) obunasizga 10 kunlik sinov,
- * 4) xizmat kerak: tushirish, yuklash, saqlash, bojxona ombori, avto, teplovoz (qidiruv filtrlari),
- * 5) deklarant va ekspeditor (sayt xizmatlar markazi), 6) shoshilinch yordam, 7) faol buyurtmalar.
- * Katalog matn qidiruvi va toifa plitkalari olib tashlandi: ular «Qidiruv» tabida turibdi.
- * Har tugma ishlaydigan sahifaga olib boradi; backend kerak bo'lgan g'oyalar (kuzatuv, "biz tashkil
- * qilamiz") bu yerda yo'q.
+ * Tartib: sarlavha va til tugmasi (chet elliklar ham kiradi); 1) vagon qayerda: to'q rangli asosiy blok,
+ * raqam shu yerning o'zida; 2) temir yo'l yuki: import, eksport, ichki (uch ustunli plitka); 3) operatorga
+ * «Mening vagonlarim»; 4) obunasizga 10 kunlik sinov; 5) xizmat kerak: tushirish, yuklash, saqlash, bojxona
+ * ombori, avto, teplovoz (uch ustunli ixcham plitka); 6) deklarant va shoshilinch yordam yonma-yon;
+ * 7) faol buyurtmalar va bo'sh joyli terminallar.
+ * Har tugma ishlaydigan sahifaga olib boradi; backend kerak bo'lgan g'oyalar bu yerda yo'q.
  */
 import { useEffect, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import {
-  ArrowRightIcon, ArrowsDownUpIcon, ArrowSquareOutIcon, GiftIcon, LightningIcon, LockSimpleIcon, PackageIcon, SealCheckIcon,
+  ArrowRightIcon, ArrowsDownUpIcon, ChatCircleTextIcon, HandshakeIcon, GiftIcon, LightningIcon, MagnifyingGlassIcon, PackageIcon, SealCheckIcon,
   StampIcon, TrainIcon, TrainRegionalIcon, TruckIcon, WarehouseIcon,
 } from '@phosphor-icons/react';
 import { parseWagonNos, WAGON } from '@yuksaroy/domain';
@@ -24,59 +22,72 @@ import { som } from '@/lib/format';
 import { openOut } from '@/lib/open-out';
 import type { OrderCard, Page, TerminalCard } from '@/lib/types';
 import { StatusPill } from '@/components/order/bits';
-import { haptic, useTg } from '@/components/tg/TgProvider';
+import { BOT, haptic, useTg } from '@/components/tg/TgProvider';
 import { CARD, PhoneCard, TerminalRow, useLang } from '@/components/tg/bits';
-import { terminalAccess, type TerminalAccess } from '@/components/tg/TerminalLock';
-import { RailDirections } from '@/components/tg/rail';
+import { LangSwitch } from '@/components/tg/lang';
+import { RailTiles } from '@/components/tg/rail';
 
 /** Xizmat plitkalari: har biri qidiruvning mavjud filtri (xizmat kodi yoki toifa). */
 const NEEDS = [
-  // terminal: terminal obunasi bilan ochiladi (egasi qarori 2026-11-29); obunasiz bosilsa qidiruvda devor chiqadi
-  { key: 'unload', href: '/tg/search?cat=terminal&service=UNLOAD', Icon: ArrowsDownUpIcon, terminal: true },
-  { key: 'load', href: '/tg/search?cat=terminal&service=LOAD', Icon: PackageIcon, terminal: true },
-  { key: 'storage', href: '/tg/search?cat=terminal&service=STORAGE', Icon: WarehouseIcon, terminal: true },
-  { key: 'svx', href: '/tg/search?cat=terminal&service=SVX', Icon: SealCheckIcon, terminal: true },
-  { key: 'truck', href: '/tg/search?cat=truck', Icon: TruckIcon, terminal: false },
-  { key: 'equipment', href: '/tg/search?cat=equipment', Icon: TrainIcon, terminal: false },
+  { key: 'unload', href: '/tg/search?cat=terminal&service=UNLOAD', Icon: ArrowsDownUpIcon },
+  { key: 'load', href: '/tg/search?cat=terminal&service=LOAD', Icon: PackageIcon },
+  { key: 'storage', href: '/tg/search?cat=terminal&service=STORAGE', Icon: WarehouseIcon },
+  { key: 'svx', href: '/tg/search?cat=terminal&service=SVX', Icon: SealCheckIcon },
+  { key: 'truck', href: '/tg/search?cat=truck', Icon: TruckIcon },
+  { key: 'equipment', href: '/tg/search?cat=equipment', Icon: TrainIcon },
 ] as const;
 
 type FleetMe = { park: { count: number } };
+type SubMe = { active: boolean; trial?: { days: number; available: boolean } };
+
+/** Bo'lim sarlavhasi: chapda nom, o'ngda ixtiyoriy havola. Bir xil o'lcham va oraliq hamma bo'limda. */
+function Head({ title, href, link }: { title: string; href?: string; link?: string }) {
+  return (
+    <div className="mb-2 mt-6 flex min-h-8 items-center justify-between">
+      <h2 className="text-[13px] font-bold uppercase tracking-wide text-muted">{title}</h2>
+      {href && link ? <Link href={href} onClick={() => haptic()} className="-mr-2 inline-flex min-h-11 items-center px-2 text-xs font-semibold text-teal-ink">{link}</Link> : null}
+    </div>
+  );
+}
 
 export default function TgHome() {
   const t = useTranslations('tg.home');
-  const tp = useTranslations('tg.paywall');
-  const { me } = useTg();
+  const { me, setMe } = useTg();
   const lang = useLang();
   const locale = useLocale();
   const router = useRouter();
   const [no, setNo] = useState('');
-  const [bad, setBad] = useState(false);
+  // Maydondan chiqilgan yoki 'Topish' bosilgan: shundan keyin qisqa raqam ham xato deb ko'rsatiladi
+  const [checked, setChecked] = useState(false);
   const [fleet, setFleet] = useState<number | null>(null);
   const [trialDays, setTrialDays] = useState<number | null>(null);
   const [bookable, setBookable] = useState<TerminalCard[] | null>(null);
-  const [access, setAccess] = useState<TerminalAccess | null>(null);
   const [orders, setOrders] = useState<OrderCard[] | null>(null);
 
   useEffect(() => {
     // Ikkalasi ham jim: operator bo'lmasa 403, obuna yuklanmasa karta shunchaki chiqmaydi
     api<FleetMe>('/fleet/me').then((r) => setFleet(r.park.count)).catch(() => setFleet(null));
-    // Obuna bitta so'rov (terminalAccess): sinov kartasi va terminal qulfi shundan
-    terminalAccess().then((a) => {
-      setAccess(a);
-      setTrialDays(a.trialDays);
-      // 2026-11-02: namunaga joy band qilinmaydi, "bo'sh joyli" qatorida ham chiqmaydi.
-      // 2026-11-29: terminallar faqat terminal obunachisiga (server /paid/terminals obunasizga 402)
-      if (!a.on) { setBookable([]); return; }
-      api<Page<TerminalCard>>('/paid/terminals?bookable=1&limit=6').then((r) => setBookable(r.items.filter((x) => !x.isDemo))).catch(() => setBookable([]));
-    }).catch(() => { setAccess({ on: false, priceSom: null, trialDays: null }); setBookable([]); });
+    api<SubMe>('/subscription/me').then((s) => setTrialDays(!s.active && s.trial?.available ? s.trial.days : null)).catch(() => {});
+    // 2026-11-02: namunaga joy band qilinmaydi, "bo'sh joyli" qatorida ham chiqmaydi
+    // 2026-11-29: obunasizga kartalar qulflangan keladi, bu blokda ular chiqmaydi (terminallar obunachiga)
+    api<Page<TerminalCard>>('/terminals?bookable=1&limit=6').then((r) => setBookable(r.items.filter((x) => !x.isDemo && !x.locked))).catch(() => setBookable([]));
     api<Page<OrderCard>>('/orders?scope=client&status=PENDING,CONFIRMED,IN_PROGRESS&limit=3').then((r) => setOrders(r.items)).catch(() => setOrders([]));
   }, []);
+
+  /**
+   * Vagon raqami aniq 8 xonali (egasi 2026-12-05). Ko'p xonali yoki harfli raqam darhol xato; qisqasi esa
+   * tugagach (probel, maydondan chiqish yoki 'Topish'), aks holda yozish boshlanishi bilan qizil chiqardi.
+   */
+  const parts = no.split(/[\s,;]+/);
+  const wrong = parts.find((p, i) => p && (/\D/.test(p) || p.length > 8 || (p.length < 8 && (checked || i < parts.length - 1))));
 
   /** Raqam(lar) vagon sahifasiga ?no= bilan: u yerda ro'yxatga olinadi va qidiruv bir marta ishlaydi. */
   function findWagon(e: React.FormEvent) {
     e.preventDefault();
-    const nos = parseWagonNos(no).ok.slice(0, WAGON.batchMax);
-    if (!nos.length) { setBad(true); return; }
+    setChecked(true);
+    const all = parts.filter(Boolean);
+    const nos = parseWagonNos(all.filter((p) => /^\d{8}$/.test(p)).join(' ')).ok.slice(0, WAGON.batchMax);
+    if (!nos.length || all.some((p) => !/^\d{8}$/.test(p))) { haptic('medium'); return; }
     haptic();
     (document.activeElement as HTMLElement | null)?.blur();
     router.push(`/tg/wagon?no=${encodeURIComponent(nos.join(','))}`);
@@ -84,91 +95,117 @@ export default function TgHome() {
 
   const name = me?.fullName?.split(/\s+/)[0];
 
-  return (
-    <main id="main" className="mx-auto max-w-md px-4 pb-8 pt-4">
-      <h1 className="font-display text-xl font-bold">{name ? t('hello', { name }) : t('helloNoName')}</h1>
-      <p className="mt-0.5 text-sm text-muted">{t('lead')}</p>
-      <div className="mt-3"><PhoneCard /></div>
+  const { tg } = useTg();
+  /** Konsultatsiya va Hamroh bot orqali (egasi 2026-12-05): bot shu bo'lim bilan ochiladi va mijozdan hammasini so'raydi */
+  const openBot = (start: 'hamroh' | 'konsult') => {
+    haptic('medium');
+    const url = `https://t.me/${BOT}?start=${start}`;
+    if (tg) tg.openTelegramLink(url); else window.open(url, '_blank');
+  };
 
-      {/* 1. Vagon qayerda: raqam shu yerda kiritiladi */}
-      <form onSubmit={findWagon} className={`${CARD} mt-4 p-4`}>
-        <label htmlFor="home-wagon" className="flex items-center gap-2 font-bold">
-          <TrainRegionalIcon size={22} weight="duotone" className="text-teal" aria-hidden="true" />{t('wagonTitle')}
-        </label>
-        <div className="mt-3 flex gap-2">
-          <input
-            id="home-wagon" value={no} onChange={(e) => { setNo(e.target.value); setBad(false); }}
-            inputMode="numeric" enterKeyHint="search" autoComplete="off" placeholder={t('wagonPh')}
-            className="min-h-12 min-w-0 flex-1 rounded-xl border border-field bg-white px-4 font-mono text-lg tabular-nums tracking-wider outline-none focus:border-teal focus:ring-2 focus:ring-teal/25"
-          />
-          <button type="submit" className="inline-flex min-h-12 shrink-0 items-center rounded-xl bg-teal px-4 text-sm font-semibold text-white active:scale-[0.97]">{t('wagonFind')}</button>
+  return (
+    <main id="main" className="mx-auto max-w-md px-4 pb-8 pt-3">
+      {/* Sarlavha: salomlashish va til (chet ellik ham bir bosishda o'z tiliga o'tadi) */}
+      <header className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="truncate text-sm text-muted">{name ? t('hello', { name }) : t('helloNoName')}</p>
+          <h1 className="font-display text-[22px] font-bold leading-tight">{t('lead')}</h1>
         </div>
-        <p className={`mt-2 text-xs ${bad ? 'text-red-700' : 'text-muted'}`}>{bad ? t('wagonBad') : t('wagonHint2', { n: WAGON.batchMax })}</p>
+        <LangSwitch setMe={setMe} />
+      </header>
+
+      {/* 1. Vagon qayerda: asosiy harakat, to'q blok ichida */}
+      <form onSubmit={findWagon} className="relative mt-4 overflow-hidden rounded-[22px] bg-navy p-4 text-white shadow-[0_12px_28px_rgb(0_35_82/0.22)]">
+        {/* Bezak: rels chiziqlari, ma'no tashimaydi */}
+        <svg aria-hidden="true" className="pointer-events-none absolute -right-6 -top-6 h-36 w-36 text-white/10" viewBox="0 0 100 100" fill="none" stroke="currentColor" strokeWidth="3">
+          <path d="M20 100 L55 0 M45 100 L80 0" /><path d="M28 80 H62 M34 60 H66 M40 40 H71 M46 20 H75" />
+        </svg>
+        <label htmlFor="home-wagon" className="relative flex items-center gap-2 text-base font-bold">
+          <TrainRegionalIcon size={22} weight="duotone" className="text-teal-lit" aria-hidden="true" />{t('wagonTitle')}
+        </label>
+        <div className="relative mt-3 flex gap-2">
+          <input
+            id="home-wagon" value={no} onChange={(e) => setNo(e.target.value)} onBlur={() => { if (no.trim()) setChecked(true); }}
+            aria-invalid={!!wrong} aria-describedby="home-wagon-hint"
+            inputMode="numeric" enterKeyHint="search" autoComplete="off" placeholder={t('wagonPh')}
+            className={`min-h-12 min-w-0 flex-1 rounded-2xl bg-white px-4 font-mono text-lg tabular-nums tracking-wider text-ink outline-none placeholder:text-ink/40 focus:ring-2 ${wrong ? 'border-2 border-red-500 ring-red-400/40' : 'border-0 ring-teal-lit/60'}`}
+          />
+          <button type="submit" aria-label={t('wagonFind')} className="inline-flex min-h-12 shrink-0 items-center gap-1.5 rounded-2xl bg-teal px-4 text-sm font-semibold text-white active:scale-[0.97]">
+            <MagnifyingGlassIcon size={18} weight="bold" aria-hidden="true" /><span>{t('wagonFind')}</span>
+          </button>
+        </div>
+        {wrong ? (
+          <p id="home-wagon-hint" role="alert" className="relative mt-2 rounded-lg bg-red-600 px-2.5 py-1.5 text-xs font-semibold text-white">{t('wagonWrong', { no: wrong.slice(0, 14), len: wrong.replace(/\D/g, '').length })}</p>
+        ) : <p id="home-wagon-hint" className="relative mt-2 text-xs text-white/75">{t('wagonHint8', { n: WAGON.batchMax })}</p>}
       </form>
 
-      {/* 1a. Temir yo'l yuki: mijoz yo'nalishni tanlaydi, forma shunga moslanadi */}
-      <div className="mb-2 mt-6 flex items-center justify-between">
-        <h2 className="text-sm font-bold">{t('rail')}</h2>
-        <Link href="/tg/rail" onClick={() => haptic()} className="-mr-2 inline-flex min-h-11 items-center px-2 text-xs font-semibold text-teal-ink">{t('railAll')}</Link>
-      </div>
-      <RailDirections />
+      <div className="mt-3"><PhoneCard /></div>
 
-      {/* 2. Operatorga o'z parki (faqat ulangan va tasdiqlangan operator) */}
+      {/* 2. Temir yo'l yuki */}
+      <Head title={t('rail')} href="/tg/rail" link={t('railAll')} />
+      <RailTiles />
+
+      {/* 2a. Hamroh: yukni boshidan oxirigacha biz olib boramiz; yonida mutaxassis maslahati */}
+      <button type="button" onClick={() => openBot('hamroh')} className="mt-3 flex w-full items-center gap-3 rounded-card bg-gradient-to-r from-teal to-teal-ink p-4 text-left text-white active:opacity-90">
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-white/15"><HandshakeIcon size={24} weight="duotone" aria-hidden="true" /></span>
+        <span className="min-w-0">
+          <span className="block font-bold">{t('hamroh')}</span>
+          <span className="block text-xs text-white/85">{t('hamrohHint')}</span>
+        </span>
+        <ArrowRightIcon size={18} className="ml-auto shrink-0" aria-hidden="true" />
+      </button>
+      <button type="button" onClick={() => openBot('konsult')} className={`${CARD} mt-2 flex w-full items-center gap-3 p-3 text-left active:bg-sand`}>
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-teal-soft text-teal-ink"><ChatCircleTextIcon size={20} weight="duotone" aria-hidden="true" /></span>
+        <span className="min-w-0"><span className="block text-sm font-bold">{t('consult')}</span><span className="block text-xs text-muted">{t('consultHint')}</span></span>
+        <ArrowRightIcon size={18} className="ml-auto shrink-0 text-muted" aria-hidden="true" />
+      </button>
+
+      {/* 3. Operatorga o'z parki (faqat ulangan va tasdiqlangan operator) */}
       {fleet !== null ? (
         <Link href="/tg/fleet" onClick={() => haptic()} className={`${CARD} mt-3 flex items-center gap-3 border-teal/40 p-4 active:bg-sand`}>
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-teal text-white"><TrainIcon size={22} weight="duotone" aria-hidden="true" /></span>
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-teal text-white"><TrainIcon size={22} weight="duotone" aria-hidden="true" /></span>
           <span className="min-w-0"><span className="block font-bold">{t('fleet')}</span><span className="block text-xs text-muted">{t('fleetHint', { n: fleet })}</span></span>
           <ArrowRightIcon size={18} className="ml-auto shrink-0 text-muted" aria-hidden="true" />
         </Link>
       ) : null}
 
-      {/* 3. Obunasizga sinov (faqat server taklif qilsa: online to'lov ulanmaguncha) */}
+      {/* 4. Obunasizga sinov (faqat server taklif qilsa: online to'lov ulanmaguncha) */}
       {trialDays ? (
-        <Link href="/tg/subscription" onClick={() => haptic()} className="mt-3 flex items-center gap-3 rounded-card bg-navy p-4 text-white active:opacity-90">
+        <Link href="/tg/subscription" onClick={() => haptic()} className="mt-3 flex items-center gap-3 rounded-card bg-gradient-to-r from-teal to-teal-ink p-4 text-white active:opacity-90">
           <GiftIcon size={24} weight="duotone" className="shrink-0" aria-hidden="true" />
-          <span className="min-w-0"><span className="block font-bold">{t('trial', { days: trialDays })}</span><span className="block text-xs text-white/80">{t('trialHint')}</span></span>
+          <span className="min-w-0"><span className="block font-bold">{t('trial', { days: trialDays })}</span><span className="block text-xs text-white/85">{t('trialHint')}</span></span>
           <ArrowRightIcon size={18} className="ml-auto shrink-0" aria-hidden="true" />
         </Link>
       ) : null}
 
-      {/* 4. Xizmat kerak: mijoz vazifasi bo'yicha */}
-      <h2 className="mb-2 mt-6 text-sm font-bold">{t('needs')}</h2>
-      <div className="grid grid-cols-2 gap-2">
-        {NEEDS.map(({ key, href, Icon, terminal }) => (
-          <Link key={key} href={href} onClick={() => haptic()} className={`${CARD} flex min-h-[84px] flex-col justify-between p-3 active:bg-sand`}>
-            <span className="flex items-start justify-between gap-2">
-              <Icon size={22} weight="duotone" className="text-teal" aria-hidden="true" />
-              {/* Qulf faqat obunasi yo'q odamga va tekshiruv tugagach: obunachiga ortiqcha belgi chizilmaydi */}
-              {terminal && access && !access.on ? (
-                <span className="inline-flex items-center gap-1 rounded-full bg-sand px-2 py-0.5 text-[10px] font-semibold text-muted"><LockSimpleIcon size={11} weight="bold" aria-hidden="true" />{tp('locked')}</span>
-              ) : null}
-            </span>
-            <span className="min-w-0">
-              <span className="block text-sm font-bold leading-tight">{t(`need.${key}`)}</span>
-              <span className="block text-[11px] leading-tight text-muted">{t(`need.${key}Hint`)}</span>
-            </span>
+      {/* 5. Xizmat kerak: uch ustunli ixcham plitka, maslahat matni ekran o'quvchiga */}
+      <Head title={t('needs')} />
+      <div className="grid grid-cols-3 gap-2">
+        {NEEDS.map(({ key, href, Icon }) => (
+          <Link key={key} href={href} onClick={() => haptic()} aria-label={`${t(`need.${key}`)}: ${t(`need.${key}Hint`)}`}
+            className={`${CARD} flex min-h-[92px] flex-col items-start justify-between p-3 transition active:scale-[0.97] active:bg-sand`}>
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-sand text-teal-ink"><Icon size={20} weight="duotone" aria-hidden="true" /></span>
+            <span className="text-[13px] font-semibold leading-tight">{t(`need.${key}`)}</span>
           </Link>
         ))}
       </div>
 
-      {/* 5. Deklarant va ekspeditor: saytdagi xizmatlar markazi (Telegram brauzerida ochiladi) */}
-      <Link href="/services" onClick={(e) => { haptic(); openOut(locale, '/services')(e); }} className={`${CARD} mt-2 flex items-center gap-3 p-4 active:bg-sand`}>
-        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-teal-soft text-teal-ink"><StampIcon size={22} weight="duotone" aria-hidden="true" /></span>
-        <span className="min-w-0"><span className="block font-bold">{t('docs')}</span><span className="block text-xs text-muted">{t('docsHint')}</span></span>
-        <ArrowSquareOutIcon size={18} className="ml-auto shrink-0 text-muted" aria-hidden="true" />
-      </Link>
-
-      {/* 6. Shoshilinch yordam */}
-      <Link href="/tg/urgent" onClick={() => haptic('medium')} className={`${CARD} mt-2 flex items-center gap-3 border-amber/40 p-4 active:bg-sand`}>
-        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-amber-soft text-amber-ink"><LightningIcon size={22} weight="fill" aria-hidden="true" /></span>
-        <span className="min-w-0"><span className="block font-bold">{t('urgent')}</span><span className="block text-xs text-muted">{t('urgentHint')}</span></span>
-        <ArrowRightIcon size={18} className="ml-auto shrink-0 text-muted" aria-hidden="true" />
-      </Link>
+      {/* 6. Deklarant/ekspeditor (sayt xizmatlar markazi) va shoshilinch yordam yonma-yon */}
+      <div className="mt-2 grid grid-cols-2 gap-2">
+        <Link href="/services" onClick={(e) => { haptic(); openOut(locale, '/services')(e); }} className={`${CARD} flex min-h-[92px] flex-col justify-between p-3 active:bg-sand`}>
+          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-teal-soft text-teal-ink"><StampIcon size={20} weight="duotone" aria-hidden="true" /></span>
+          <span><span className="block text-[13px] font-semibold leading-tight">{t('docs')}</span><span className="mt-0.5 block text-[11px] leading-tight text-muted">{t('docsHint')}</span></span>
+        </Link>
+        <Link href="/tg/urgent" onClick={() => haptic('medium')} className="flex min-h-[92px] flex-col justify-between rounded-card border border-amber/40 bg-amber-soft p-3 active:opacity-90">
+          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber text-ink"><LightningIcon size={20} weight="fill" aria-hidden="true" /></span>
+          <span><span className="block text-[13px] font-semibold leading-tight text-amber-ink">{t('urgent')}</span><span className="mt-0.5 block text-[11px] leading-tight text-amber-ink/80">{t('urgentHint')}</span></span>
+        </Link>
+      </div>
 
       {/* 7. Faol buyurtmalar va bugun bo'sh joyli terminallar (bo'lsa) */}
       {orders && orders.length ? (
-        <section className="mt-6">
-          <div className="mb-1 flex items-center justify-between"><h2 className="text-sm font-bold">{t('orders')}</h2><Link href="/tg/orders" onClick={() => haptic()} aria-label={`${t('ordersAll')}: ${t('orders')}`} className="-mr-2 inline-flex min-h-11 items-center px-2 text-xs font-semibold text-teal-ink">{t('ordersAll')}</Link></div>
+        <section>
+          <Head title={t('orders')} href="/tg/orders" link={t('ordersAll')} />
           <ul className="space-y-2">
             {orders.map((o) => (
               <li key={o.no}>
@@ -182,8 +219,8 @@ export default function TgHome() {
         </section>
       ) : null}
       {bookable && bookable.length ? (
-        <section className="mt-6">
-          <h2 className="mb-2 text-sm font-bold">{t('bookable')}</h2>
+        <section>
+          <Head title={t('bookable')} />
           <div className="tg-strip -mx-4 px-4">
             {bookable.map((x) => <div key={x.id} className="w-[272px]"><TerminalRow t={x} lang={lang} /></div>)}
           </div>

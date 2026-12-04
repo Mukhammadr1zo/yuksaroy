@@ -72,7 +72,13 @@
       "docs": "Customs broker, forwarder, documents",
       "docsHint": "Leave a request and specialists make offers",
       "rail": "Cargo by rail",
-      "railAll": "My requests"
+      "railAll": "My requests",
+      "wagonHint8": "A wagon number has 8 digits. Up to {n} numbers separated by spaces. The first search is free.",
+      "wagonWrong": "Invalid: \"{no}\". A wagon number has 8 digits, you typed {len}.",
+      "hamroh": "Hamroh: we handle it all",
+      "hamrohHint": "Wagons, loading, tariff payment, documents, unloading. One manager",
+      "consult": "Expert advice",
+      "consultHint": "Describe your question, the bot gathers the details in 2-3 minutes"
     },
     "phone": {
       "title": "Confirm your phone",
@@ -105,7 +111,7 @@
       "lead": "Enter the number: last station, state and the time the data refers to.",
       "label": "Wagon number",
       "ph": "24567890",
-      "hint": "7 or 8 digits. Up to {n} at once: type a number and tap Add. Each number counts as a separate search. Reopening a wagon you searched yourself within 6 hours is free.",
+      "hint": "A wagon number has 8 digits. Up to {n} at once: type a number and tap Add. Each number counts as a separate search. Reopening a wagon you searched yourself within 6 hours is free.",
       "add": "Add",
       "full": "{n} picked",
       "picked": "Picked numbers",
@@ -517,7 +523,32 @@
         "all": "Rail freight"
       },
       "wagonsN": "{n} wagons",
-      "anyWagon": "wagon"
+      "anyWagon": "wagon",
+      "dirTile": {
+        "IMPORT": "from abroad",
+        "EXPORT": "abroad",
+        "LOCAL": "in Uzbekistan"
+      }
+    },
+    "gate": {
+      "title": "Be first to know about free wagons",
+      "lead": "Join the community of people who move cargo by rail. Free, takes a minute.",
+      "telegram": "Telegram channel",
+      "tgHint": "Free wagons and new cargo requests every day",
+      "instagram": "Instagram",
+      "igHint": "Terminals, wagons and client stories in photos",
+      "perks": [
+        "Free wagons and new cargo requests before your competitors",
+        "Tariff, border and rule changes in plain words",
+        "Practical tips on finding wagons, loading and paperwork"
+      ],
+      "subscribe": "Join",
+      "follow": "Follow",
+      "done": "Done",
+      "check": "Done, open the app",
+      "checking": "Checking",
+      "notYet": "We do not see you in the channel yet. Tap Join, subscribe and come back here.",
+      "igFirst": "Open the Instagram page too, then the app opens."
     },
     "paywall": {
       "title": "Terminals for subscribers",

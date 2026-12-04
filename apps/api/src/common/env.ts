@@ -33,6 +33,9 @@ const schema = z.object({
   // Ixtiyoriy: yangi yuklar chiqadigan Telegram kanali (masalan -1001234567890 yoki @yuksaroy_yuklar).
   // Bo'sh bo'lsa post yuborilmaydi. Bot o'sha kanalda administrator bo'lishi kerak.
   TELEGRAM_CARGO_CHANNEL: opt(z.string()),
+  // Mini App'ga kirish uchun majburiy obuna bo'ladigan kanal (bo'sh = @yuksaroy_uzbekistan, 'off' = o'chiq).
+  // Bot kanalda administrator bo'lishi kerak, aks holda tekshiruv o'tkazib yuboriladi (hech kim qulflanmaydi).
+  TELEGRAM_REQUIRED_CHANNEL: opt(z.string()),
   // Eskirgan: rekvizitlar endi admin sozlamalarida (payDetails). Bu faqat zaxira:
   // sozlama bo'sh bo'lsa shu qiymat, u ham bo'sh bo'lsa murojaat formasi ko'rsatiladi
   PREMIUM_PAY_DETAILS: opt(z.string()),

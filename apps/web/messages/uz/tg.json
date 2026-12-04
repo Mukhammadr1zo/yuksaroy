@@ -72,7 +72,13 @@
       "docs": "Deklarant, ekspeditor, hujjatlar",
       "docsHint": "So'rov qoldiring, mutaxassislar taklif beradi",
       "rail": "Temir yo'l bilan yuk",
-      "railAll": "So'rovlarim"
+      "railAll": "So'rovlarim",
+      "wagonHint8": "Vagon raqami 8 xonali. {n} tagacha raqam, probel bilan. Birinchi qidiruv bepul.",
+      "wagonWrong": "Noto'g'ri: «{no}». Vagon raqami 8 xonali bo'ladi, siz {len} ta raqam yozdingiz.",
+      "hamroh": "Hamroh: hammasini biz olib boramiz",
+      "hamrohHint": "Vagon, yuklash, tarif to'lovi, hujjat, tushirish. Bitta menejer",
+      "consult": "Mutaxassis maslahati",
+      "consultHint": "Savolingizni yozing, bot 2-3 daqiqada hammasini so'rab oladi"
     },
     "phone": {
       "title": "Telefonni tasdiqlang",
@@ -105,7 +111,7 @@
       "lead": "Raqamni kiriting: oxirgi stansiya, holati va ma'lumot vaqti.",
       "label": "Vagon raqami",
       "ph": "24567890",
-      "hint": "7 yoki 8 ta raqam. Bir vaqtda {n} tagacha: raqamni yozib «Qo'shish» ni bosing. Har bir raqam alohida qidiruv. O'zingiz qidirgan vagonni 6 soat ichida qayta ochish bepul.",
+      "hint": "Vagon raqami 8 xonali. Bir vaqtda {n} tagacha: raqamni yozib «Qo'shish» ni bosing. Har bir raqam alohida qidiruv. O'zingiz qidirgan vagonni 6 soat ichida qayta ochish bepul.",
       "add": "Qo'shish",
       "full": "{n} ta tanlandi",
       "picked": "Tanlangan raqamlar",
@@ -517,7 +523,32 @@
         "all": "Temir yo'l yuki"
       },
       "wagonsN": "{n} vagon",
-      "anyWagon": "vagon"
+      "anyWagon": "vagon",
+      "dirTile": {
+        "IMPORT": "chet eldan",
+        "EXPORT": "chet elga",
+        "LOCAL": "mamlakat ichida"
+      }
+    },
+    "gate": {
+      "title": "Bo'sh vagon haqida birinchi bo'lib biling",
+      "lead": "Temir yo'l yuki bilan ishlaydiganlar hamjamiyatiga qo'shiling. Bepul, bir daqiqa.",
+      "telegram": "Telegram kanal",
+      "tgHint": "Bo'sh vagonlar va yangi yuk so'rovlari har kuni",
+      "instagram": "Instagram",
+      "igHint": "Terminallar, vagonlar va mijozlar tajribasi suratda",
+      "perks": [
+        "Bo'sh vagonlar va yangi yuk so'rovlari raqobatchilardan oldin",
+        "Tarif, chegara va qoidalardagi o'zgarishlar qisqa tilda",
+        "Vagon topish, yuklash va hujjatlar bo'yicha amaliy maslahatlar"
+      ],
+      "subscribe": "Qo'shilish",
+      "follow": "Kuzatish",
+      "done": "Bajarildi",
+      "check": "Tayyor, ilovaga kirish",
+      "checking": "Tekshirilmoqda",
+      "notYet": "Kanalda sizni hali ko'rmadik. «Qo'shilish» ni bosing, kanalga obuna bo'ling va shu yerga qayting.",
+      "igFirst": "Instagram sahifasini ham oching, keyin ilova ochiladi."
     },
     "paywall": {
       "title": "Terminallar obunachilar uchun",
