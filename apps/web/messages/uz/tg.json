@@ -72,7 +72,9 @@
       "docs": "Deklarant, ekspeditor, hujjatlar",
       "docsHint": "So'rov qoldiring, mutaxassislar taklif beradi",
       "rail": "Temir yo'l bilan yuk",
-      "railAll": "So'rovlarim"
+      "railAll": "So'rovlarim",
+      "wagonHint8": "Vagon raqami 8 xonali. {n} tagacha raqam, probel bilan. Birinchi qidiruv bepul.",
+      "wagonWrong": "Noto'g'ri: «{no}». Vagon raqami 8 xonali bo'ladi, siz {len} ta raqam yozdingiz."
     },
     "phone": {
       "title": "Telefonni tasdiqlang",

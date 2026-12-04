@@ -72,7 +72,9 @@
       "docs": "Customs broker, forwarder, documents",
       "docsHint": "Leave a request and specialists make offers",
       "rail": "Cargo by rail",
-      "railAll": "My requests"
+      "railAll": "My requests",
+      "wagonHint8": "A wagon number has 8 digits. Up to {n} numbers separated by spaces. The first search is free.",
+      "wagonWrong": "Invalid: \"{no}\". A wagon number has 8 digits, you typed {len}."
     },
     "phone": {
       "title": "Confirm your phone",

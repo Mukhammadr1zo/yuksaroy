@@ -57,7 +57,8 @@ export default function TgHome() {
   const locale = useLocale();
   const router = useRouter();
   const [no, setNo] = useState('');
-  const [bad, setBad] = useState(false);
+  // Maydondan chiqilgan yoki 'Topish' bosilgan: shundan keyin qisqa raqam ham xato deb ko'rsatiladi
+  const [checked, setChecked] = useState(false);
   const [fleet, setFleet] = useState<number | null>(null);
   const [trialDays, setTrialDays] = useState<number | null>(null);
   const [bookable, setBookable] = useState<TerminalCard[] | null>(null);
@@ -72,11 +73,20 @@ export default function TgHome() {
     api<Page<OrderCard>>('/orders?scope=client&status=PENDING,CONFIRMED,IN_PROGRESS&limit=3').then((r) => setOrders(r.items)).catch(() => setOrders([]));
   }, []);
 
+  /**
+   * Vagon raqami aniq 8 xonali (egasi 2026-12-05). Ko'p xonali yoki harfli raqam darhol xato; qisqasi esa
+   * tugagach (probel, maydondan chiqish yoki 'Topish'), aks holda yozish boshlanishi bilan qizil chiqardi.
+   */
+  const parts = no.split(/[\s,;]+/);
+  const wrong = parts.find((p, i) => p && (/\D/.test(p) || p.length > 8 || (p.length < 8 && (checked || i < parts.length - 1))));
+
   /** Raqam(lar) vagon sahifasiga ?no= bilan: u yerda ro'yxatga olinadi va qidiruv bir marta ishlaydi. */
   function findWagon(e: React.FormEvent) {
     e.preventDefault();
-    const nos = parseWagonNos(no).ok.slice(0, WAGON.batchMax);
-    if (!nos.length) { setBad(true); return; }
+    setChecked(true);
+    const all = parts.filter(Boolean);
+    const nos = parseWagonNos(all.filter((p) => /^\d{8}$/.test(p)).join(' ')).ok.slice(0, WAGON.batchMax);
+    if (!nos.length || all.some((p) => !/^\d{8}$/.test(p))) { haptic('medium'); return; }
     haptic();
     (document.activeElement as HTMLElement | null)?.blur();
     router.push(`/tg/wagon?no=${encodeURIComponent(nos.join(','))}`);
@@ -106,15 +116,18 @@ export default function TgHome() {
         </label>
         <div className="relative mt-3 flex gap-2">
           <input
-            id="home-wagon" value={no} onChange={(e) => { setNo(e.target.value); setBad(false); }}
+            id="home-wagon" value={no} onChange={(e) => setNo(e.target.value)} onBlur={() => { if (no.trim()) setChecked(true); }}
+            aria-invalid={!!wrong} aria-describedby="home-wagon-hint"
             inputMode="numeric" enterKeyHint="search" autoComplete="off" placeholder={t('wagonPh')}
-            className="min-h-12 min-w-0 flex-1 rounded-2xl border-0 bg-white px-4 font-mono text-lg tabular-nums tracking-wider text-ink outline-none ring-teal-lit/60 placeholder:text-ink/40 focus:ring-2"
+            className={`min-h-12 min-w-0 flex-1 rounded-2xl bg-white px-4 font-mono text-lg tabular-nums tracking-wider text-ink outline-none placeholder:text-ink/40 focus:ring-2 ${wrong ? 'border-2 border-red-500 ring-red-400/40' : 'border-0 ring-teal-lit/60'}`}
           />
           <button type="submit" aria-label={t('wagonFind')} className="inline-flex min-h-12 shrink-0 items-center gap-1.5 rounded-2xl bg-teal px-4 text-sm font-semibold text-white active:scale-[0.97]">
             <MagnifyingGlassIcon size={18} weight="bold" aria-hidden="true" /><span>{t('wagonFind')}</span>
           </button>
         </div>
-        <p className={`relative mt-2 text-xs ${bad ? 'font-semibold text-amber-lit' : 'text-white/75'}`}>{bad ? t('wagonBad') : t('wagonHint2', { n: WAGON.batchMax })}</p>
+        {wrong ? (
+          <p id="home-wagon-hint" role="alert" className="relative mt-2 rounded-lg bg-red-600 px-2.5 py-1.5 text-xs font-semibold text-white">{t('wagonWrong', { no: wrong.slice(0, 14), len: wrong.replace(/\D/g, '').length })}</p>
+        ) : <p id="home-wagon-hint" className="relative mt-2 text-xs text-white/75">{t('wagonHint8', { n: WAGON.batchMax })}</p>}
       </form>
 
       <div className="mt-3"><PhoneCard /></div>
