@@ -21,6 +21,7 @@ import type { OrderCard, Page, TerminalCard } from '@/lib/types';
 import { StatusPill } from '@/components/order/bits';
 import { BOT, haptic, useTg } from '@/components/tg/TgProvider';
 import { CARD, PhoneCard, TerminalRow, useLang } from '@/components/tg/bits';
+import { BusinessPanel } from '@/components/tg/audience';
 import { LangSwitch } from '@/components/tg/lang';
 import { RailTiles } from '@/components/tg/rail';
 
@@ -126,24 +127,29 @@ export default function TgHome() {
 
       <div className="mt-3"><PhoneCard /></div>
 
-      {/* 2. Temir yo'l yuki */}
-      <Head title={t('rail')} href="/tg/rail" link={t('railAll')} />
-      <RailTiles />
+      {/* Biznes profili: xizmat ko'rsatuvchining ish joyi; mijozga temir yo'l yuki, Hamroh va maslahat (2026-12-05) */}
+      {me?.audience === 'BUSINESS' ? <BusinessPanel me={me} /> : (
+        <>
+        {/* 2. Temir yo'l yuki */}
+        <Head title={t('rail')} href="/tg/rail" link={t('railAll')} />
+        <RailTiles />
 
-      {/* 2a. Hamroh: yukni boshidan oxirigacha biz olib boramiz; yonida mutaxassis maslahati */}
-      <button type="button" onClick={() => openBot('hamroh')} className="mt-3 flex w-full items-center gap-3 rounded-card bg-gradient-to-r from-teal to-teal-ink p-4 text-left text-white active:opacity-90">
-        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-white/15"><HandshakeIcon size={24} weight="duotone" aria-hidden="true" /></span>
-        <span className="min-w-0">
-          <span className="block font-bold">{t('hamroh')}</span>
-          <span className="block text-xs text-white/85">{t('hamrohHint')}</span>
-        </span>
-        <ArrowRightIcon size={18} className="ml-auto shrink-0" aria-hidden="true" />
-      </button>
-      <button type="button" onClick={() => openBot('konsult')} className={`${CARD} mt-2 flex w-full items-center gap-3 p-3 text-left active:bg-sand`}>
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-teal-soft text-teal-ink"><ChatCircleTextIcon size={20} weight="duotone" aria-hidden="true" /></span>
-        <span className="min-w-0"><span className="block text-sm font-bold">{t('consult')}</span><span className="block text-xs text-muted">{t('consultHint')}</span></span>
-        <ArrowRightIcon size={18} className="ml-auto shrink-0 text-muted" aria-hidden="true" />
-      </button>
+        {/* 2a. Hamroh: yukni boshidan oxirigacha biz olib boramiz; yonida mutaxassis maslahati */}
+        <button type="button" onClick={() => openBot('hamroh')} className="mt-3 flex w-full items-center gap-3 rounded-card bg-gradient-to-r from-teal to-teal-ink p-4 text-left text-white active:opacity-90">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-white/15"><HandshakeIcon size={24} weight="duotone" aria-hidden="true" /></span>
+          <span className="min-w-0">
+            <span className="block font-bold">{t('hamroh')}</span>
+            <span className="block text-xs text-white/85">{t('hamrohHint')}</span>
+          </span>
+          <ArrowRightIcon size={18} className="ml-auto shrink-0" aria-hidden="true" />
+        </button>
+        <button type="button" onClick={() => openBot('konsult')} className={`${CARD} mt-2 flex w-full items-center gap-3 p-3 text-left active:bg-sand`}>
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-teal-soft text-teal-ink"><ChatCircleTextIcon size={20} weight="duotone" aria-hidden="true" /></span>
+          <span className="min-w-0"><span className="block text-sm font-bold">{t('consult')}</span><span className="block text-xs text-muted">{t('consultHint')}</span></span>
+          <ArrowRightIcon size={18} className="ml-auto shrink-0 text-muted" aria-hidden="true" />
+        </button>
+        </>
+      )}
 
       {/* 3. Operatorga o'z parki (faqat ulangan va tasdiqlangan operator) */}
       {fleet !== null ? (

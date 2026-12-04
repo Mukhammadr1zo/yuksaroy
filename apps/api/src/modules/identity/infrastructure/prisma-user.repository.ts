@@ -6,6 +6,7 @@ import { PhoneTakenError } from '../domain/errors';
 const withTg = { include: { telegram: true } } as const;
 const toRecord = (u: any): UserRecord => ({
   id: u.id, phone: u.phone, email: u.email, avatarUrl: u.avatarUrl, fullName: u.fullName, locale: u.locale, personalRoles: u.personalRoles,
+  audience: u.audience ?? null, bizKinds: u.bizKinds ?? [],
   isActive: u.isActive, telegramChatId: u.telegram?.chatId ?? null,
   googleSub: u.googleSub, passwordHash: u.passwordHash, failedLogins: u.failedLogins, lockedUntil: u.lockedUntil, createdAt: u.createdAt,
 });

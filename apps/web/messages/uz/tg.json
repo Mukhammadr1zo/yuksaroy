@@ -562,6 +562,52 @@
       "checking": "Tekshirilmoqda",
       "notYet": "Kanalda sizni hali ko'rmadik. «Qo'shilish» ni bosing, kanalga obuna bo'ling va shu yerga qayting.",
       "igFirst": "Instagram sahifasini ham oching, keyin ilova ochiladi."
+    },
+    "audience": {
+      "title": "Siz kimsiz?",
+      "lead": "Ilovani siz uchun qulay qilib sozlaymiz. Keyin Profil bo'limida o'zgartirish mumkin.",
+      "client": "Mijoz",
+      "clientHint": "Yuk jo'nataman yoki qabul qilaman",
+      "clientItems": "Vagon qidirish, vagon va ekspeditor topish, Hamroh, maslahat",
+      "business": "Biznes",
+      "businessHint": "Xizmat ko'rsataman",
+      "businessItems": "Terminal, vagon, ekspeditor, deklarant, avto tashuv: mijozlardan so'rov olaman",
+      "later": "Fuqaro ham, korxona ham Mijoz profilidan foydalanadi.",
+      "kindsTitle": "Qanday xizmat ko'rsatasiz?",
+      "kindsLead": "Bir nechtasini tanlash mumkin. Shunga mos so'rovlar va amallar ko'rsatiladi.",
+      "kind": {
+        "TERMINAL": "Terminal egasi",
+        "ASSET_OWNER": "Vagon egasi yoki operator",
+        "FORWARDER": "Ekspeditor",
+        "DECLARANT": "Deklarant",
+        "CARRIER": "Avto tashuvchi, haydovchi"
+      },
+      "kindHint": {
+        "TERMINAL": "Tushirish, yuklash, saqlash",
+        "ASSET_OWNER": "Vagonlarni yuklashga beraman",
+        "FORWARDER": "Tashishni tashkil qilaman",
+        "DECLARANT": "Bojxona rasmiylashtiruvi",
+        "CARRIER": "Stansiyadan omborgacha"
+      },
+      "continue": "Davom etish",
+      "skip": "Keyinroq tanlayman",
+      "act": {
+        "incoming": "Kelgan so'rovlar",
+        "terminal": "Terminalimni qo'shish",
+        "fleet": "Mening vagonlarim",
+        "truck": "Mashinamni e'lon qilish",
+        "service": "Xizmat profilim"
+      },
+      "actHint": {
+        "incoming": "Temir yo'l yuki bo'yicha",
+        "terminal": "Admin tasdiqlagach ko'rinadi",
+        "fleet": "Qayerda, qaysi poyezdda",
+        "truck": "Yuk egalari ko'radi",
+        "service": "Mijozlar topishi uchun"
+      },
+      "verify": "Kompaniyangizni tasdiqlating",
+      "verifyHint": "Rekvizitlar va «Tasdiqlangan» belgisi bilan mijozlar ko'proq ishonadi",
+      "profileType": "Profil turi"
     }
   }
 }

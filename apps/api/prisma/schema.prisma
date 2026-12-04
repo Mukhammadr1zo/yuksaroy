@@ -50,6 +50,10 @@ model User {
   fullName      String?
   locale        String        @default("uz")
   personalRoles Role[]        @default([]) // DRIVER, JOB_SEEKER: tashkilotsiz
+  /// Mini App profili: CLIENT (mijoz) yoki BUSINESS (xizmat ko'rsatuvchi); bo'sh = hali tanlanmagan
+  audience      String?
+  /// BUSINESS uchun xizmat turlari (domain BIZ_KINDS)
+  bizKinds      String[]      @default([])
   isActive      Boolean       @default(true)
   passwordHash  String? // argon2/bcrypt; bo'sh bo'lsa faqat kod yoki Google bilan kiradi
   passwordSetAt DateTime?     @db.Timestamptz(3)

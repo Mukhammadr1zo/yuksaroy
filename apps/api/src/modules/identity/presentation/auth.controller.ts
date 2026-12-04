@@ -1,7 +1,7 @@
 import { Body, Controller, Get, HttpCode, HttpException, HttpStatus, Inject, Optional, Patch, Post, Req, Res, UseGuards } from '@nestjs/common';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { ApiTags } from '@nestjs/swagger';
-import { PERSONAL_ROLES, normalizePhone, type Role } from '@yuksaroy/domain';
+import { AUDIENCES, BIZ_KINDS, PERSONAL_ROLES, normalizePhone, type Role } from '@yuksaroy/domain';
 import { RequestOtpUseCase, InvalidPhoneError, TooManyRequestsError } from '../application/request-otp.usecase';
 import { VerifyOtpUseCase } from '../application/verify-otp.usecase';
 import { GoogleLoginUseCase, GoogleDisabledError, GoogleInvalidError } from '../application/google-login.usecase';
@@ -204,6 +204,8 @@ export class AuthController {
     }
     if (dto.avatarUrl !== undefined) patch.avatarUrl = dto.avatarUrl || null;
     if (dto.personalRoles) patch.personalRoles = dto.personalRoles.filter((r): r is Role => PERSONAL_ROLES.includes(r as Role));
+    if (dto.audience !== undefined) patch.audience = (AUDIENCES as readonly string[]).includes(dto.audience) ? dto.audience : null;
+    if (dto.bizKinds) patch.bizKinds = [...new Set(dto.bizKinds.filter((k) => (BIZ_KINDS as readonly string[]).includes(k)))];
     const u = await this.users.update(userId, patch);
     // Faqat o'zgargan maydon NOMLARI (qiymat emas: telefon, email, rasm manzili xabarga chiqmaydi)
     const fields = Object.entries(patch).filter(([k, v]) => v !== undefined && JSON.stringify(v) !== JSON.stringify((me as any)[k])).map(([k]) => k);
@@ -340,7 +342,7 @@ export class AuthController {
  */
 export function publicUser(u: UserRecord, perms: { isPlatformAdmin: boolean; isPlatformOwner: boolean }) {
   return {
-    id: u.id, phone: u.phone, email: u.email, avatarUrl: u.avatarUrl, fullName: u.fullName, locale: u.locale, personalRoles: u.personalRoles,
+    id: u.id, phone: u.phone, email: u.email, avatarUrl: u.avatarUrl, fullName: u.fullName, locale: u.locale, personalRoles: u.personalRoles, audience: u.audience, bizKinds: u.bizKinds,
     telegramLinked: u.telegramChatId !== null, googleLinked: u.googleSub !== null, hasPassword: u.passwordHash !== null,
     isPlatformAdmin: perms.isPlatformAdmin, isPlatformOwner: perms.isPlatformOwner, createdAt: u.createdAt.toISOString(),
   };

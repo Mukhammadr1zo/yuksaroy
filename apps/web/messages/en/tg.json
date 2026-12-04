@@ -562,6 +562,52 @@
       "checking": "Checking",
       "notYet": "We do not see you in the channel yet. Tap Join, subscribe and come back here.",
       "igFirst": "Open the Instagram page too, then the app opens."
+    },
+    "audience": {
+      "title": "Who are you?",
+      "lead": "We will set up the app for you. You can change it later in Profile.",
+      "client": "Client",
+      "clientHint": "I ship or receive cargo",
+      "clientItems": "Wagon search, wagons and forwarders, Hamroh, advice",
+      "business": "Business",
+      "businessHint": "I provide services",
+      "businessItems": "Terminal, wagons, forwarder, customs broker, trucking: I get client requests",
+      "later": "Both individuals and companies use the Client profile.",
+      "kindsTitle": "What services do you provide?",
+      "kindsLead": "You can pick several. We will show matching requests and actions.",
+      "kind": {
+        "TERMINAL": "Terminal owner",
+        "ASSET_OWNER": "Wagon owner or operator",
+        "FORWARDER": "Forwarder",
+        "DECLARANT": "Customs broker",
+        "CARRIER": "Trucking, driver"
+      },
+      "kindHint": {
+        "TERMINAL": "Unloading, loading, storage",
+        "ASSET_OWNER": "I offer wagons for loading",
+        "FORWARDER": "I organise shipments",
+        "DECLARANT": "Customs clearance",
+        "CARRIER": "From station to warehouse"
+      },
+      "continue": "Continue",
+      "skip": "Choose later",
+      "act": {
+        "incoming": "Incoming requests",
+        "terminal": "Add my terminal",
+        "fleet": "My wagons",
+        "truck": "List my truck",
+        "service": "Service profile"
+      },
+      "actHint": {
+        "incoming": "Rail freight",
+        "terminal": "Visible after review",
+        "fleet": "Where and in which train",
+        "truck": "Cargo owners will see it",
+        "service": "So clients find you"
+      },
+      "verify": "Verify your company",
+      "verifyHint": "With company details and a \"Verified\" mark clients trust you more",
+      "profileType": "Profile type"
     }
   }
 }

@@ -43,6 +43,16 @@ export const ORG_KIND_ROLES: Record<OrgKind, readonly Role[]> = {
  */
 export const LEGAL_VERSION = '2026-12-05';
 
+/**
+ * Mini App profili (egasi 2026-12-05): til tanlangandan keyin so'raladi va bosh sahifa shunga moslanadi.
+ * CLIENT - yuk jo'natuvchi yoki qabul qiluvchi (fuqaro ham); BUSINESS - xizmat ko'rsatuvchi.
+ * Biznes turlari tashkilot turlari bilan bir xil: keyin tashkilot ochilganda oldindan tanlanadi.
+ */
+export const AUDIENCES = ['CLIENT', 'BUSINESS'] as const;
+export type Audience = (typeof AUDIENCES)[number];
+export const BIZ_KINDS = ['TERMINAL', 'ASSET_OWNER', 'FORWARDER', 'DECLARANT', 'CARRIER'] as const;
+export type BizKind = (typeof BIZ_KINDS)[number];
+
 export const KYC_STATUSES = ['NONE', 'PENDING', 'VERIFIED', 'REJECTED'] as const;
 export type KycStatus = (typeof KYC_STATUSES)[number];
 

@@ -10,6 +10,9 @@ export interface UserRecord {
   fullName: string | null;
   locale: string;
   personalRoles: Role[];
+  /** Mini App profili: CLIENT | BUSINESS | null (tanlanmagan) */
+  audience: string | null;
+  bizKinds: string[];
   isActive: boolean;
   telegramChatId: bigint | null;
   googleSub: string | null;
@@ -21,7 +24,7 @@ export interface UserRecord {
 
 export interface UserPatch {
   phone?: string | null; fullName?: string | null; locale?: string; googleSub?: string | null; avatarUrl?: string | null; email?: string | null;
-  personalRoles?: Role[]; isActive?: boolean;
+  personalRoles?: Role[]; isActive?: boolean; audience?: string | null; bizKinds?: string[];
   passwordHash?: string | null; passwordSetAt?: Date | null; failedLogins?: number; lockedUntil?: Date | null;
 }
 
