@@ -9,7 +9,7 @@
       },
       "eyebrow": "Hujjat",
       "title": "Foydalanish shartlari",
-      "lead": "Bu yuridik hujjat emas, oddiy til bilan yozilgan kelishuv: biz kimmiz, nima qilamiz, pulni qanday olamiz va qanday qaytaramiz.",
+      "lead": "Bu qisqa va oddiy tilda yozilgan tushuntirish: biz kimmiz, nima qilamiz, pulni qanday olamiz va qaytaramiz. Yuridik kuchga ega to'liq matn: Ommaviy oferta.",
       "s1": {
         "h": "Kim va nima xizmat",
         "p1": "YukSaroy xususiy sayt. Davlat temir yo'l tashkiloti emas va hech qaysi idora nomidan ish yuritmaydi.",
@@ -126,6 +126,100 @@
         "p11": "Uchinchi tomonning cookie'si ham, kuzatuvchisi ham yo'q: yuqoridagilarning hammasi bizniki.",
         "p12": "Saytga birinchi kirganingizda pastda rozilik chizig'i chiqadi. U faqat to'rtta narsa uchun ruxsat so'raydi: ys-first-seen, ys-nudge-snooze, ys-ad-quiet va ys-visit. Javobingiz ys-consent da saqlanadi, ichida tanlov va sana, boshqa hech narsa. Buning o'zi rozilik so'ramaydi, chunki u aynan javobingizni bajarish uchun kerak: eslab qolmasak, chiziq har sahifada qaytib chiqardi. Chiziqni X bilan yopsangiz, hech narsaga ruxsat berilmaydi va keyingi tashrifda yana so'raymiz. Shu yorliq yopilguncha chiziq qaytib chiqmasligini ys-consent-later eslab turadi.",
         "p13": "Rozi bo'lmasangiz pastki reklama banneri umuman chizilmaydi, ro'yxatdan o'tish taklifi ko'rsatilmaydi va tashrif mayog'i yuborilmaydi, ya'ni siz tashrif sanog'iga tushmaysiz. Yuqorida sanalgan zarur cookie'lar va yozuvlar esa rozilikdan qat'i nazar qo'yiladi: kirish, til tanlovi, solishtirish savati va yuborilmagan qoralamalaringiz ularsiz ishlamaydi."
+      },
+      "s7": {
+        "h": "Operator va saqlash joyi",
+        "p1": "Shaxsga doir ma'lumotlar egasi va operatori - «Yuksaroy» MChJ (rekvizitlar Ommaviy oferta sahifasida).",
+        "p2": "Ma'lumotlar O'zbekiston Respublikasi hududidagi serverlarda saqlanadi (\"Shaxsga doir ma'lumotlar to'g'risida\"gi Qonunning 27-1-moddasi).",
+        "p3": "Telegram orqali yozishma Telegram xizmatining o'z serverlarida ham bo'ladi. Mutaxassis maslahati va Hamroh so'rovini yig'ishda yozgan xabarlaringiz matni javob tayyorlash uchun sun'iy intellekt xizmatiga (chet eldagi provayder) yuboriladi: faqat shu maqsadda va provayder shartlariga ko'ra model o'qitishda ishlatilmaydi. Rozilik berish bilan bunga ham rozi bo'lasiz."
+      },
+      "s8": {
+        "h": "Sizning huquqlaringiz",
+        "p1": "Qaysi ma'lumotingiz saqlanayotganini bilish, uni tuzatish, o'chirishni so'rash va rozilikni qaytarib olish huquqiga egasiz. Murojaat Aloqa sahifasi yoki bot orqali yuboriladi va 10 ish kuni ichida javob beriladi.",
+        "p2": "Huquqlaringiz buzilgan deb hisoblasangiz, shaxsga doir ma'lumotlar sohasidagi vakolatli davlat organiga yoki sudga murojaat qilishingiz mumkin."
+      },
+      "s9": {
+        "h": "Rozilik qanday olinadi",
+        "p1": "Birinchi kirishda (sayt va Mini App) va botda so'rov boshlashdan oldin rozilik so'raladi. Rozilik sanasi, hujjat tahriri va kanal saqlanadi. Hujjat jiddiy o'zgarsa rozilik qayta so'raladi."
+      }
+    },
+    "offer": {
+      "meta": {
+        "title": "Ommaviy oferta · YukSaroy",
+        "description": "YukSaroy platformasi xizmatlaridan foydalanish bo'yicha ommaviy oferta: tomonlar, xizmatlar, to'lov, javobgarlik va shaxsga doir ma'lumotlar."
+      },
+      "eyebrow": "Yuridik hujjat",
+      "title": "Ommaviy oferta",
+      "lead": "Ushbu oferta O'zbekiston Respublikasi qonunchiligiga muvofiq YukSaroy platformasi xizmatlaridan foydalanish shartlarini belgilaydi. Servisdan foydalanish ushbu shartlarni qabul qilganingizni bildiradi.",
+      "s1": {
+        "h": "1. Umumiy qoidalar",
+        "p1": "1.1. Ushbu hujjat «Yuksaroy» mas'uliyati cheklangan jamiyati (keyingi o'rinlarda «Platforma», STIR: [STIR], manzil: [YURIDIK MANZIL]) tomonidan yuksaroy.uz sayti, @yuksaroy_bot Telegram boti va Telegram Mini App ilovasi (birgalikda «Servis») orqali ko'rsatiladigan xizmatlardan foydalanish bo'yicha ommaviy ofertadir (O'zbekiston Respublikasi Fuqarolik kodeksining 367 va 369-moddalari).",
+        "p2": "1.2. Servisda ro'yxatdan o'tgan, birinchi kirishda «Qabul qilaman» belgisini qo'ygan, botda «Roziman» tugmasini bosgan yoki Servisdan boshqa tarzda foydalanishni boshlagan shaxs (keyingi o'rinlarda «Foydalanuvchi») ushbu ofertani to'liq va so'zsiz qabul qilgan hisoblanadi (aksept, Fuqarolik kodeksining 370-moddasi). Elektron shaklda berilgan aksept shartnomani yozma shaklda tuzishga tenglashtiriladi.",
+        "p3": "1.3. Aksept sanasi va vaqti, oferta tahriri, Servis kanali va texnik ma'lumotlar Platforma tizimida saqlanadi va nizo bo'lganda dalil sifatida foydalaniladi.",
+        "p4": "1.4. Atamalar: «Mijoz» - yuk jo'natuvchi yoki qabul qiluvchi; «Ijrochi» - vagon egasi, operator, ekspeditor, deklarant, terminal, tashuvchi va boshqa xizmat ko'rsatuvchi; «So'rov» va «E'lon» - Foydalanuvchi Servisda joylagan ma'lumot; «Obuna» - Servisning pullik imkoniyatlariga muddatli kirish."
+      },
+      "s2": {
+        "h": "2. Xizmatlar mazmuni",
+        "p1": "2.1. Platforma axborot vositachisi hisoblanadi: Mijoz va Ijrochilarni bir-biri bilan bog'laydigan elektron maydonchani taqdim etadi (\"Elektron tijorat to'g'risida\"gi Qonun). Platforma yuk tashuvchi, ekspeditor, ombor egasi yoki temir yo'l tashkiloti emas va Mijoz bilan Ijrochi o'rtasida tuziladigan shartnomaning tarafi bo'lmaydi.",
+        "p2": "2.2. Servisda bepul imkoniyatlar (katalog, so'rov va e'lon joylash, yozishma) va pullik imkoniyatlar (obuna, terminallar obunasi, mutaxassis maslahati, «YukSaroy Hamroh» xizmati) mavjud. Pullik imkoniyatlar ro'yxati va narxi Tariflar sahifasida yoki xizmat ko'rsatishdan oldin Foydalanuvchiga ma'lum qilinadi.",
+        "p3": "2.3. Mutaxassis maslahati va «YukSaroy Hamroh» xizmati bo'yicha narx, hajm va muddat Foydalanuvchi bilan yozishmada yoki alohida shartnomada kelishiladi. Foydalanuvchining taklif qilingan narxga rozilik bildirishi (shu jumladan botdagi «Roziman» tugmasi) ushbu xizmatga aksept hisoblanadi. Temir yo'l tarifi va uchinchi shaxslar xizmatlari Platforma xizmat haqiga kirmaydi va alohida hisoblanadi.",
+        "p4": "2.4. Vagon joylashuvi, tariflar, stansiyalar va boshqa ma'lumotlar uchinchi manbalardan olinadi va ma'lumot uchun beriladi. Ular rasmiy hujjat o'rnini bosmaydi."
+      },
+      "s3": {
+        "h": "3. Foydalanuvchining majburiyatlari",
+        "p1": "3.1. Servisga to'g'ri, to'liq va dolzarb ma'lumot kiritish, korxona rekvizitlari o'zgarsa ularni yangilash.",
+        "p2": "3.2. Qonunchilikda taqiqlangan yuk, xizmat yoki ma'lumot joylashtirmaslik, uchinchi shaxslar huquqlarini buzmaslik, boshqa foydalanuvchilarni aldamaslik va spam yubormaslik.",
+        "p3": "3.3. Hisobga kirish ma'lumotlarini boshqalarga bermaslik. Foydalanuvchi hisobidan qilingan amallar Foydalanuvchining o'zi tomonidan qilingan hisoblanadi.",
+        "p4": "3.4. Ijrochi bilan tuzilgan kelishuv bo'yicha majburiyatlarni o'zi bajarish va o'zaro hisob-kitoblarni o'zi amalga oshirish."
+      },
+      "s4": {
+        "h": "4. Platformaning huquq va majburiyatlari",
+        "p1": "4.1. Platforma Servisning ishlashini ta'minlaydi, Foydalanuvchi ma'lumotlarini qonunchilik va Maxfiylik siyosatiga muvofiq himoya qiladi.",
+        "p2": "4.2. Platforma Foydalanuvchi kiritgan ma'lumotlarni (shu jumladan STIR va rekvizitlarni) tekshirish, ushbu oferta yoki qonunchilikni buzgan e'lon, so'rov yoki hisobni ogohlantirib yoki ogohlantirmasdan cheklash yoki o'chirish huquqiga ega.",
+        "p3": "4.3. Platforma Servis imkoniyatlari, dizayni va narxlarini o'zgartirish, texnik ishlarni o'tkazish huquqiga ega. Narx o'zgarishi allaqachon to'langan muddatga ta'sir qilmaydi.",
+        "p4": "4.4. Korxonaning «Tasdiqlangan» belgisi faqat Platforma uning rekvizitlarini tekshirganini bildiradi va xizmat sifati kafolati emas."
+      },
+      "s5": {
+        "h": "5. To'lov",
+        "p1": "5.1. Pullik xizmatlar oldindan, Servisda ko'rsatilgan usulda to'lanadi. To'lov tasdiqlangandan keyin xizmat ochiladi.",
+        "p2": "5.2. Pulni qaytarish tartibi «Foydalanish shartlari» sahifasida va iste'molchilar huquqlarini himoya qilish to'g'risidagi qonunchilikda belgilangan.",
+        "p3": "5.3. Kelishilgan narxdagi maslahat yoki «YukSaroy Hamroh» xizmati bo'yicha to'lov, qaytarish va hisob-faktura tartibi tomonlar kelishuvida belgilanadi."
+      },
+      "s6": {
+        "h": "6. Javobgarlik",
+        "p1": "6.1. Platforma Foydalanuvchilar joylagan e'lon va takliflarning to'g'riligi, Ijrochi xizmatining sifati va muddati, yukning butligi, Mijoz va Ijrochi o'rtasidagi hisob-kitoblar uchun javob bermaydi. Bular uchun tomonlar bir-biri oldida bevosita javobgar.",
+        "p2": "6.2. Platforma uchinchi manbalardan olingan ma'lumotlarning (vagon joylashuvi, tariflar va boshqalar) aniqligi uchun javob bermaydi va ular asosida qabul qilingan qarorlar uchun javobgar emas.",
+        "p3": "6.3. Qonunchilikda ruxsat etilgan doirada Platforma bilvosita zarar va boy berilgan foyda uchun javob bermaydi, bevosita zarar uchun javobgarligi esa Foydalanuvchi zarar yetgan oy uchun Platformaga to'lagan summa bilan cheklanadi. Ushbu band iste'molchining qonunchilikda kafolatlangan huquqlarini cheklamaydi.",
+        "p4": "6.4. Tomonlar engib bo'lmaydigan kuch holatlarida (tabiiy ofat, aloqa uzilishi, davlat organlari qarorlari, uchinchi shaxslar tizimlaridagi nosozliklar) majburiyatlarni bajarmaganlik uchun javobgar emas."
+      },
+      "s7": {
+        "h": "7. Shaxsga doir ma'lumotlar",
+        "p1": "7.1. Ofertani qabul qilish bilan Foydalanuvchi \"Shaxsga doir ma'lumotlar to'g'risida\"gi O'zbekiston Respublikasi Qonuniga muvofiq o'z shaxsga doir ma'lumotlariga (ism, telefon, korxona rekvizitlari, yuk va yo'nalish haqidagi ma'lumotlar, Servisdagi amallar) Maxfiylik siyosatida ko'rsatilgan maqsadlarda ishlov berilishiga (yig'ish, tizimlashtirish, saqlash, o'zgartirish, foydalanish, uzatish, o'chirish) rozilik beradi.",
+        "p2": "7.2. Ma'lumotlar egasi va operatori - «Yuksaroy» MChJ. Ma'lumotlar O'zbekiston Respublikasi hududidagi serverlarda saqlanadi.",
+        "p3": "7.3. Foydalanuvchi So'rovi va unga zarur ma'lumotlar (yuk, yo'nalish, korxona) mos Ijrochilarga, telefon raqami esa Servis qoidalarida belgilangan hollarda uzatilishiga rozilik beradi.",
+        "p4": "7.4. Foydalanuvchi rozilikni Platformaga yozma murojaat orqali qaytarib olishi mumkin. Bunda Servisning rozilik talab qiladigan imkoniyatlari to'xtatiladi, qonunchilik saqlashni talab qiladigan ma'lumotlar esa belgilangan muddat davomida saqlanadi."
+      },
+      "s8": {
+        "h": "8. Intellektual mulk",
+        "p1": "8.1. Servisning dasturiy ta'minoti, dizayni, ma'lumotlar bazasi va tovar belgisi Platformaga tegishli. Ularni ruxsatsiz nusxalash, avtomatik yig'ish va tijoratda foydalanish taqiqlanadi.",
+        "p2": "8.2. Foydalanuvchi o'z e'loni, fotosurati va boshqa materiallarini Servisda ko'rsatish va tarqatish uchun Platformaga bepul, muddatsiz va noeksklyuziv huquq beradi."
+      },
+      "s9": {
+        "h": "9. Ofertani o'zgartirish",
+        "p1": "9.1. Platforma ofertani bir tomonlama o'zgartirishi mumkin. Yangi tahrir Servisda e'lon qilingan paytdan boshlab kuchga kiradi, uning sanasi sahifa yuqorisida ko'rsatiladi.",
+        "p2": "9.2. Muhim o'zgarishlarda Foydalanuvchidan qayta rozilik so'raladi. Rozilik berilmasa Foydalanuvchi Servisdan foydalanishni to'xtatishi mumkin."
+      },
+      "s10": {
+        "h": "10. Nizolarni hal qilish",
+        "p1": "10.1. Nizolar avval muzokara yo'li bilan hal qilinadi. Talabnoma (pretenziya) olingan kundan boshlab 10 ish kuni ichida ko'rib chiqiladi.",
+        "p2": "10.2. Kelishuvga erishilmasa nizo O'zbekiston Respublikasi qonunchiligiga muvofiq Platforma joylashgan yerdagi vakolatli sudda ko'rib chiqiladi. Iste'molchilar uchun qonunchilikda nazarda tutilgan sudlovlilik qoidalari saqlanadi.",
+        "p3": "10.3. Ofertaga O'zbekiston Respublikasi qonunchiligi qo'llaniladi."
+      },
+      "s11": {
+        "h": "11. Platforma rekvizitlari",
+        "p1": "«Yuksaroy» MChJ. STIR: [STIR]. Yuridik manzil: [YURIDIK MANZIL].",
+        "p2": "Bank: [BANK NOMI], hisob raqami: [HISOB RAQAMI], MFO: [MFO].",
+        "p3": "Telefon: [TELEFON]. E-pochta: [E-POCHTA]. Telegram: @yuksaroy_bot."
       }
     }
   }

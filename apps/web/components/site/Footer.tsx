@@ -23,7 +23,7 @@ export async function Footer({ tone = 'light' }: { tone?: 'light' | 'dark' }) {
   // telefonda uzun ro'yxat bo'lardi, holbuki ikkita havola uchun yangi ustun keraksiz.
   const company = [
     ['/about', ta('eyebrow')], ['/contact', tc('eyebrow')], ['/blog', tb('eyebrow')],
-    ['/terms', n2('terms')], ['/privacy', n2('privacy')],
+    ['/oferta', n2('offer')], ['/terms', n2('terms')], ['/privacy', n2('privacy')],
   ] as const;
   return (
     <footer className={dark ? 'border-t border-white/10 bg-[#0A1626] text-white' : 'border-t border-line bg-white'}>

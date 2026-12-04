@@ -19,6 +19,7 @@ import { NotificationsModule } from './modules/notifications/notifications.modul
 import { UrgentModule } from './modules/urgent/urgent.module';
 import { SubscriptionModule } from './modules/subscription/subscription.module';
 import { ConsultModule } from './modules/consult/consult.module';
+import { ConsentModule } from './modules/consent/consent.module';
 import { MarketModule } from './modules/market/market.module';
 import { WagonModule } from './modules/wagon/wagon.module';
 import { HelpModule } from './modules/help/help.module';
@@ -35,6 +36,7 @@ import { HealthController } from './health.controller';
     ReviewsModule, ImpressionsModule, PremiumModule, ContactModule, // 5-bosqich: baho, ko'rsatishlar, premium, murojaat
     UrgentModule, // 6-bosqich: shoshilinch so'rovlar
     NotificationsModule, ChatModule, AdminModule, // saytdagi bildirishnoma va so'rov yozishmasi
+    ConsentModule, // oferta va shaxsga doir ma'lumotlarga rozilik jurnali
     ConsultModule, // konsultatsiya va Hamroh: bot orqali so'roq va super admin bilan yozishma
     SubscriptionModule, // obuna: telefon raqami va vagon qidiruvi shu bilan ochiladi
     MarketModule, WagonModule, HelpModule, WatchModule, // xizmatlar markazi va yuk bozori, vagon qidiruvi, yordam chati, kuzatuv

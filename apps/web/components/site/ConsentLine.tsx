@@ -27,7 +27,7 @@ export function ConsentLine({ className = '' }: { className?: string }) {
   return (
     <p className={`text-xs leading-relaxed text-muted ${className}`}>
       {t.rich('consent', {
-        terms: (c) => <Link href="/terms" onClick={out('/terms')} className={A}>{c}</Link>,
+        offer: (c) => <Link href="/oferta" onClick={out('/oferta')} className={A}>{c}</Link>,
         privacy: (c) => <Link href="/privacy" onClick={out('/privacy')} className={A}>{c}</Link>,
       })}
     </p>

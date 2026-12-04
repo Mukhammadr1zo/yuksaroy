@@ -8,6 +8,15 @@
     "wagon": "Wagon search",
     "terms": "Terms",
     "privacy": "Privacy",
-    "consent": "By continuing you agree to the <terms>Terms</terms> and the <privacy>Privacy</privacy> page."
+    "consent": "By continuing you accept the <offer>Public offer</offer> and agree to data processing under the <privacy>Privacy policy</privacy>.",
+    "offer": "Public offer",
+    "legalGate": {
+      "title": "Terms of use",
+      "body": "To use the service you need to accept the public offer and consent to data processing. Data is stored on servers in Uzbekistan and used only to provide the service.",
+      "check": "I have read and accept the <offer>Public offer</offer> and consent to the processing of my personal data under the <privacy>Privacy policy</privacy>.",
+      "accept": "Accept and continue",
+      "saving": "Saving",
+      "failed": "Could not save. Please try again."
+    }
   }
 }
