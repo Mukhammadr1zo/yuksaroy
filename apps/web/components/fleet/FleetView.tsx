@@ -1,18 +1,24 @@
 'use client';
 /**
- * «Mening vagonlarim»: vagon operatorining parki (sayt kabineti va Mini App bir xil komponent).
+ * «Mening vagonlarim»: vagon operatorining ish joyi (sayt kabineti va Mini App bir xil komponent).
  *
- * Egasi so'ragandek sodda: qaysi vagon qayerda, yuklangan yoki bo'sh, qaysi poyezdda. Kechikish va
- * "turib qolgan" yo'q; faqat bo'sh vagon 3 sutkadan ortiq tursa belgi. Poyezd tugmasi bosilsa
- * tarkibdagi hamma vagon: raqam, egasi va davlat bayrog'i (operatorning o'zinikilari ajratilgan).
+ * Egasi (2026-12-05): operator obuna olib butun ishini shu yerda yuritsin. Shuning uchun park ro'yxatidan
+ * oldin qaror uchun uch bo'lim:
+ *  - Mos so'rovlar: ochiq temir yo'l so'rovlari, bo'sh vagoni turgan yoki yuklangan vagoni tushirishga
+ *    borayotgan stansiyadan (yoki shu MTU dan). Bir bosishda narx taklifi.
+ *  - Teskari yuk: tushirishga ketayotgan vagonlar manzil bo'yicha, har manzilda nechta so'rov bor.
+ *  - Bo'sh vagonlar: stansiya bo'yicha, turlari va eng uzoq turgani.
+ * Ro'yxat avvalgidek: qaysi vagon qayerda, poyezd tarkibi bayroqlar bilan.
  */
 import { useEffect, useMemo, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
-import { CaretDownIcon, CaretUpIcon, MagnifyingGlassIcon, SealCheckIcon, TrainIcon } from '@phosphor-icons/react';
+import { ArrowRightIcon, CaretDownIcon, CaretUpIcon, MagnifyingGlassIcon, SealCheckIcon, TrainIcon, XIcon } from '@phosphor-icons/react';
+import { LISTING_LABELS, type Rju, type WagonType } from '@yuksaroy/domain';
 import { Link } from '@/i18n/navigation';
 import { ApiError, api } from '@/lib/api';
-import { uzDateTime } from '@/lib/format';
+import { rjuLabel, uzDate, uzDateTime } from '@/lib/format';
 import { openOut } from '@/lib/open-out';
+import { useLang } from '@/components/kabinet/bits';
 
 type Wagon = {
   no: string; station: string; mtu: string; op: string; loaded: boolean; cargo: string; dest: string; from: string; loadDate: string;
@@ -21,7 +27,17 @@ type Wagon = {
 type Park = { org: { id: string; name: string }; park: { company: string; ref: number; count: number; wagons: Wagon[] }; idleDays: number };
 type TrainWagon = { no: string; owner: string; company: string; country: string; loaded: boolean; cargo: string };
 type Train = { ix: string; count: number; station: string; wagons: TrainWagon[] };
+type Count = { here: number; near: number };
+type Req = {
+  id: string; no: string; title: string; direction: string | null; fromText: string | null; toText: string | null; cargoName: string | null;
+  wagonType: string | null; wagonsCount: number | null; loadDate: string | null; createdAt: string; offersCount: number;
+  empty: Count; coming: Count; fromRju: Rju | null; offered: boolean;
+};
+type DestRow = { dest: string; rju: Rju | null; wagons: number; cargo: string[]; requestsHere: number; requestsNear: number; nos: string[] };
+type StationRow = { station: string; rju: Rju | null; empty: number; types: Record<string, number>; maxIdle: number | null; requestsHere: number; requestsNear: number; nos: string[] };
+type Matches = { requests: Req[]; dests: DestRow[]; stations: StationRow[]; open: number };
 type Filter = 'all' | 'loaded' | 'empty' | 'inTrain' | 'idle';
+type Tab = 'match' | 'back' | 'empty' | 'list';
 
 /** Davlat bayrog'i oddiy chiziqlar bilan: emoji bayroq Windows'da ikki harf bo'lib chiqadi. */
 const FLAG: Record<string, { bg: string; title: string }> = {
@@ -47,34 +63,19 @@ export function FleetView({ orgHref, card, external }: { orgHref: string; card: 
   const locale = useLocale();
   const [data, setData] = useState<Park | null>(null);
   const [err, setErr] = useState<string | null>(null);
-  const [f, setF] = useState<Filter>('all');
-  const [q, setQ] = useState('');
-  const [shown, setShown] = useState(PAGE);
-  const [open, setOpen] = useState<string | null>(null);
-  const [trains, setTrains] = useState<Record<string, Train | 'busy' | 'err'>>({});
+  const [m, setM] = useState<Matches | 'err' | null>(null);
+  const [tab, setTab] = useState<Tab>('match');
+  const [only, setOnly] = useState<{ label: string; nos: string[] } | null>(null);
 
   useEffect(() => {
-    api<Park>('/fleet/me').then(setData).catch((e) => setErr(e instanceof ApiError ? (e.body?.code ?? 'generic') : 'generic'));
+    api<Park>('/fleet/me')
+      .then((p) => {
+        setData(p);
+        // Mos so'rovlar park bilan bir manbadan: park ochilmasa so'ralmaydi
+        api<Matches>('/fleet/matches').then(setM).catch(() => setM('err'));
+      })
+      .catch((e) => setErr(e instanceof ApiError ? (e.body?.code ?? 'generic') : 'generic'));
   }, []);
-
-  const ws = data?.park.wagons ?? [];
-  const idleDays = data?.idleDays ?? 3;
-  const isIdle = (w: Wagon) => !w.loaded && !w.train && (w.idleDays ?? 0) >= idleDays;
-  const list = useMemo(() => {
-    const k = key(q);
-    return ws.filter((w) => (f === 'all' || (f === 'loaded' ? w.loaded : f === 'empty' ? !w.loaded : f === 'inTrain' ? !!w.train : isIdle(w)))
-      && (!k || w.no.includes(k) || key(w.station).includes(k) || key(w.dest).includes(k)));
-  }, [ws, f, q]);
-
-  function toggleTrain(w: Wagon) {
-    const id = `${w.no}:${w.train}`;
-    setOpen(open === id ? null : id);
-    if (trains[w.train] && trains[w.train] !== 'err') return;
-    setTrains((p) => ({ ...p, [w.train]: 'busy' }));
-    api<Train>(`/fleet/train/${encodeURIComponent(w.train)}`)
-      .then((tr) => setTrains((p) => ({ ...p, [w.train]: tr })))
-      .catch(() => setTrains((p) => ({ ...p, [w.train]: 'err' })));
-  }
 
   if (err === 'FLEET_NONE') {
     return (
@@ -88,16 +89,24 @@ export function FleetView({ orgHref, card, external }: { orgHref: string; card: 
   if (err) return <p role="alert" className="rounded-card border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{t(`errors.${['FLEET_NOT_CONFIGURED', 'FLEET_UPSTREAM'].includes(err) ? err : 'generic'}`)}</p>;
   if (!data) return <p className="text-sm text-muted">{t('title')}</p>;
 
+  const ws = data.park.wagons;
   const n = { total: ws.length, loaded: ws.filter((w) => w.loaded).length, empty: ws.filter((w) => !w.loaded).length, inTrain: ws.filter((w) => w.train).length };
-  const idleN = ws.filter(isIdle).length;
-  const mine = key(data.park.company);
-  const FILTERS: Filter[] = ['all', 'loaded', 'empty', 'inTrain', 'idle'];
+  const mm = m && m !== 'err' ? m : null;
+  const TABS: { k: Tab; n: number | null }[] = [
+    { k: 'match', n: mm ? mm.requests.length : null },
+    { k: 'back', n: mm ? mm.dests.length : null },
+    { k: 'empty', n: mm ? mm.stations.length : null },
+    { k: 'list', n: ws.length },
+  ];
+  const showReqs = (label: string, nos: string[]) => { setOnly({ label, nos }); setTab('match'); };
 
   return (
     <div>
-      <p className="inline-flex items-center gap-1 rounded-full bg-teal-soft px-2.5 py-1 text-xs font-semibold text-teal-ink"><SealCheckIcon size={14} weight="fill" aria-hidden="true" />{t('verified')}</p>
-      <p className="mt-2 text-sm font-semibold">{data.org.name}</p>
-      {data.park.ref ? <p className="text-xs text-muted">{t('asOf', { at: uzDateTime(new Date(data.park.ref).toISOString(), locale) })}</p> : null}
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+        <p className="inline-flex items-center gap-1 rounded-full bg-teal-soft px-2.5 py-1 text-xs font-semibold text-teal-ink"><SealCheckIcon size={14} weight="fill" aria-hidden="true" />{t('verified')}</p>
+        <p className="text-sm font-semibold">{data.org.name}</p>
+      </div>
+      {data.park.ref ? <p className="mt-1 text-xs text-muted">{t('asOf', { at: uzDateTime(new Date(data.park.ref).toISOString(), locale) })}</p> : null}
 
       <div className="mt-4 grid grid-cols-4 gap-2 text-center">
         {(['total', 'loaded', 'empty', 'inTrain'] as const).map((k) => (
@@ -105,13 +114,185 @@ export function FleetView({ orgHref, card, external }: { orgHref: string; card: 
         ))}
       </div>
 
+      <div role="tablist" aria-label={t('title')} className="no-scrollbar -mx-4 mt-4 flex gap-1.5 overflow-x-auto px-4">
+        {TABS.map(({ k, n: c }) => (
+          <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => { setTab(k); if (k !== 'match') setOnly(null); }}
+            className={`flex min-h-10 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-sm font-semibold ${tab === k ? 'border-navy bg-navy text-white' : 'border-line bg-white'}`}>
+            {t(`tab.${k}`)}
+            {c != null ? <span className={`rounded-full px-1.5 font-mono text-[11px] tabular-nums ${tab === k ? 'bg-white/20' : 'bg-sand'}`}>{c}</span> : null}
+          </button>
+        ))}
+      </div>
+
+      <div className="mt-4">
+        {tab === 'list' ? <ParkList data={data} card={card} /> : m === 'err' ? (
+          <p role="alert" className="text-sm text-red-700">{t('matchFailed')}</p>
+        ) : !mm ? <p className="text-sm text-muted">{t('matchLoading')}</p> : tab === 'match' ? (
+          <Requests m={mm} card={card} only={only} clear={() => setOnly(null)} />
+        ) : tab === 'back' ? (
+          <Dests rows={mm.dests} card={card} show={showReqs} />
+        ) : (
+          <Stations rows={mm.stations} card={card} show={showReqs} idleDays={data.idleDays} />
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** Mos so'rov kartasi: qayerdan qayerga, yuk, qancha vagon va operatorning qaysi vagonlari mos. */
+function Requests({ m, card, only, clear }: { m: Matches; card: string; only: { label: string; nos: string[] } | null; clear: () => void }) {
+  const t = useTranslations('fleet');
+  const locale = useLocale();
+  const lang = useLang();
+  const list = only ? m.requests.filter((r) => only.nos.includes(r.no)) : m.requests;
+  return (
+    <div>
+      <p className="text-sm text-muted">{t('matchLead', { open: m.open, n: m.requests.length })}</p>
+      {only ? (
+        <button type="button" onClick={clear} className="mt-2 inline-flex min-h-9 items-center gap-1.5 rounded-full bg-sand px-3 text-xs font-semibold">
+          {t('onlyFor', { label: only.label })} <XIcon size={12} aria-hidden="true" />
+        </button>
+      ) : null}
+      {list.length === 0 ? <p className="mt-3 rounded-xl bg-sand p-3 text-sm text-muted">{t('matchEmpty')}</p> : null}
+      <ul className="mt-3 space-y-2">
+        {list.map((r) => {
+          const chips: [string, number, string][] = [
+            ['emptyHere', r.empty.here, 'bg-teal text-white'], ['emptyNear', r.empty.near, 'bg-teal-soft text-teal-ink'],
+            ['comingHere', r.coming.here, 'bg-navy text-white'], ['comingNear', r.coming.near, 'bg-sand text-navy'],
+          ];
+          return (
+            <li key={r.id} className={`${card} p-3`}>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="font-mono text-sm font-bold">{r.no}</span>
+                {r.direction ? <span className="rounded-full bg-sand px-2 py-0.5 text-[11px] font-semibold">{t(`dir.${r.direction}`)}</span> : null}
+                <span className="ml-auto text-xs text-muted">{t('offersN', { n: r.offersCount })}</span>
+              </div>
+              <p className="mt-1 text-sm font-semibold">{r.fromText} <span className="text-muted">→</span> {r.toText}</p>
+              <p className="text-xs text-muted">
+                {[r.cargoName, r.wagonType ? LISTING_LABELS[lang].wagonType[r.wagonType as WagonType] : '', r.wagonsCount ? t('wagonsN', { n: r.wagonsCount }) : '',
+                  r.loadDate ? t('loadOn', { d: uzDate(r.loadDate, locale) }) : '', r.fromRju ? t('mtu', { name: rjuLabel(r.fromRju) }) : ''].filter(Boolean).join(' · ')}
+              </p>
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {chips.filter(([, c]) => c > 0).map(([k, c, cls]) => (
+                  <span key={k} className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${cls}`}>{t(`chip.${k}`, { n: c })}</span>
+                ))}
+              </div>
+              <Link href={`/tg/rail/${r.no}`} className={`mt-3 flex min-h-11 items-center justify-center gap-1.5 rounded-full text-sm font-semibold ${r.offered ? 'border border-line bg-white' : 'bg-teal text-white'}`}>
+                {r.offered ? t('offeredSee') : t('offer')} <ArrowRightIcon size={14} aria-hidden="true" />
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
+function ReqButton({ here, near, nos, label, show }: { here: number; near: number; nos: string[]; label: string; show: (label: string, nos: string[]) => void }) {
+  const t = useTranslations('fleet');
+  if (!nos.length) return <p className="mt-2 text-xs text-muted">{t('noReqs')}</p>;
+  return (
+    <button type="button" onClick={() => show(label, nos)} className="mt-2 flex min-h-11 w-full items-center gap-2 rounded-xl bg-teal-soft px-3 text-left text-sm text-teal-ink">
+      <span className="flex-1"><b>{t('reqs', { n: nos.length })}</b>{' '}<span className="text-xs">{[here ? t('reqHere', { n: here }) : '', near ? t('reqNear', { n: near }) : ''].filter(Boolean).join(', ')}</span></span>
+      <ArrowRightIcon size={16} aria-hidden="true" />
+    </button>
+  );
+}
+
+/** Teskari yuk: tushirishga ketayotgan vagonlar manzil bo'yicha. */
+function Dests({ rows, card, show }: { rows: DestRow[]; card: string; show: (label: string, nos: string[]) => void }) {
+  const t = useTranslations('fleet');
+  if (!rows.length) return <p className="rounded-xl bg-sand p-3 text-sm text-muted">{t('backEmpty')}</p>;
+  return (
+    <div>
+      <p className="text-sm text-muted">{t('backLead')}</p>
+      <ul className="mt-3 space-y-2">
+        {rows.map((d) => (
+          <li key={d.dest} className={`${card} p-3`}>
+            <div className="flex items-baseline gap-2">
+              <p className="min-w-0 flex-1 truncate text-sm font-bold">{d.dest}</p>
+              <span className="shrink-0 font-mono text-sm font-bold tabular-nums">{t('wagonsN', { n: d.wagons })}</span>
+            </div>
+            <p className="truncate text-xs text-muted">{[d.rju ? t('mtu', { name: rjuLabel(d.rju) }) : '', d.cargo.join(', ')].filter(Boolean).join(' · ')}</p>
+            <ReqButton here={d.requestsHere} near={d.requestsNear} nos={d.nos} label={d.dest} show={show} />
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/** Bo'sh vagonlar stansiya bo'yicha: eng uzoq turganlari oldinda. */
+function Stations({ rows, card, show, idleDays }: { rows: StationRow[]; card: string; show: (label: string, nos: string[]) => void; idleDays: number }) {
+  const t = useTranslations('fleet');
+  const lang = useLang();
+  if (!rows.length) return <p className="rounded-xl bg-sand p-3 text-sm text-muted">{t('emptyNone')}</p>;
+  const typeName = (k: string) => (k === 'OTHER' ? t('typeOther') : LISTING_LABELS[lang].wagonType[k as WagonType] ?? k);
+  return (
+    <div>
+      <p className="text-sm text-muted">{t('emptyLead')}</p>
+      <ul className="mt-3 space-y-2">
+        {rows.map((s) => (
+          <li key={s.station} className={`${card} p-3`}>
+            <div className="flex items-baseline gap-2">
+              <p className="min-w-0 flex-1 truncate text-sm font-bold">{s.station}</p>
+              <span className="shrink-0 font-mono text-sm font-bold tabular-nums">{t('emptyN', { n: s.empty })}</span>
+            </div>
+            <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs">
+              {s.rju ? <span className="text-muted">{t('mtu', { name: rjuLabel(s.rju) })}</span> : null}
+              {Object.entries(s.types).map(([k, c]) => <span key={k} className="rounded-full bg-sand px-2 py-0.5">{typeName(k)} {c}</span>)}
+              {s.maxIdle != null && s.maxIdle >= idleDays ? <span className="rounded-full bg-amber-soft px-2 py-0.5 font-semibold text-amber-ink">{t('maxIdle', { n: Math.floor(s.maxIdle) })}</span> : null}
+            </div>
+            <ReqButton here={s.requestsHere} near={s.requestsNear} nos={s.nos} label={s.station} show={show} />
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/** Park ro'yxati: har vagon qayerda, holati, poyezd tarkibi bayroqlar bilan. */
+function ParkList({ data, card }: { data: Park; card: string }) {
+  const t = useTranslations('fleet');
+  const [f, setF] = useState<Filter>('all');
+  const [q, setQ] = useState('');
+  const [shown, setShown] = useState(PAGE);
+  const [open, setOpen] = useState<string | null>(null);
+  const [trains, setTrains] = useState<Record<string, Train | 'busy' | 'err'>>({});
+
+  const ws = data.park.wagons;
+  const idleDays = data.idleDays;
+  const list = useMemo(() => {
+    const k = key(q);
+    const idle = (w: Wagon) => !w.loaded && !w.train && (w.idleDays ?? 0) >= idleDays;
+    return ws.filter((w) => (f === 'all' || (f === 'loaded' ? w.loaded : f === 'empty' ? !w.loaded : f === 'inTrain' ? !!w.train : idle(w)))
+      && (!k || w.no.includes(k) || key(w.station).includes(k) || key(w.dest).includes(k)));
+  }, [ws, f, q, idleDays]);
+  const isIdle = (w: Wagon) => !w.loaded && !w.train && (w.idleDays ?? 0) >= idleDays;
+
+  function toggleTrain(w: Wagon) {
+    const id = `${w.no}:${w.train}`;
+    setOpen(open === id ? null : id);
+    if (trains[w.train] && trains[w.train] !== 'err') return;
+    setTrains((p) => ({ ...p, [w.train]: 'busy' }));
+    api<Train>(`/fleet/train/${encodeURIComponent(w.train)}`)
+      .then((tr) => setTrains((p) => ({ ...p, [w.train]: tr })))
+      .catch(() => setTrains((p) => ({ ...p, [w.train]: 'err' })));
+  }
+
+  const idleN = ws.filter(isIdle).length;
+  const mine = key(data.park.company);
+  const FILTERS: Filter[] = ['all', 'loaded', 'empty', 'inTrain', 'idle'];
+
+  return (
+    <div>
       {idleN ? (
-        <button type="button" onClick={() => { setF('idle'); setShown(PAGE); }} className="mt-3 w-full rounded-xl border border-amber/40 bg-amber-soft p-3 text-left text-sm text-amber-ink">
+        <button type="button" onClick={() => { setF('idle'); setShown(PAGE); }} className="w-full rounded-xl border border-amber/40 bg-amber-soft p-3 text-left text-sm text-amber-ink">
           {t('idleBanner', { n: idleN, days: idleDays })}
         </button>
       ) : null}
 
-      <label className="relative mt-4 block">
+      <label className="relative mt-3 block">
         <MagnifyingGlassIcon size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" aria-hidden="true" />
         <input value={q} onChange={(e) => { setQ(e.target.value); setShown(PAGE); }} placeholder={t('searchPh')} aria-label={t('searchPh')}
           className="min-h-11 w-full rounded-full border border-line bg-white pl-9 pr-4 text-sm" />

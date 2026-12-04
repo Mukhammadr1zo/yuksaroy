@@ -10,7 +10,10 @@
  */
 import { ForbiddenException, Injectable, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import { PrismaService } from '../../common/prisma.service';
+import { stationKey } from '@yuksaroy/domain';
 import { DRailwayClient } from '../wagon/d-railway.client';
+import { visible } from '../market/market.controller';
+import { destRows, matchRequests, stationRows, type MatchRequest, type Place } from './fleet.match';
 
 export type FleetWagon = {
   no: string; station: string; mtu: string; op: string; loaded: boolean; cargo: string; dest: string; from: string; loadDate: string;
@@ -55,6 +58,46 @@ export class FleetService {
     const t = await this.call(() => this.upstream.json<Train>(`/api/v1/ys-fleet/train/${encodeURIComponent(ix)}`));
     if (!t) throw new NotFoundException({ code: 'TRAIN_NOT_FOUND' });
     return t;
+  }
+
+  /**
+   * Mos so'rovlar: ochiq temir yo'l so'rovlari (vagon kerak, o'ziniki emas) operatorning bo'sh vagonlari
+   * va tushirishga ketayotgan vagonlari bilan solishtiriladi. Qo'shimcha: manzillar va bo'sh vagon stansiyalari.
+   */
+  async matches(userId: string) {
+    const { park } = await this.park(userId);
+    const [rows, resolve] = await Promise.all([
+      this.prisma.marketRequest.findMany({
+        where: { ...visible(), board: 'RAIL', isDemo: false, createdById: { not: userId }, OR: [{ needs: { has: 'WAGONS' } }, { needs: { isEmpty: true } }] },
+        orderBy: { createdAt: 'desc' }, take: 300,
+        select: {
+          id: true, no: true, title: true, direction: true, fromText: true, toText: true, cargoName: true, wagonType: true, wagonsCount: true,
+          loadDate: true, createdAt: true, _count: { select: { offers: true } }, offers: { where: { providerUserId: userId }, select: { id: true }, take: 1 },
+        },
+      }),
+      this.resolver(),
+    ]);
+    const mine = new Set(rows.filter((r) => r.offers.length).map((r) => r.id));
+    const reqs: MatchRequest[] = rows.map(({ _count, offers: _o, ...r }) => ({ ...r, offersCount: _count.offers }));
+    return {
+      requests: matchRequests(park.wagons, reqs, resolve).slice(0, 50).map((m) => ({ ...m, offered: mine.has(m.id) })),
+      dests: destRows(park.wagons, reqs, resolve),
+      stations: stationRows(park.wagons, reqs, resolve),
+      open: reqs.length,
+    };
+  }
+
+  /** Stansiya nomi (lotin yoki kirill) -> MTU. Jadval 1 soat keshda: stansiyalar kam o'zgaradi. */
+  private stations: { at: number; map: Map<string, Place> } | null = null;
+  private async resolver() {
+    if (!this.stations || Date.now() - this.stations.at > 3_600_000) {
+      const list = await this.prisma.station.findMany({ select: { id: true, nameUz: true, nameRu: true, rju: true } });
+      const map = new Map<string, Place>();
+      for (const s of list) for (const n of [s.nameRu, s.nameUz]) { const k = stationKey(n); if (k && !map.has(k)) map.set(k, { id: s.id, rju: s.rju }); }
+      this.stations = { at: Date.now(), map };
+    }
+    const map = this.stations.map;
+    return (name: string | null | undefined) => map.get(stationKey(name)) ?? null;
   }
 
   /** Admin: spravkadagi kompaniya nomlari (bog'lash uchun). */

@@ -26,6 +26,12 @@ export class FleetController {
     return this.fleet.park(userId);
   }
 
+  /** Mos so'rovlar: bo'sh vagonlar va teskari yuk (tushirishga ketayotgan vagonlar) uchun. */
+  @Get('fleet/matches')
+  matches(@CurrentUserId() userId: string) {
+    return this.fleet.matches(userId);
+  }
+
   /** Poyezd tarkibi: faqat operatorning o'z vagoni turgan poyezd. */
   @Get('fleet/train/:ix')
   train(@CurrentUserId() userId: string, @Param('ix') ix: string) {
