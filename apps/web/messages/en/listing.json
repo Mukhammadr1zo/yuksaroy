@@ -131,7 +131,9 @@
       "demoNote": "This is a sample listing: it shows how the site works and is not a real offer. No phone or chat.",
       "cargoCta": "Post your cargo and carriers will name their own price",
       "urgentCta": "Need equipment like this? Leave an urgent request",
-      "viewsShort": "{count, plural, one {# view} other {# views}}"
+      "viewsShort": "{count, plural, one {# view} other {# views}}",
+      "score": "Score",
+      "scoreHint": "Built from client ratings, completeness, reply speed and company verification"
     },
     "reviews": {
       "formTitle": "Leave a review",

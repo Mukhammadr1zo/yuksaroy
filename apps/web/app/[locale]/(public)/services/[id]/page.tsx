@@ -6,6 +6,7 @@ import { Link } from '@/i18n/navigation';
 import { sapiOrNull } from '@/lib/server-api';
 import { som, uzDate } from '@/lib/format';
 import { ProfileReviews } from '@/components/market/ProfileReviews';
+import { ScoreBadge } from '@/components/catalog/ScoreBadge';
 import { pageMeta } from '@/lib/seo';
 import type { ServiceProfileCard } from '@/lib/types-market';
 import { KycBadge } from '@/components/catalog/KycBadge';
@@ -55,9 +56,9 @@ export default async function ServiceProfilePage({ params }: Params) {
       </div>
       {/* 0-100 ball: baholar, to'liqlik, javob tezligi, tasdiq (domain businessScore) */}
       {p.score != null && !p.isDemo ? (
-        <p className="mt-2 inline-flex items-center gap-2 rounded-full bg-teal-soft px-3 py-1 text-sm font-semibold text-teal-ink" title={tp('scoreHint')}>
-          {tp('score')}: <span className="font-mono tabular-nums">{p.score}/100</span>
-          {p.ratingCount ? <span className="font-mono text-xs tabular-nums">★ {(p.ratingAvg ?? 0).toFixed(1)} · {p.ratingCount}</span> : null}
+        <p className="mt-2 flex flex-wrap items-center gap-2">
+          <ScoreBadge score={p.score} />
+          {p.ratingCount ? <span className="font-mono text-xs tabular-nums text-navy">★ {(p.ratingAvg ?? 0).toFixed(1)} · {p.ratingCount}</span> : null}
         </p>
       ) : null}
       {p.owner ? <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted">{p.owner}{p.ownerOrg ? <KycBadge kyc={p.ownerOrg.kyc as KycStatus} /> : null}</p> : null}

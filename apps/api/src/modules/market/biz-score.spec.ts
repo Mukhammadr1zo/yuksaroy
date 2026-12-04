@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { businessScore, cleanDetails, cleanPrices, medianHours, profileCompleteness } from '@yuksaroy/domain';
+import { businessScore, cleanDetails, cleanPrices, listingCompleteness, medianHours, profileCompleteness } from '@yuksaroy/domain';
 
 // Biznes balli (egasi 2026-12-05): baho 50, to'liqlik 20, javob tezligi 20, tasdiq 10.
 describe('businessScore', () => {
@@ -42,5 +42,18 @@ describe('ekspeditor tafsilotlari va narxlar', () => {
   it('javob tezligi medianasi soatda', () => {
     expect(medianHours([3_600_000, 7_200_000, 36_000_000])).toBe(2);
     expect(medianHours([])).toBeNull();
+  });
+});
+
+describe("e'lon to'liqligi", () => {
+  it("vagon e'loni: tavsif, surat, narx, telefon va vagon maydonlari", () => {
+    const full = { kind: 'WAGON', description: 'x'.repeat(80), photos: ['a', 'b', 'c'], priceTiyin: 100n, contactPhone: '+998901234567', wagonType: 'GONDOLA', capacityT: 69, year: 2015, condition: 'GOOD' };
+    expect(listingCompleteness(full)).toBe(1);
+    expect(listingCompleteness({ kind: 'WAGON' })).toBe(0);
+  });
+  it("mashina e'lonida hudud yoki yo'nalish yetadi", () => {
+    const base = { kind: 'TRUCK', truckType: 'TENT', tonnage: 20 };
+    expect(listingCompleteness({ ...base, serviceRegions: ['UZ-TK'] })).toBeCloseTo(3 / 8);
+    expect(listingCompleteness({ ...base, routes: [{ from: 'UZ-TK', to: 'UZ-SA' }] })).toBeCloseTo(3 / 8);
   });
 });

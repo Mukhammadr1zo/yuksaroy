@@ -121,3 +121,25 @@ export function medianHours(gapsMs: number[]): number | null {
   const m = a.length % 2 ? a[(a.length - 1) / 2] : (a[a.length / 2 - 1] + a[a.length / 2]) / 2;
   return Math.round((m / 3_600_000) * 10) / 10;
 }
+
+/**
+ * E'lon to'liqligi 0..1 (vagon egasi, avto tashuvchi, manevr lokomotivi): mijoz qaror qilish uchun nimani ko'radi.
+ * Ball (businessScore) shu bilan e'lon sahifasida hisoblanadi.
+ */
+export function listingCompleteness(l: {
+  kind: string; description?: string | null; photos?: string[]; priceTiyin?: bigint | number | null; contactPhone?: string | null;
+  year?: number | null; condition?: string | null; model?: string | null; wagonType?: string | null; capacityT?: number | null;
+  truckType?: string | null; tonnage?: number | null; serviceRegions?: string[]; routes?: unknown;
+}): number {
+  const checks = [
+    (l.description ?? '').trim().length >= 60,
+    (l.photos ?? []).length >= 1,
+    (l.photos ?? []).length >= 3,
+    l.priceTiyin != null,
+    !!l.contactPhone,
+  ];
+  if (l.kind === 'WAGON') checks.push(!!l.wagonType, l.capacityT != null, l.year != null, !!l.condition);
+  else if (l.kind === 'TRUCK') checks.push(!!l.truckType, l.tonnage != null, (l.serviceRegions ?? []).length > 0 || (Array.isArray(l.routes) && l.routes.length > 0));
+  else checks.push(!!l.model, l.year != null, !!l.condition);
+  return checks.filter(Boolean).length / checks.length;
+}
