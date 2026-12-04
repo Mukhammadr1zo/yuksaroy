@@ -4,10 +4,9 @@
 import { useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { ArrowRightIcon, ArrowSquareOutIcon } from '@phosphor-icons/react';
-import { Link, usePathname, useRouter } from '@/i18n/navigation';
+import { Link } from '@/i18n/navigation';
 import { routing, type Locale } from '@/i18n/routing';
-import { api } from '@/lib/api';
-import type { Me } from '@/lib/types-auth';
+import { useSetLang } from '@/components/tg/lang';
 import { haptic, useTg } from '@/components/tg/TgProvider';
 import { BTN_GHOST, CARD, CHIP, PhoneCard } from '@/components/tg/bits';
 
@@ -17,19 +16,18 @@ export default function TgProfilePage() {
   const t = useTranslations('tg.profile');
   const { tg, me, needsPhone, setMe, logout } = useTg();
   const locale = useLocale() as Locale;
-  const router = useRouter();
-  const pathname = usePathname();
+  const setLang = useSetLang(setMe);
   const [busy, setBusy] = useState(false);
   if (!me) return null;
   const initials = (me.fullName ?? '').split(/\s+/).map((w) => w[0]).filter(Boolean).slice(0, 2).join('').toUpperCase();
   const username = tg?.initDataUnsafe.user?.username;
 
+  // Bosh sahifadagi til tugmasi va birinchi kirish ekrani bilan bitta yo'l: profil + qurilma + URL
   async function setLocale(l: Locale) {
     if (l === locale || busy) return;
-    haptic(); setBusy(true);
-    try { setMe(await api<Me>('/auth/me', { method: 'PATCH', body: JSON.stringify({ locale: l }) })); } catch { /* til faqat URL da o'zgaradi */ }
+    setBusy(true);
+    await setLang(l);
     setBusy(false);
-    router.replace(pathname, { locale: l });
   }
   const open = (path: string) => { haptic(); tg?.openLink(`${window.location.origin}${locale === 'uz' ? '' : `/${locale}`}${path}`); };
   const out = async () => { haptic('medium'); await logout(); tg?.close(); };
