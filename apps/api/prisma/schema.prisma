@@ -69,6 +69,7 @@ model User {
   subscriptions Subscription[]
   paywallHits   PaywallHit[]
   serviceProfiles ServiceProfile[]
+  profileReviews  ServiceProfileReview[]
   marketRequests  MarketRequest[]
   wagonSearches   WagonSearch[]
   watches         Watch[]
@@ -1078,7 +1079,18 @@ model ServiceProfile {
   priceNote       String? // "kelishiladi", "1 hujjat 150 000 so'm" kabi erkin matn
   contactPhone    String? // raqamning o'zi obunachiga GET /contacts orqali
   photos          String[]      @default([]) // o'z serverimizdagi suratlar (guvohnoma, ish namunasi); e'lon bilan bir xil qoida
-  status          String        @default("ACTIVE") // ACTIVE | HIDDEN | BLOCKED (BLOCKED: admin yashirgan, egasi qaytara olmaydi)
+  /// PENDING (yangi, admin tekshiradi) | ACTIVE | HIDDEN | REJECTED (sabab reviewNote da) | BLOCKED (admin yashirgan, egasi qaytara olmaydi)
+  status          String        @default("PENDING")
+  reviewNote      String?
+  /// Ekspeditor tafsilotlari: { countries, cargo, wagonTypes, wagonSource, routes: [{ from, to, days }] } (domain cleanDetails)
+  details         Json?
+  /// Narx ro'yxati: [{ name, priceTiyin, unit }] (domain cleanPrices); bo'sh = narx kelishiladi
+  prices          Json?
+  /// Mijoz baholari (ServiceProfileReview dan qayta hisoblanadi) va 0-100 ball (domain businessScore)
+  ratingAvg       Float?
+  ratingCount     Int           @default(0)
+  score           Int           @default(0)
+  reviews         ServiceProfileReview[]
   isDemo          Boolean       @default(false)
   createdAt       DateTime      @default(now()) @db.Timestamptz(3)
   updatedAt       DateTime      @updatedAt @db.Timestamptz(3)
@@ -1086,6 +1098,24 @@ model ServiceProfile {
   @@unique([userId, serviceType]) // bir odamda har xizmat turidan bitta profil: tekshiruv bazada, poyga bo'lmaydi
   @@index([serviceType, status, createdAt])
   @@index([userId])
+  @@index([status, score])
+}
+
+/// Xizmat profiliga mijoz bahosi: bir odam bir profilga bitta baho, egasi o'ziga baho qo'ya olmaydi.
+model ServiceProfileReview {
+  id        String         @id @default(cuid())
+  profileId String
+  profile   ServiceProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  rating    Int // 1..5
+  text      String? // <= 1000 belgi
+  reply     String?
+  repliedAt DateTime?      @db.Timestamptz(3)
+  createdAt DateTime       @default(now()) @db.Timestamptz(3)
+
+  @@unique([profileId, userId])
+  @@index([profileId, createdAt])
 }
 
 /// Bozor so'rovi: xizmat so'rovi (SERVICE) yoki yuk e'loni (CARGO). /urgent shaklida:

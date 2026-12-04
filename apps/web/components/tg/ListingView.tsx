@@ -1,4 +1,5 @@
 import { getLocale, getTranslations } from 'next-intl/server';
+import { ScoreBadge } from '@/components/catalog/ScoreBadge';
 import { LISTING_LABELS, SEARCH_LABELS, type SearchLang } from '@yuksaroy/domain';
 import { redirect } from '@/i18n/navigation';
 import { sapiOrNull } from '@/lib/server-api';
@@ -56,6 +57,7 @@ export async function TgListingView({ slug, section }: { slug: string; section: 
       </div>
       <h1 className="font-display mt-2 text-xl font-bold">{l.title}</h1>
       <p className="mt-1 text-sm text-muted">{[regionName(l.regionCode, lang), l.year, l.model].filter(Boolean).join(' · ')}</p>
+      {l.score != null ? <ScoreBadge score={l.score} className="mt-2" /> : null}
 
       {/* Botdagi ochilish ham sanalsin: veb sahifasi bilan bir xil mayoq, aks holda
           shaxsiy e'lon egasi botdan kelgan tashriflarni umuman ko'rmaydi */}

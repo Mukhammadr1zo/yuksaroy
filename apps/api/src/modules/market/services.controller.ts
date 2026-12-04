@@ -3,8 +3,8 @@ import {
 } from '@nestjs/common';
 import { ApiCookieAuth, ApiTags } from '@nestjs/swagger';
 import { Prisma } from '@prisma/client';
-import { ArrayMaxSize, IsArray, IsIn, IsInt, IsOptional, IsString, Matches, Max, MaxLength, Min } from 'class-validator';
-import { LISTING, MARKET, REGIONS, SERVICE_TYPES, normalizePhone, type ServiceType } from '@yuksaroy/domain';
+import { ArrayMaxSize, IsArray, IsIn, IsInt, IsObject, IsOptional, IsString, Matches, Max, MaxLength, Min } from 'class-validator';
+import { BIZ, LISTING, MARKET, REGIONS, SERVICE_TYPES, cleanDetails, cleanPrices, normalizePhone, type ServiceType } from '@yuksaroy/domain';
 import { PHOTO_URL } from '../../common/file-url';
 import { AuditService } from '../../common/audit.service';
 import { IpBucket } from '../../common/ip-bucket';
@@ -24,6 +24,10 @@ class ProfileDto {
   /** Faqat o'z serverimizdagi surat: begona manzil sahifada chizilmasin */
   @IsOptional() @IsArray() @ArrayMaxSize(LISTING.maxPhotos) @Matches(PHOTO_URL, { each: true }) @MaxLength(500, { each: true }) photos?: string[];
   @IsOptional() @IsString() orgId?: string;
+  /** Ekspeditor tafsilotlari (davlatlar, yuklar, vagonlar, yo'nalishlar): domain cleanDetails tozalaydi */
+  @IsOptional() @IsObject() details?: Record<string, unknown>;
+  /** Narx ro'yxati: [{ name, priceTiyin, unit }], bo'sh = narx kelishiladi */
+  @IsOptional() @IsArray() @ArrayMaxSize(BIZ.maxPrices) prices?: unknown[];
 }
 /** Tahrirda hamma maydon ixtiyoriy; tur o'zgarmaydi (bir tur = bir profil). */
 class PatchProfileDto {
@@ -35,20 +39,27 @@ class PatchProfileDto {
   @IsOptional() @IsString() @MaxLength(20) contactPhone?: string;
   @IsOptional() @IsArray() @ArrayMaxSize(LISTING.maxPhotos) @Matches(PHOTO_URL, { each: true }) @MaxLength(500, { each: true }) photos?: string[];
   @IsOptional() @IsIn(['ACTIVE', 'HIDDEN']) status?: 'ACTIVE' | 'HIDDEN';
+  @IsOptional() @IsObject() details?: Record<string, unknown>;
+  @IsOptional() @IsArray() @ArrayMaxSize(BIZ.maxPrices) prices?: unknown[];
+}
+class ReviewDto {
+  @IsInt() @Min(1) @Max(5) rating!: number;
+  @IsOptional() @IsString() @MaxLength(1000) text?: string;
 }
 
 type Row = {
   id: string; userId: string; orgId: string | null; serviceType: string; title: string; description: string; regions: string[];
   experienceYears: number | null; priceNote: string | null; contactPhone: string | null; status: string; isDemo: boolean; createdAt: Date; updatedAt: Date;
+  details?: unknown; prices?: unknown; reviewNote?: string | null; ratingAvg?: number | null; ratingCount?: number; score?: number;
   user: { fullName: string | null }; org: { name: string; slug: string | null; kycStatus: string } | null;
 };
 const INCLUDE = { user: { select: { fullName: true } }, org: { select: { name: true, slug: true, kycStatus: true } } } as const;
 
 /** Ochiq karta: telefon yo'q (hasPhone), tavsif qisqartirilgan; full = to'liq tavsif. Egasi uchun withPhone. */
 export function profileView(p: Row, full = false, withPhone = false) {
-  const { contactPhone, user, org, ...rest } = p;
+  const { contactPhone, user, org, reviewNote, details, prices, ...rest } = p;
   return {
-    ...rest, description: full ? p.description : p.description.slice(0, 240),
+    ...rest, details: cleanDetails(details), prices: cleanPrices(prices), ...(withPhone ? { reviewNote: reviewNote ?? null } : {}), description: full ? p.description : p.description.slice(0, 240),
     hasPhone: !!contactPhone?.trim(), ...(withPhone ? { contactPhone } : {}),
     owner: org?.name ?? user.fullName ?? null, ownerOrg: org ? { name: org.name, slug: org.slug, kyc: org.kycStatus } : null,
   };
@@ -82,7 +93,7 @@ export class ServicesController {
     };
     const [total, rows] = await Promise.all([
       this.prisma.serviceProfile.count({ where }),
-      this.prisma.serviceProfile.findMany({ where, include: INCLUDE, orderBy: [{ isDemo: 'asc' }, { createdAt: 'desc' }, { id: 'desc' }], skip: (p - 1) * take, take }),
+      this.prisma.serviceProfile.findMany({ where, include: INCLUDE, orderBy: [{ isDemo: 'asc' }, { score: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }], skip: (p - 1) * take, take }),
     ]);
     // Butun sahifaga bitta guruhlash so'rovi: profil boshiga so'rov yuborilmaydi
     const done = await this.market.doneCounts(rows.map((r) => r.userId));
@@ -93,7 +104,46 @@ export class ServicesController {
   @Get('mine') @UseGuards(JwtGuard) @ApiCookieAuth('ys_access')
   async mine(@CurrentUserId() userId: string) {
     const rows = await this.prisma.serviceProfile.findMany({ where: { userId }, include: INCLUDE, orderBy: { createdAt: 'asc' } });
-    return { items: rows.map((r) => profileView(r, true, true)) };
+    // Egasi ballning qaysi qismini oshirish mumkinligini ko'radi
+    const items = [];
+    for (const r of rows) items.push({ ...profileView(r, true, true), scoreInfo: await this.market.rescoreProfile(r.id) });
+    return { items };
+  }
+
+  @Get(':id/reviews')
+  async reviews(@Param('id') id: string) {
+    const rs = await this.prisma.serviceProfileReview.findMany({ where: { profileId: id, profile: { status: 'ACTIVE' } }, include: { user: { select: { fullName: true } } }, orderBy: { createdAt: 'desc' }, take: 50 });
+    return { items: rs.map((r) => ({ id: r.id, rating: r.rating, text: r.text, reply: r.reply, createdAt: r.createdAt, author: r.user.fullName?.split(' ')[0] ?? null })) };
+  }
+
+  /** Baho huquqi: shu ijrochini o'z so'roviga tanlagan (AWARDED) mijoz. Soxta baho bo'lmasin: e'lon izohlaridagi qoida bilan bir ma'no. */
+  private async canReview(userId: string, providerUserId: string) {
+    if (userId === providerUserId) return false;
+    return (await this.prisma.marketOffer.count({ where: { providerUserId, status: 'AWARDED', request: { createdById: userId } } })) > 0;
+  }
+
+  @Get(':id/reviews/mine') @UseGuards(JwtGuard) @ApiCookieAuth('ys_access')
+  async myReview(@CurrentUserId() userId: string, @Param('id') id: string) {
+    const p = await this.prisma.serviceProfile.findFirst({ where: { id, status: 'ACTIVE' }, select: { userId: true } });
+    if (!p) throw new NotFoundException({ code: 'PROFILE_NOT_FOUND' });
+    const already = await this.prisma.serviceProfileReview.findUnique({ where: { profileId_userId: { profileId: id, userId } }, select: { id: true, rating: true, text: true } });
+    return { canReview: !already && (await this.canReview(userId, p.userId)), already };
+  }
+
+  /** Baho: bir odam bir profilga bitta (qayta yozsa yangilanadi), egasi o'ziga qo'ya olmaydi. */
+  @Post(':id/reviews') @UseGuards(JwtGuard) @ApiCookieAuth('ys_access') @HttpCode(201)
+  async review(@CurrentUserId() userId: string, @Param('id') id: string, @Body() dto: ReviewDto) {
+    const p = await this.prisma.serviceProfile.findFirst({ where: { id, status: 'ACTIVE' }, select: { userId: true } });
+    if (!p) throw new NotFoundException({ code: 'PROFILE_NOT_FOUND' });
+    if (p.userId === userId) throw new ForbiddenException({ code: 'SELF_REVIEW' });
+    if (!(await this.canReview(userId, p.userId))) throw new ForbiddenException({ code: 'REVIEW_NOT_ALLOWED' });
+    const text = dto.text?.trim() || null;
+    await this.prisma.serviceProfileReview.upsert({ where: { profileId_userId: { profileId: id, userId } }, create: { profileId: id, userId, rating: dto.rating, text }, update: { rating: dto.rating, text } });
+    const agg = await this.prisma.serviceProfileReview.aggregate({ where: { profileId: id }, _avg: { rating: true }, _count: { _all: true } });
+    await this.prisma.serviceProfile.update({ where: { id }, data: { ratingAvg: agg._avg.rating, ratingCount: agg._count._all } });
+    await this.market.rescoreProfile(id);
+    await this.audit.log({ actorId: userId, action: 'service.profile.review', entity: 'ServiceProfile', entityId: id, meta: { rating: dto.rating } });
+    return { ok: true, ratingAvg: agg._avg.rating, ratingCount: agg._count._all };
   }
 
   @Get(':id')
@@ -114,7 +164,9 @@ export class ServicesController {
         data: {
           userId, orgId: await this.market.memberOrgId(userId, dto.orgId), serviceType: dto.serviceType, title: dto.title.trim(), description: dto.description.trim(),
           regions: [...new Set(dto.regions)], experienceYears: dto.experienceYears ?? null, priceNote: clean(dto.priceNote) ?? null, contactPhone: phoneOf(dto.contactPhone),
-          photos: dto.photos ?? [],
+          photos: dto.photos ?? [], status: 'PENDING',
+          // Yangi profil admin tasdig'igacha PENDING (bazadagi default): saytda ko'rinmaydi
+          details: cleanDetails(dto.details) as Prisma.InputJsonValue, prices: cleanPrices(dto.prices) as Prisma.InputJsonValue,
         },
         include: INCLUDE,
       });
@@ -125,12 +177,21 @@ export class ServicesController {
       throw e;
     }
     await this.audit.log({ actorId: userId, action: 'service.profile.create', entity: 'ServiceProfile', entityId: r.id, meta: { serviceType: r.serviceType } });
+    await this.market.rescoreProfile(r.id);
     return profileView(r, true, true);
   }
 
   @Patch(':id') @UseGuards(JwtGuard) @ApiCookieAuth('ys_access')
   async patch(@CurrentUserId() userId: string, @Param('id') id: string, @Body() dto: PatchProfileDto) {
-    await this.owned(userId, id);
+    const cur = await this.owned(userId, id);
+    // Egasi faqat tasdiqlangan profilni yashiradi yoki qayta ochadi: PENDING/REJECTED ni o'zi ACTIVE qila olmaydi.
+    // Rad etilgan profil tahrirlansa qayta tekshiruvga (PENDING) ketadi.
+    if (cur.status === 'BLOCKED') throw new ConflictException({ code: 'PROFILE_BLOCKED' });
+    let status: string | undefined;
+    if (dto.status === 'HIDDEN' && cur.status === 'ACTIVE') status = 'HIDDEN';
+    else if (dto.status === 'ACTIVE' && cur.status === 'HIDDEN') status = 'ACTIVE';
+    else if (dto.status) throw new ConflictException({ code: 'PROFILE_STATUS', status: cur.status });
+    if (!status && cur.status === 'REJECTED') status = 'PENDING';
     const r = await this.save(id, {
       ...(dto.title != null ? { title: dto.title.trim() || undefined } : {}),
       ...(dto.description != null ? { description: dto.description.trim() || undefined } : {}),
@@ -139,24 +200,30 @@ export class ServicesController {
       ...(dto.priceNote !== undefined ? { priceNote: clean(dto.priceNote) } : {}),
       ...(dto.contactPhone !== undefined ? { contactPhone: phoneOf(dto.contactPhone) } : {}),
       ...(dto.photos ? { photos: dto.photos } : {}),
-      ...(dto.status ? { status: dto.status } : {}),
+      ...(dto.details !== undefined ? { details: cleanDetails(dto.details) as Prisma.InputJsonValue } : {}),
+      ...(dto.prices !== undefined ? { prices: cleanPrices(dto.prices) as Prisma.InputJsonValue } : {}),
+      ...(status ? { status } : {}),
     });
+    await this.market.rescoreProfile(id);
     await this.audit.log({ actorId: userId, action: 'service.profile.update', entity: 'ServiceProfile', entityId: id, meta: { status: dto.status ?? null } });
     return profileView(r, true, true);
   }
 
   @Post(':id/hide') @UseGuards(JwtGuard) @ApiCookieAuth('ys_access') @HttpCode(200)
   async hide(@CurrentUserId() userId: string, @Param('id') id: string) {
-    await this.owned(userId, id);
+    const cur = await this.owned(userId, id);
+    if (cur.status === 'BLOCKED') throw new ConflictException({ code: 'PROFILE_BLOCKED' });
+    if (cur.status !== 'ACTIVE' && cur.status !== 'HIDDEN') throw new ConflictException({ code: 'PROFILE_STATUS', status: cur.status });
     const r = await this.save(id, { status: 'HIDDEN' });
     await this.audit.log({ actorId: userId, action: 'service.profile.hide', entity: 'ServiceProfile', entityId: id });
     return profileView(r, true, true);
   }
 
   private async owned(userId: string, id: string) {
-    const r = await this.prisma.serviceProfile.findUnique({ where: { id }, select: { userId: true } });
+    const r = await this.prisma.serviceProfile.findUnique({ where: { id }, select: { userId: true, status: true } });
     if (!r) throw new NotFoundException({ code: 'PROFILE_NOT_FOUND' });
     if (r.userId !== userId) throw new ForbiddenException({ code: 'NOT_OWNER' });
+    return r;
   }
 
   /**
@@ -165,7 +232,7 @@ export class ServicesController {
    */
   private async save(id: string, data: Prisma.ServiceProfileUpdateInput) {
     try {
-      return await this.prisma.serviceProfile.update({ where: { id, status: { in: ['ACTIVE', 'HIDDEN'] } }, data, include: INCLUDE });
+      return await this.prisma.serviceProfile.update({ where: { id, status: { in: ['ACTIVE', 'HIDDEN', 'PENDING', 'REJECTED'] } }, data, include: INCLUDE });
     } catch (e) {
       if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2025') throw new ConflictException({ code: 'PROFILE_BLOCKED' });
       throw e;

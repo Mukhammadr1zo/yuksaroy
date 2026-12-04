@@ -101,7 +101,7 @@ export function BusinessPanel({ me }: { me: Me }) {
     { key: 'terminal', href: '/dashboard/terminals', site: true, Icon: WarehouseIcon, show: has('TERMINAL') },
     { key: 'fleet', href: '/tg/fleet', Icon: TrainIcon, show: has('ASSET_OWNER') },
     { key: 'truck', href: '/tg/listings/new', Icon: TruckIcon, show: has('CARRIER') },
-    { key: 'service', href: '/dashboard/market?tab=profile', site: true, Icon: StampIcon, show: has('FORWARDER') || has('DECLARANT') },
+    { key: 'service', href: '/tg/service', Icon: StampIcon, show: has('FORWARDER') || has('DECLARANT') },
   ];
   return (
     <section className="mt-4">
@@ -135,17 +135,18 @@ export function BusinessSteps({ me }: { me: Me }) {
   const { setMe } = useTg();
   const kinds = (me.bizKinds ?? []) as BizKind[];
   const [org, setOrg] = useState<OrgRow['org'] | null | undefined>(undefined);
-  const [have, setHave] = useState<Partial<Record<BizKind, boolean>>>({});
+  const [have, setHave] = useState<Partial<Record<BizKind, boolean | 'wait'>>>({});
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
     api<OrgRow[]>('/orgs/mine').then((r) => setOrg(r.find((m) => m.org.stir)?.org ?? r[0]?.org ?? null)).catch(() => setOrg(null));
-    const ok = (k: BizKind, p: Promise<boolean>) => p.then((v) => setHave((h) => ({ ...h, [k]: v }))).catch(() => setHave((h) => ({ ...h, [k]: false })));
+    const ok = (k: BizKind, p: Promise<boolean | 'wait'>) => p.then((v) => setHave((h) => ({ ...h, [k]: v }))).catch(() => setHave((h) => ({ ...h, [k]: false })));
     if (kinds.includes('TERMINAL')) ok('TERMINAL', api<unknown[]>('/terminals/mine').then((r) => Array.isArray(r) && r.length > 0));
     if (kinds.includes('ASSET_OWNER')) ok('ASSET_OWNER', api('/fleet/me').then(() => true));
     if (kinds.includes('CARRIER')) ok('CARRIER', api<{ kind: string }[]>('/listings/mine').then((r) => r.some((l) => l.kind === 'TRUCK')));
     const svc = kinds.includes('FORWARDER') || kinds.includes('DECLARANT');
-    if (svc) ok('FORWARDER', api<{ items: unknown[] }>('/services/profiles/mine').then((r) => r.items.length > 0));
+    // Tasdiqlangan profil = bajarildi, tekshiruvdagi = kutilmoqda
+    if (svc) ok('FORWARDER', api<{ items: { status: string }[] }>('/services/profiles/mine').then((r) => r.items.some((i) => i.status === 'ACTIVE' || i.status === 'HIDDEN') ? true : r.items.some((i) => i.status === 'PENDING') ? 'wait' as const : false));
   }, [kinds.join(',')]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const kyc = org?.kycStatus;
@@ -157,7 +158,7 @@ export function BusinessSteps({ me }: { me: Me }) {
     ...(kinds.includes('TERMINAL') ? [{ key: 'terminal', state: have.TERMINAL ? 'done' : 'todo', href: '/dashboard/terminals', site: true } as Step] : []),
     ...(kinds.includes('ASSET_OWNER') ? [{ key: 'fleet', state: have.ASSET_OWNER ? 'done' : 'todo', href: '/tg/fleet' } as Step] : []),
     ...(kinds.includes('CARRIER') ? [{ key: 'truck', state: have.CARRIER ? 'done' : 'todo', href: '/tg/listings/new' } as Step] : []),
-    ...(kinds.includes('FORWARDER') || kinds.includes('DECLARANT') ? [{ key: 'service', state: have.FORWARDER ? 'done' : 'todo', href: '/dashboard/market?tab=profile', site: true } as Step] : []),
+    ...(kinds.includes('FORWARDER') || kinds.includes('DECLARANT') ? [{ key: 'service', state: have.FORWARDER === true ? 'done' : have.FORWARDER === 'wait' ? 'wait' : 'todo', href: '/tg/service' } as Step] : []),
   ];
   if (org === undefined) return <div className="h-24 animate-pulse rounded-card bg-line/60" />;
   const doneN = steps.filter((s) => s.state === 'done').length;

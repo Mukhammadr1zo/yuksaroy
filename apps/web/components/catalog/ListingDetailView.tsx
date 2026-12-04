@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation';
 import { getLocale, getTranslations } from 'next-intl/server';
+import { ScoreBadge } from './ScoreBadge';
 import { EyeIcon } from '@phosphor-icons/react/dist/ssr';
 import { Link } from '@/i18n/navigation';
 import { LISTING_LABELS, LISTING_OWNER_LABELS, SEARCH_LABELS, formatSom, type SearchLang } from '@yuksaroy/domain';
@@ -130,6 +131,7 @@ export async function ListingDetailView({ slug, section }: { slug: string; secti
             {/* Egasi o'zi yozgan javob muddati emas, o'lchangani: qachon kirgani va
                 kelgan yozishmalarning nechtasiga javob bergani. Ikkalasi ham bo'lmasa
                 (yangi egada shunday) qator umuman chizilmaydi */}
+            {l.score != null ? <div className="mt-4"><ScoreBadge score={l.score} /></div> : null}
             {l.signal?.seen || l.signal?.replied ? (
               <div className="mt-4 space-y-1.5 border-t border-line/70 pt-3 text-xs">
                 {l.signal?.seen ? (

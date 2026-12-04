@@ -77,6 +77,44 @@
       "chosenLead": "Buyurtmachi sizni tanladi va raqamini ulashdi. Raqamni ko'rish uchun tugmani bosing.",
       "chosenNoPhone": "Buyurtmachi sizni tanladi, lekin raqamini ulashmadi. U siz bilan o'zi bog'lanishi mumkin.",
       "myOfferTitle": "Sizning taklifingiz"
+    },
+    "profile": {
+      "score": "Ball",
+      "scoreHint": "Mijoz baholari, profil to'liqligi, javob tezligi va tasdiqlangan kompaniyadan yig'iladi",
+      "countries": "Agentlari bor davlatlar",
+      "cargo": "Qaysi yuklar",
+      "wagons": "Vagon turlari",
+      "src": {
+        "OWN": "o'z vagonlari",
+        "LEASE": "ijara",
+        "BOTH": "o'z va ijara"
+      },
+      "routes": "Yo'nalishlar",
+      "days": "{n} kun",
+      "prices": "Narx ro'yxati",
+      "order": "Buyurtma berish",
+      "unit": {
+        "WAGON": "vagon",
+        "TON": "tonna",
+        "CONTAINER": "konteyner",
+        "TRIP": "reys",
+        "DOC": "hujjat",
+        "HOUR": "soat",
+        "DAY": "kun",
+        "SERVICE": "xizmat"
+      },
+      "reviews": "Baholar",
+      "summary": "{avg} · {count} baho",
+      "none": "Baho hali yo'q",
+      "emptyBody": "Hali baho yo'q. Bu ijrochini so'roviga tanlagan mijoz birinchi bo'lib baholaydi.",
+      "formTitle": "Baho bering",
+      "formHint": "Siz bu ijrochini so'rovingizga tanlagansiz, shuning uchun baho qoldira olasiz.",
+      "placeholder": "Xizmat qanday bo'ldi? (ixtiyoriy)",
+      "send": "Yuborish",
+      "sending": "Yuborilmoqda",
+      "failed": "Saqlab bo'lmadi, qayta urinib ko'ring.",
+      "thanks": "Bahoyingiz uchun rahmat.",
+      "anonymous": "Mijoz"
     }
   }
 }

@@ -67,6 +67,23 @@ type Owner = { isDemo?: boolean; orgId: string | null; ownerUserId: string | nul
  * Tashkilot egasida signal butun tashkilot bo'yicha: uning terminallariga kelgan
  * yozishmalar ham sanaladi. Savol "shu e'lon" emas, "shu sotuvchi javob beradimi".
  */
+/**
+ * Javob tezligi (biznes balli uchun, 2026-12-05): so'nggi 180 kundagi yozishmalarda mijoz xabaridan egasi tarafining
+ * birinchi javobigacha soatlar medianasi. Javobsiz yozishma "hozirgacha kutmoqda" deb sanaladi: javob bermaslik ballni
+ * tushiradi, betaraf qolmaydi. Yozishma yo'q bo'lsa null (ballda yarim).
+ */
+export async function ownerReplyHours(prisma: PrismaService, l: Owner): Promise<number | null> {
+  if (l.isDemo) return null;
+  const to = l.orgId ? Prisma.sql`i."toOrgId" = ${l.orgId}` : l.ownerUserId ? Prisma.sql`i."toUserId" = ${l.ownerUserId}` : null;
+  if (!to) return null;
+  const [r] = await prisma.$queryRaw<{ h: number | null }[]>(Prisma.sql`
+    SELECT percentile_cont(0.5) WITHIN GROUP (ORDER BY EXTRACT(EPOCH FROM (COALESCE(f.t, now()) - i."createdAt")) / 3600)::float AS h
+    FROM "Inquiry" i
+    LEFT JOIN LATERAL (SELECT MIN(m."createdAt") AS t FROM "InquiryMessage" m WHERE m."inquiryId" = i."id" AND m."fromUserId" <> i."fromUserId") f ON true
+    WHERE ${to} AND i."createdAt" >= now() - interval '180 days'`);
+  return r?.h == null ? null : Math.round(r.h * 10) / 10;
+}
+
 export async function ownerSignal(prisma: PrismaService, l: Owner, now = new Date()): Promise<OwnerSignal> {
   if (l.isDemo) return SIGNAL_NONE;
   const to = l.orgId

@@ -36,6 +36,8 @@ export interface ListingDetail extends ListingCard {
    * sahifa esa yiqilmaydi.
    */
   signal?: { seen: 'today' | 'week' | 'away' | null; replied: { of: number; answered: number } | null };
+  /** Biznes balli 0-100: faqat tafsilotda, namuna e'londa null */
+  score?: number | null;
 }
 export interface ListingSummary { cheapestTiyin: number | null; cheapestUnit: PriceUnit | null; onRequest: number; nearestKm: number | null; demo: number }
 export interface ListingPage { items: ListingCard[]; total: number; page: number; limit: number; summary: ListingSummary }
