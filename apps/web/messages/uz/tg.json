@@ -389,11 +389,10 @@
     },
     "tabs": {
       "home": "Asosiy",
-      "search": "Qidiruv",
-      "map": "Xarita",
       "my": "Ishlarim",
       "profile": "Profil",
-      "aria": "Asosiy bo'limlar"
+      "aria": "Asosiy bo'limlar",
+      "wagon": "Vagon"
     },
     "state": {
       "title": "Sahifa ochilmadi",
@@ -420,6 +419,20 @@
         "search": "Terminal topish",
         "urgent": "Shoshilinch so'rov",
         "listing": "E'lon berish"
+      },
+      "consults": "Konsultatsiya va Hamroh",
+      "rail": "Temir yo'l so'rovlarim",
+      "consult": "Konsultatsiya",
+      "hamroh": "Hamroh",
+      "cs": {
+        "INTAKE": "Ma'lumot yig'ilmoqda",
+        "CONFIRM": "Tasdiqlashingiz kutilmoqda",
+        "NEW": "Yangi",
+        "ACCEPTED": "Ishda",
+        "PRICED": "Narx taklif qilindi",
+        "AGREED": "Kelishildi",
+        "DONE": "Bajarildi",
+        "REJECTED": "Rad etildi"
       }
     },
     "rail": {

@@ -84,6 +84,56 @@ const Q_CONSULT_SERVICES: Record<Lang, string> = {
   en: 'What do you need advice on: tariff, finding wagons, customs, documents, route or something else?',
 };
 
+/**
+ * Tayyor javoblar (egasi 2026-12-05): savol ostida klaviatura tugmalari. Bosilsa oddiy matn bo'lib ketadi, mijoz
+ * xohlasa o'zi yozadi. Erkin javob kerak bo'lgan maydonlarda (ism, korxona, stansiyalar) tugma yo'q.
+ */
+const QUICK: Record<Lang, Partial<Record<Field, string[]>> & { servicesConsult: string[] }> = {
+  uz: {
+    cargo: ["Ko'mir", "Bug'doy", 'Sement', 'Neft mahsulotlari', 'Metall', 'Konteyner'],
+    volume: ['1-5 vagon', '5-20 vagon', "20 vagondan ko'p", 'Bilmayman'],
+    shipper: ["O'zimiz (yuqoridagi korxona)"],
+    consignee: ["O'zimiz (yuqoridagi korxona)", 'Hali aniq emas'],
+    timing: ['Shu hafta', 'Shu oy ichida', 'Har oy muntazam', 'Hali aniq emas'],
+    services: ['Hammasi', 'Vagon topish', 'Yuklash va tushirish', "Tarif to'lovi va hujjatlar"],
+    servicesConsult: ['Tarif', 'Vagon topish', 'Bojxona', 'Hujjatlar', 'Marshrut'],
+    docs: ['Hammasi tayyor', 'Qisman tayyor', "Hech biri yo'q", 'Bilmayman'],
+    problem: ['Vagon topolmayapman', 'Tarif qimmat', 'Vagon kechikyapti', 'Bojxonada turib qoldi', 'Shoshilinch emas'],
+  },
+  ru: {
+    cargo: ['Уголь', 'Пшеница', 'Цемент', 'Нефтепродукты', 'Металл', 'Контейнер'],
+    volume: ['1-5 вагонов', '5-20 вагонов', 'Больше 20 вагонов', 'Не знаю'],
+    shipper: ['Мы сами (компания выше)'],
+    consignee: ['Мы сами (компания выше)', 'Пока неизвестно'],
+    timing: ['На этой неделе', 'В этом месяце', 'Каждый месяц', 'Пока неизвестно'],
+    services: ['Все', 'Найти вагоны', 'Погрузка и выгрузка', 'Оплата тарифа и документы'],
+    servicesConsult: ['Тариф', 'Поиск вагонов', 'Таможня', 'Документы', 'Маршрут'],
+    docs: ['Все готово', 'Частично готово', 'Ничего нет', 'Не знаю'],
+    problem: ['Не могу найти вагоны', 'Дорогой тариф', 'Вагон задерживается', 'Застряли на таможне', 'Не срочно'],
+  },
+  en: {
+    cargo: ['Coal', 'Wheat', 'Cement', 'Oil products', 'Metal', 'Container'],
+    volume: ['1-5 wagons', '5-20 wagons', 'More than 20 wagons', 'Not sure'],
+    shipper: ['Us (the company above)'],
+    consignee: ['Us (the company above)', 'Not decided yet'],
+    timing: ['This week', 'This month', 'Every month', 'Not decided yet'],
+    services: ['Everything', 'Find wagons', 'Loading and unloading', 'Tariff payment and documents'],
+    servicesConsult: ['Tariff', 'Finding wagons', 'Customs', 'Documents', 'Route'],
+    docs: ['All ready', 'Partly ready', 'None yet', 'Not sure'],
+    problem: ['Cannot find wagons', 'Tariff is high', 'Wagon is delayed', 'Stuck at customs', 'Not urgent'],
+  },
+};
+
+/** Maydon uchun tayyor javoblar ikki ustunli qatorlarda; bo'lmasa undefined. */
+export function quick(f: Field | undefined, lang: Lang, kind: Kind): string[][] | undefined {
+  if (!f) return undefined;
+  const list = f === 'services' && kind === 'CONSULT' ? QUICK[lang].servicesConsult : QUICK[lang][f];
+  if (!list?.length) return undefined;
+  const rows: string[][] = [];
+  for (let i = 0; i < list.length; i += 2) rows.push(list.slice(i, i + 2));
+  return rows;
+}
+
 export const question = (f: Field, lang: Lang, kind: Kind): string => (f === 'services' && kind === 'CONSULT' ? Q_CONSULT_SERVICES[lang] : Q[lang][f]);
 
 /** Hali javob olinmagan maydonlar, so'rash tartibida. */

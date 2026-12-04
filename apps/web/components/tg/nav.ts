@@ -1,18 +1,21 @@
-// Mini App tab paneli: besh ildiz va har bir yo'l qaysi tabga tegishli. Yo'llar til prefiksisiz (usePathname shunday beradi).
-export type TabKey = 'home' | 'search' | 'map' | 'my' | 'profile';
+// Mini App tab paneli: to'rt ildiz va har bir yo'l qaysi tabga tegishli. Yo'llar til prefiksisiz (usePathname shunday beradi).
+// 2026-12-05 (egasi): Qidiruv va Xarita tab emas. Ular asosan terminallar uchun edi, terminallar endi alohida obuna, xizmatlarga
+// bosh sahifa plitkalaridan kiriladi. Eng ko'p ishlatiladigan vagon qidiruvi o'z tabini oldi.
+export type TabKey = 'home' | 'wagon' | 'my' | 'profile';
 
-export const TAB_ROOT: Record<TabKey, string> = { home: '/tg', search: '/tg/search', map: '/tg/map', my: '/tg/my', profile: '/tg/profile' };
+export const TAB_ROOT: Record<TabKey, string> = { home: '/tg', wagon: '/tg/wagon', my: '/tg/my', profile: '/tg/profile' };
 
-// Tartib muhim: /tg/urgent/... (tafsilot va takliflar) Ishlarimga, /tg/urgent o'zi (forma) esa bosh sahifaga tegishli
+// Tartib muhim: /tg/urgent/... (tafsilot va takliflar) Ishlarimga, /tg/urgent o'zi (forma) esa bosh sahifaga tegishli.
+// Temir yo'l so'rovi: forma (/tg/rail/new) bosh sahifada, ro'yxat va tafsilot Ishlarimda
 const RULES: [RegExp, TabKey][] = [
-  [/^\/tg\/(search|terminals|equipment|carriers|book|cargo)(\/|$)/, 'search'],
-  [/^\/tg\/map(\/|$)/, 'map'],
+  [/^\/tg\/(wagon|fleet)(\/|$)/, 'wagon'],
+  [/^\/tg\/rail\/new(\/|$)/, 'home'],
   [/^\/tg\/urgent\/./, 'my'],
-  [/^\/tg\/(my|orders|listings)(\/|$)/, 'my'],
+  [/^\/tg\/(my|orders|listings|rail)(\/|$)/, 'my'],
   [/^\/tg\/(profile|subscription)(\/|$)/, 'profile'],
 ];
 
-/** Yo'l -> tab. Tanilmagan yo'l (va /tg, /tg/wagon, /tg/urgent) bosh sahifa tabida. */
+/** Yo'l -> tab. Tanilmagan yo'l (qidiruv, xarita, katalog, /tg/urgent) bosh sahifa tabida. */
 export function tabOf(pathname: string): TabKey {
   const p = pathname.replace(/\/+$/, '') || '/';
   for (const [re, k] of RULES) if (re.test(p)) return k;
@@ -29,7 +32,7 @@ export const isTabRoot = (pathname: string) => Object.values(TAB_ROOT).includes(
 export function hasRealQuery(pathname: string, search: string) {
   const q = new URLSearchParams(search);
   q.delete('tgWebAppStartParam');
-  if (pathname.replace(/\/+$/, '') === TAB_ROOT.map) { q.delete('c'); q.delete('z'); }
+  if (pathname.replace(/\/+$/, '') === '/tg/map') { q.delete('c'); q.delete('z'); }
   let real = false;
   q.forEach((v) => { if (v) real = true; });
   return real;

@@ -17,6 +17,9 @@ import { UrgentStatusPill, useUrgentLabels } from '@/components/kabinet/UrgentBi
 import { ListingStatusPill } from '@/components/kabinet/bits';
 import { haptic } from '@/components/tg/TgProvider';
 import { BTN, BTN_GHOST, CARD, ListingThumb, LoadError, Skeleton, listingPrice, useLang } from '@/components/tg/bits';
+import { RailRow } from '@/components/tg/rail';
+import { BOT, useTg } from '@/components/tg/TgProvider';
+import type { MarketRequest, Paged } from '@/lib/types-market';
 
 // keep: bo'sh bo'lsa ham bo'lim ko'rinsinmi (xizmat ko'rsatuvchi tashkilotga "kelgan so'rov yo'q" degan qator kerak)
 type Got<T> = { items: T[]; keep?: boolean };
@@ -25,6 +28,10 @@ type St<T> = { s: 'load' } | { s: 'err' } | ({ s: 'ok' } & Got<T>);
 const loadOrders = () => api<Page<OrderCard>>('/orders?scope=client&limit=3').then((r) => ({ items: r.items }));
 const loadMine = () => api<unknown>('/urgent?scope=mine').then((r) => ({ items: asList<UrgentRequest>(r) }));
 const loadListings = () => api<OwnerListing[]>('/listings/mine').then((items) => ({ items }));
+// Temir yo'l so'rovlari va konsultatsiyalar (2026-12-05): tab paneli qisqargach hammasi Ishlarimda
+const loadRail = () => api<Paged<MarketRequest>>('/market/requests/mine?limit=50').then((r) => ({ items: r.items.filter((x) => x.board === 'RAIL') }));
+type Consult = { id: string; no: string; kind: 'CONSULT' | 'HAMROH'; status: string; summary: string | null; priceTiyin: number | null; createdAt: string };
+const loadConsults = () => api<Consult[]>('/consult/mine').then((items) => ({ items }));
 /**
  * Kelgan so'rovlar faqat xizmat ko'rsatuvchilarga. 403 yoki bo'sh javob bo'lsa bo'lim yashiriladi,
  * lekin tashkiloti bor foydalanuvchiga bo'sh qator ko'rsatiladi: u bo'lim borligini bilsin.
@@ -57,10 +64,12 @@ export default function TgMyPage() {
   const [mine, reMine] = useSection(loadMine);
   const [incoming, reIncoming] = useSection(loadIncoming);
   const [listings, reListings] = useSection(loadListings);
+  const [rail, reRail] = useSection(loadRail);
+  const [consults, reConsults] = useSection(loadConsults);
   const [allMine, setAllMine] = useState(false);
 
   // Bo'sh holat faqat to'rttasi ham kelib, hammasi bo'sh bo'lganda: yuklanish paytida "hech narsa yo'q" miltillamaydi
-  const all = [orders, mine, incoming, listings];
+  const all = [orders, mine, incoming, listings, rail, consults];
   const empty = all.every((x) => x.s === 'ok' && x.items.length === 0);
 
   return (
@@ -75,6 +84,14 @@ export default function TgMyPage() {
       </Link>
 
       {empty ? <EmptyHub /> : null}
+
+      <Block title={t('consults')} st={consults} retry={reConsults}>
+        {(items) => items.slice(0, 5).map((c) => <ConsultRow key={c.id} c={c} />)}
+      </Block>
+
+      <Block title={t('rail')} st={rail} retry={reRail} aside={<AllLink href="/tg/rail" title={t('rail')} />}>
+        {(items) => items.slice(0, 3).map((r) => <li key={r.id}><RailRow r={r} /></li>)}
+      </Block>
 
       <Block title={t('orders')} st={orders} retry={reOrders} aside={<AllLink href="/tg/orders" title={t('orders')} />}>
         {(items) => items.map((o) => <OrderRow key={o.no} o={o} />)}
@@ -201,6 +218,29 @@ function IncomingRow({ r }: { r: UrgentRequest }) {
         <p className="mt-1 truncate text-sm font-semibold">{L.kind[r.kind] ?? r.kind} · {L.region(r.regionCode)}{r.stationName ? ` · ${r.stationName}` : ''}</p>
         <p className="mt-0.5 truncate text-sm text-muted">{r.description}</p>
       </Link>
+    </li>
+  );
+}
+
+/** Konsultatsiya yoki Hamroh: yozishma botda davom etadi, shuning uchun qator botni ochadi. */
+function ConsultRow({ c }: { c: Consult }) {
+  const t = useTranslations('tg.my');
+  const locale = useLocale();
+  const { tg } = useTg();
+  const open = () => { haptic(); const u = `https://t.me/${BOT}`; if (tg) tg.openTelegramLink(u); else window.open(u, '_blank'); };
+  const st = t.has(`cs.${c.status}`) ? t(`cs.${c.status}`) : c.status;
+  return (
+    <li>
+      <button type="button" onClick={open} className={`${CARD} block w-full p-3 text-left active:bg-sand`}>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="font-mono text-sm font-bold">{c.no}</span>
+          <span className="rounded-full bg-teal-soft px-2.5 py-0.5 text-[11px] font-semibold text-teal-ink">{t(c.kind === 'HAMROH' ? 'hamroh' : 'consult')}</span>
+          <span className="rounded-full bg-sand px-2.5 py-0.5 text-[11px] font-semibold">{st}</span>
+          <span className="ml-auto font-mono text-xs text-muted">{uzDate(c.createdAt, locale)}</span>
+        </div>
+        {c.summary ? <p className="mt-1 line-clamp-2 text-xs text-muted">{c.summary.split('\n').slice(0, 3).join(' · ')}</p> : null}
+        {c.priceTiyin != null ? <p className="mt-1 font-mono text-sm font-semibold tabular-nums">{som(c.priceTiyin, locale)}</p> : null}
+      </button>
     </li>
   );
 }

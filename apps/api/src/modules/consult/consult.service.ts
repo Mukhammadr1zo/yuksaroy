@@ -4,12 +4,13 @@ import { formatSom } from '@yuksaroy/domain';
 import { env } from '../../common/env';
 import { PrismaService } from '../../common/prisma.service';
 import { PlatformAdmin } from '../organizations/application/platform-admin';
-import { T, fallbackStep, missing, parseAi, question, summaryOf, systemPrompt, type Brief, type Kind, type Lang } from './intake';
+import { T, fallbackStep, missing, parseAi, question, quick, summaryOf, systemPrompt, type Brief, type Kind, type Lang } from './intake';
 
 /** Bot yuboradigan xabar: kimga, matn (oddiy, HTML emas) va tugmalar (callback_data). */
 export type Btn = { text: string; data: string };
 export type Out = { chatId: string; text: string; buttons?: Btn[][] };
-export type BotReply = { handled: boolean; reply?: string; buttons?: Btn[][]; out?: Out[]; expect?: { mode: 'reply' | 'price'; id: string } };
+/** keyboard: savol ostidagi tayyor javoblar (oddiy klaviatura); removeKeyboard: eski tugmalarni yopish. */
+export type BotReply = { handled: boolean; reply?: string; buttons?: Btn[][]; keyboard?: string[][]; removeKeyboard?: boolean; out?: Out[]; expect?: { mode: 'reply' | 'price'; id: string } };
 
 /** Mijoz bilan yozishma davom etadigan holatlar (INTAKE va CONFIRM so'roq bosqichi). */
 const LIVE = ['INTAKE', 'CONFIRM', 'NEW', 'ACCEPTED', 'PRICED', 'AGREED'];
@@ -103,7 +104,8 @@ export class ConsultService {
     // AI javobi so'ralmagan maydonni so'ramasa ham, majburiy ro'yxat tugamaguncha so'roq davom etadi
     const msg = reply ?? question(left[0]!, lang, kind);
     await this.save(r.id, { brief, category, urgency, status: 'INTAKE' }, msg);
-    return { handled: true, reply: msg };
+    const kb = quick(left[0], lang, kind);
+    return { handled: true, reply: msg, ...(kb ? { keyboard: kb } : { removeKeyboard: true }) };
   }
 
   private async ask(r: Row, brief: Brief, lang: Lang, kind: Kind) {

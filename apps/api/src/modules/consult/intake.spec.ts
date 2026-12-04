@@ -43,3 +43,16 @@ describe("AI javobini tekshirish", () => {
     expect(parseAi('{"reply":""}')).toBeNull();
   });
 });
+
+describe("tayyor javob tugmalari", () => {
+  it("erkin javobli maydonda tugma yo'q, tanlovli maydonda ikki ustunli qatorlar", async () => {
+    const { quick } = await import('./intake');
+    expect(quick('name', 'uz', 'HAMROH')).toBeUndefined();
+    expect(quick('from', 'uz', 'HAMROH')).toBeUndefined();
+    const docs = quick('docs', 'uz', 'HAMROH')!;
+    expect(docs.every((row) => row.length <= 2)).toBe(true);
+    expect(docs.flat()).toContain('Bilmayman');
+    expect(quick('services', 'ru', 'CONSULT')!.flat()).toContain('Таможня');
+    expect(quick('services', 'ru', 'HAMROH')!.flat()).toContain('Все');
+  });
+});

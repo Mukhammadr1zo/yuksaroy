@@ -389,11 +389,10 @@
     },
     "tabs": {
       "home": "Home",
-      "search": "Search",
-      "map": "Map",
       "my": "My items",
       "profile": "Profile",
-      "aria": "Main sections"
+      "aria": "Main sections",
+      "wagon": "Wagon"
     },
     "state": {
       "title": "The page did not open",
@@ -420,6 +419,20 @@
         "search": "Find a terminal",
         "urgent": "Urgent request",
         "listing": "Post a listing"
+      },
+      "consults": "Advice and Hamroh",
+      "rail": "My rail requests",
+      "consult": "Advice",
+      "hamroh": "Hamroh",
+      "cs": {
+        "INTAKE": "Collecting details",
+        "CONFIRM": "Waiting for your confirmation",
+        "NEW": "New",
+        "ACCEPTED": "In progress",
+        "PRICED": "Price offered",
+        "AGREED": "Agreed",
+        "DONE": "Done",
+        "REJECTED": "Rejected"
       }
     },
     "rail": {
