@@ -591,7 +591,8 @@ async function ksDo(ctx: Context, r: KsReply) {
 async function ksStart(ctx: Context, kind: 'CONSULT' | 'HAMROH') {
   if (!ctx.chat || !ctx.from) return;
   const lang = langOf(ctx.from.language_code);
-  const r = await ks('start', { chatId: String(ctx.chat.id), lang, kind });
+  const name = [ctx.from.first_name, ctx.from.last_name].filter(Boolean).join(' ').slice(0, 80);
+  const r = await ks('start', { chatId: String(ctx.chat.id), lang, kind, name });
   return r ? ksDo(ctx, r) : ctx.reply(T[lang].down);
 }
 

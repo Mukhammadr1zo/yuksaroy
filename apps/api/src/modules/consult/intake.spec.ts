@@ -1,9 +1,23 @@
 import { describe, expect, it } from 'vitest';
-import { FIELDS, fallbackStep, missing, parseAi, question, summaryOf } from './intake';
+import { FIELDS, fallbackStep, hello, missing, parseAi, question, quick, summaryOf } from './intake';
 
 describe("konsultatsiya so'rovi: majburiy maydonlar", () => {
-  it("egasi so'ragan maydonlarning hammasi ro'yxatda: yuklash va tushirish stansiyasi, yuk, jo'natuvchi, qabul qiluvchi", () => {
-    for (const f of ['from', 'to', 'cargo', 'shipper', 'consignee', 'volume', 'company', 'phone'] as const) expect(FIELDS).toContain(f);
+  it("egasi so'ragan ma'lumotlar so'raladi: yo'nalish (yuklash va tushirish stansiyasi), yuk, jo'natuvchi va qabul qiluvchi", () => {
+    for (const f of ['route', 'cargo', 'parties', 'volume', 'company', 'phone'] as const) expect(FIELDS).toContain(f);
+    expect(question('route', 'uz', 'HAMROH')).toContain('Yuklash va tushirish');
+  });
+
+  it("qadamlar kam: ism so'ralmaydi, ko'p savolga tayyor tugma bor", () => {
+    expect(FIELDS).not.toContain('name' as never);
+    const withButtons = FIELDS.filter((f) => quick(f, 'uz', 'HAMROH'));
+    expect(withButtons.length).toBeGreaterThanOrEqual(7);
+  });
+
+  it("salomlashuv hurmat va minnatdorchilik bilan, ism bo'lsa ism bilan", () => {
+    const h = hello('uz', 'HAMROH', 'Avazbek Karimov');
+    expect(h).toContain('Assalomu alaykum, hurmatli Avazbek!');
+    expect(h).toContain('rahmat');
+    expect(hello('ru', 'CONSULT')).toContain('уважаемый клиент');
   });
 
   it("oddiy so'rovnoma: har javob navbatdagi bo'sh maydonga yoziladi, hammasi to'lguncha tugamaydi", () => {
@@ -17,24 +31,24 @@ describe("konsultatsiya so'rovi: majburiy maydonlar", () => {
   });
 
   it("Telegram orqali ma'lum telefon qayta so'ralmaydi", () => {
-    const b = fallbackStep(fallbackStep({ phone: '+998901234567' }, 'Avazbek'), 'Angren Ko\'mir MChJ');
-    expect(missing(b)[0]).toBe('from');
+    const b = fallbackStep({ phone: '+998901234567' }, "Angren Ko'mir MChJ, 301234567");
+    expect(missing(b)[0]).toBe('route');
   });
 
   it("maslahat so'rovida xizmatlar o'rniga masala so'raladi", () => {
     expect(question('services', 'uz', 'CONSULT')).toContain('maslahat');
-    expect(question('services', 'uz', 'HAMROH')).toContain('tarif');
+    expect(quick('services', 'uz', 'HAMROH')!.flat()).toContain("Tarif to'lovi va hujjatlar");
   });
 
-  it("xulosa faqat to'ldirilgan maydonlardan, mijoz tilida", () => {
-    expect(summaryOf({ from: 'Angren', to: 'Navoiy' }, 'ru')).toBe('Станция погрузки: Angren\nСтанция выгрузки: Navoiy');
+  it("xulosa faqat to'ldirilgan maydonlardan, mijoz tilida, ism birinchi", () => {
+    expect(summaryOf({ route: 'Angren - Navoiy', name: 'Avazbek' }, 'ru')).toBe('Имя: Avazbek\nМаршрут (погрузка - выгрузка): Angren - Navoiy');
   });
 });
 
 describe("AI javobini tekshirish", () => {
   it("JSON dan faqat ma'lum maydonlar olinadi, matn atrofidagi gap tashlanadi", () => {
-    const r = parseAi('Mana: {"reply":"Yuk nomi?","brief":{"from":"Almati-1","hack":"x","to":""},"category":"WAGON","urgency":"HIGH"}');
-    expect(r).toEqual({ reply: 'Yuk nomi?', brief: { from: 'Almati-1' }, category: 'WAGON', urgency: 'HIGH' });
+    const r = parseAi('Mana: {"reply":"Yuk nomi?","brief":{"route":"Almati-1 - Chuqursoy","hack":"x","cargo":""},"category":"WAGON","urgency":"HIGH"}');
+    expect(r).toEqual({ reply: 'Yuk nomi?', brief: { route: 'Almati-1 - Chuqursoy' }, category: 'WAGON', urgency: 'HIGH' });
   });
 
   it("noma'lum toifa va buzuq javob rad etiladi", () => {
@@ -47,8 +61,8 @@ describe("AI javobini tekshirish", () => {
 describe("tayyor javob tugmalari", () => {
   it("erkin javobli maydonda tugma yo'q, tanlovli maydonda ikki ustunli qatorlar", async () => {
     const { quick } = await import('./intake');
-    expect(quick('name', 'uz', 'HAMROH')).toBeUndefined();
-    expect(quick('from', 'uz', 'HAMROH')).toBeUndefined();
+    expect(quick('company', 'uz', 'HAMROH')).toBeUndefined();
+    expect(quick('route', 'uz', 'HAMROH')).toBeUndefined();
     const docs = quick('docs', 'uz', 'HAMROH')!;
     expect(docs.every((row) => row.length <= 2)).toBe(true);
     expect(docs.flat()).toContain('Bilmayman');

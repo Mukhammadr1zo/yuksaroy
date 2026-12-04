@@ -4,7 +4,7 @@ import { formatSom } from '@yuksaroy/domain';
 import { env } from '../../common/env';
 import { PrismaService } from '../../common/prisma.service';
 import { PlatformAdmin } from '../organizations/application/platform-admin';
-import { T, fallbackStep, missing, parseAi, question, quick, summaryOf, systemPrompt, type Brief, type Kind, type Lang } from './intake';
+import { T, fallbackStep, hello, missing, parseAi, question, quick, summaryOf, systemPrompt, type Brief, type Kind, type Lang } from './intake';
 
 /** Bot yuboradigan xabar: kimga, matn (oddiy, HTML emas) va tugmalar (callback_data). */
 export type Btn = { text: string; data: string };
@@ -42,21 +42,24 @@ export class ConsultService {
   // ── Mijoz ──
 
   /** Yangi so'rov: avvalgi tugallanmagan so'roq bekor qilinadi, birinchi savol qaytadi. */
-  async start(chatId: string, lang: Lang, kind: Kind): Promise<BotReply> {
+  async start(chatId: string, lang: Lang, kind: Kind, name?: string): Promise<BotReply> {
     const chat = BigInt(chatId);
     await this.prisma.consult.updateMany({ where: { chatId: chat, status: { in: ['INTAKE', 'CONFIRM'] } }, data: { status: 'CANCELLED' } });
     const link = await this.prisma.telegramLink.findUnique({ where: { chatId: chat }, select: { userId: true, user: { select: { phone: true, fullName: true } } } });
     const brief: Brief = {};
     if (link?.user.phone) brief.phone = link.user.phone;
+    // Ism so'ralmaydi: Telegram'dagi ism (yoki hisobdagi) salomlashuvga va xulosaga yoziladi
+    const who = (name ?? link?.user.fullName ?? '').trim().slice(0, 80);
+    if (who) brief.name = who;
     const [{ nextval }] = await this.prisma.$queryRaw<{ nextval: bigint }[]>`SELECT nextval('consult_no_seq')`;
     const no = `${kind === 'HAMROH' ? 'HM' : 'KS'}-${Number(nextval)}`;
-    const first = question(missing(brief)[0]!, lang, kind);
-    const hello = kind === 'HAMROH' ? T[lang].helloHamroh : T[lang].helloConsult;
-    const reply = `${hello}\n\n${first}`;
+    const firstField = missing(brief)[0]!;
+    const reply = `${hello(lang, kind, who)}\n\n${question(firstField, lang, kind)}`;
     await this.prisma.consult.create({
       data: { no, kind, chatId: chat, userId: link?.userId ?? null, lang, brief, messages: { create: [{ role: 'BOT', text: reply }] } },
     });
-    return { handled: true, reply };
+    const kb = quick(firstField, lang, kind);
+    return { handled: true, reply, ...(kb ? { keyboard: kb } : { removeKeyboard: true }) };
   }
 
   /** Mijoz matni: so'roq bosqichida keyingi savol, keyin esa mutaxassisga uzatiladi. Faol so'rov bo'lmasa handled: false. */
