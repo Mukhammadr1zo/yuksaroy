@@ -563,7 +563,7 @@ async function wagons(ctx: Context, list: { ok: string[]; bad: string[] }, lang:
 // API qaytargan xabarlarni (out) o'zi jo'natadi, chunki API dagi sendTelegram chatga soatiga 5 xabar bilan cheklangan.
 
 type KsBtn = { text: string; data: string };
-type KsReply = { handled: boolean; reply?: string; buttons?: KsBtn[][]; out?: { chatId: string; text: string; buttons?: KsBtn[][] }[]; expect?: { mode: 'reply' | 'price'; id: string } };
+type KsReply = { handled: boolean; reply?: string; buttons?: KsBtn[][]; keyboard?: string[][]; removeKeyboard?: boolean; out?: { chatId: string; text: string; buttons?: KsBtn[][] }[]; expect?: { mode: 'reply' | 'price'; id: string } };
 // Super admin "Javob yozish" yoki "Narx" bosgan: keyingi matni shu so'rovga ketadi (ponytail: xotirada, qayta ishga tushsa tugma qayta bosiladi)
 const adminMode = new Map<number, { mode: 'reply' | 'price'; id: string }>();
 const kb = (b?: KsBtn[][]) => (b?.length ? Markup.inlineKeyboard(b.map((row) => row.map((x) => Markup.button.callback(x.text, x.data)))) : undefined);
@@ -577,7 +577,11 @@ async function ks(path: string, body: Record<string, unknown>): Promise<KsReply 
 
 /** API javobini bajaradi: shu chatga javob, boshqalarga xabarlar, super admin rejimi. */
 async function ksDo(ctx: Context, r: KsReply) {
-  if (r.reply && ctx.chat) await ctx.reply(r.reply, kb(r.buttons));
+  // Tayyor javoblar oddiy klaviaturada: bosilgani matn bo'lib keladi. Tasdiqlash bosqichida inline tugmalar
+  const extra = r.buttons?.length ? kb(r.buttons)
+    : r.keyboard?.length ? Markup.keyboard(r.keyboard).resize().oneTime()
+      : r.removeKeyboard ? Markup.removeKeyboard() : undefined;
+  if (r.reply && ctx.chat) await ctx.reply(r.reply, extra);
   for (const o of r.out ?? []) {
     try { await bot.telegram.sendMessage(o.chatId, o.text, kb(o.buttons)); } catch (e) { console.error('bot: konsult xabari yetmadi', o.chatId, e instanceof Error ? e.message : e); }
   }
@@ -587,7 +591,8 @@ async function ksDo(ctx: Context, r: KsReply) {
 async function ksStart(ctx: Context, kind: 'CONSULT' | 'HAMROH') {
   if (!ctx.chat || !ctx.from) return;
   const lang = langOf(ctx.from.language_code);
-  const r = await ks('start', { chatId: String(ctx.chat.id), lang, kind });
+  const name = [ctx.from.first_name, ctx.from.last_name].filter(Boolean).join(' ').slice(0, 80);
+  const r = await ks('start', { chatId: String(ctx.chat.id), lang, kind, name });
   return r ? ksDo(ctx, r) : ctx.reply(T[lang].down);
 }
 
@@ -764,6 +769,22 @@ const CMD_DESC: Record<Lang, Record<(typeof CMD_ORDER)[number], string>> = {
  * Xato butun botni yiqitmaydi: ro'yxat eskirgan bo'lsa ham bot javob berishi kerak,
  * shuning uchun har chaqiruv o'z catch i bilan va faqat console ga yoziladi.
  */
+/** Bot profilidagi matn: short = profil ostida (120 belgigacha), long = START dan oldin ko'rinadigan oyna (512 gacha). */
+const BOT_ABOUT: Record<Lang, { short: string; long: string }> = {
+  uz: {
+    short: "Temir yo'l yuki: vagon qayerda, vagon va ekspeditor topish, Hamroh: yukni boshidan oxirigacha olib boramiz.",
+    long: "YukSaroy: temir yo'l yuki uchun yordamchi.\n\n- Vagon qayerda: raqamni yozing, stansiya va yuk chiqadi\n- Import, eksport, ichki: so'rov yozing, tasdiqlangan vagon egalari, ekspeditor va deklarantlar narx taklif qiladi\n- Hamroh: yukingizni topshiring, vagon, yuklash, tarif, hujjat va tushirishni biz olib boramiz\n- Mutaxassis maslahati\n\nBoshlash uchun START ni bosing.",
+  },
+  ru: {
+    short: 'Ж/д грузы: где вагон, поиск вагонов и экспедиторов, Hamroh: ведем перевозку от начала до конца.',
+    long: 'YukSaroy: помощник по ж/д грузам.\n\n- Где вагон: введите номер, увидите станцию и груз\n- Импорт, экспорт, внутренние: оставьте заявку, проверенные владельцы вагонов, экспедиторы и декларанты предложат цену\n- Hamroh: передайте груз, вагоны, погрузку, тариф, документы и выгрузку ведем мы\n- Консультация специалиста\n\nНажмите START, чтобы начать.',
+  },
+  en: {
+    short: 'Rail freight: where is my wagon, find wagons and forwarders, Hamroh: we run your shipment end to end.',
+    long: 'YukSaroy: your rail freight assistant.\n\n- Where is my wagon: type the number, see the station and cargo\n- Import, export, domestic: post a request, verified wagon owners, forwarders and customs brokers send prices\n- Hamroh: hand over the cargo, we handle wagons, loading, tariff, documents and unloading\n- Expert advice\n\nTap START to begin.',
+  },
+};
+
 const setCommands = async () => {
   for (const lang of [null, 'uz', 'ru', 'en'] as const) {
     const commands = CMD_ORDER.map((command) => ({ command, description: CMD_DESC[lang ?? 'uz'][command] }));
@@ -778,6 +799,16 @@ const setCommands = async () => {
    * ilovani bir bosishda ochsin). Faqat ommaviy https manzilda: aks holda Telegram rad etadi va
    * sukut "/" menyusi qoladi. Xato botni yiqitmaydi.
    */
+  // Bot profili tavsifi (egasi 2026-12-05): eskisi faqat "saytga kirish kodi" haqida edi
+  for (const lang of [null, 'uz', 'ru', 'en'] as const) {
+    const d = BOT_ABOUT[lang ?? 'uz'];
+    try {
+      await bot.telegram.setMyDescription(d.long, lang ?? undefined);
+      await bot.telegram.setMyShortDescription(d.short, lang ?? undefined);
+    } catch (e) {
+      console.error('bot: setMyDescription', lang ?? 'default', e);
+    }
+  }
   if (WEB_APP) {
     try {
       await bot.telegram.setChatMenuButton({ menuButton: { type: 'web_app', text: 'YukSaroy', web_app: { url: APP_URL } } });

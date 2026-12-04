@@ -53,7 +53,7 @@ describe('Hamroh: bot so\'rovi boshidan oxirigacha', () => {
     let r = s;
     for (let i = 0; i < FIELDS.length - 1; i++) r = await svc.message('100', `javob ${i}`);
     expect(consults[0]!.status).toBe('CONFIRM');
-    expect(r.reply).toContain("Yuklash stansiyasi");
+    expect(r.reply).toContain("Yo'nalish");
     expect(r.buttons![0]![0]!.data).toBe(`ks:ok:${consults[0]!.id}`);
 
     const ok = await svc.callback('100', `ks:ok:${consults[0]!.id}`);
