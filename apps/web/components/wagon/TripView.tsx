@@ -14,10 +14,14 @@ import type { WagonResult } from '@/lib/types-wagon';
 
 const day = (d: string | null, locale: string) => (d ? uzDate(d.slice(0, 10), locale) : '');
 
-export function TripView({ r, locale, subscribeHref }: { r: WagonResult; locale: string; subscribeHref: string }) {
+export function TripView({ r, locale, subscribeHref, history = true }: {
+  r: WagonResult; locale: string; subscribeHref: string;
+  /** Yo'l tarixi (qadamlar). Mini App'da yo'q (egasi 2026-12-05): u yerda faqat yuklangan stansiya, manzil va yuk */
+  history?: boolean;
+}) {
   const t = useTranslations('wagon.trip');
   const trip = r.trip ?? null;
-  const steps = r.timeline ?? [];
+  const steps = history ? r.timeline ?? [] : [];
 
   if (r.locked && !trip && !steps.length) {
     return (
