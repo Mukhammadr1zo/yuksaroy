@@ -390,11 +390,10 @@
     },
     "tabs": {
       "home": "Asosiy",
-      "search": "Qidiruv",
-      "map": "Xarita",
       "my": "Ishlarim",
       "profile": "Profil",
-      "aria": "Asosiy bo'limlar"
+      "aria": "Asosiy bo'limlar",
+      "wagon": "Vagon"
     },
     "state": {
       "title": "Sahifa ochilmadi",
@@ -421,6 +420,20 @@
         "search": "Terminal topish",
         "urgent": "Shoshilinch so'rov",
         "listing": "E'lon berish"
+      },
+      "consults": "Konsultatsiya va Hamroh",
+      "rail": "Temir yo'l so'rovlarim",
+      "consult": "Konsultatsiya",
+      "hamroh": "Hamroh",
+      "cs": {
+        "INTAKE": "Ma'lumot yig'ilmoqda",
+        "CONFIRM": "Tasdiqlashingiz kutilmoqda",
+        "NEW": "Yangi",
+        "ACCEPTED": "Ishda",
+        "PRICED": "Narx taklif qilindi",
+        "AGREED": "Kelishildi",
+        "DONE": "Bajarildi",
+        "REJECTED": "Rad etildi"
       }
     },
     "rail": {
@@ -550,6 +563,125 @@
       "checking": "Tekshirilmoqda",
       "notYet": "Kanalda sizni hali ko'rmadik. «Qo'shilish» ni bosing, kanalga obuna bo'ling va shu yerga qayting.",
       "igFirst": "Instagram sahifasini ham oching, keyin ilova ochiladi."
+    },
+    "audience": {
+      "title": "Siz kimsiz?",
+      "lead": "Ilovani siz uchun qulay qilib sozlaymiz. Keyin Profil bo'limida o'zgartirish mumkin.",
+      "client": "Mijoz",
+      "clientHint": "Yuk jo'nataman yoki qabul qilaman",
+      "clientItems": "Vagon qidirish, vagon va ekspeditor topish, Hamroh, maslahat",
+      "business": "Biznes",
+      "businessHint": "Xizmat ko'rsataman",
+      "businessItems": "Terminal, vagon, ekspeditor, deklarant, avto tashuv: mijozlardan so'rov olaman",
+      "later": "Fuqaro ham, korxona ham Mijoz profilidan foydalanadi.",
+      "kindsTitle": "Qanday xizmat ko'rsatasiz?",
+      "kindsLead": "Bir nechtasini tanlash mumkin. Shunga mos so'rovlar va amallar ko'rsatiladi.",
+      "kind": {
+        "TERMINAL": "Terminal egasi",
+        "ASSET_OWNER": "Vagon egasi yoki operator",
+        "FORWARDER": "Ekspeditor",
+        "DECLARANT": "Deklarant",
+        "CARRIER": "Avto tashuvchi, haydovchi"
+      },
+      "kindHint": {
+        "TERMINAL": "Tushirish, yuklash, saqlash",
+        "ASSET_OWNER": "Vagonlarni yuklashga beraman",
+        "FORWARDER": "Tashishni tashkil qilaman",
+        "DECLARANT": "Bojxona rasmiylashtiruvi",
+        "CARRIER": "Stansiyadan omborgacha"
+      },
+      "continue": "Davom etish",
+      "skip": "Keyinroq tanlayman",
+      "act": {
+        "incoming": "Kelgan so'rovlar",
+        "terminal": "Terminalimni qo'shish",
+        "fleet": "Mening vagonlarim",
+        "truck": "Mashinamni e'lon qilish",
+        "service": "Xizmat profilim"
+      },
+      "actHint": {
+        "incoming": "Temir yo'l yuki bo'yicha",
+        "terminal": "Admin tasdiqlagach ko'rinadi",
+        "fleet": "Qayerda, qaysi poyezdda",
+        "truck": "Yuk egalari ko'radi",
+        "service": "Mijozlar topishi uchun"
+      },
+      "profileType": "Profil turi",
+      "steps": {
+        "title": "Biznes profilingizni to'ldiring",
+        "complete": "Profil to'liq",
+        "completeHint": "Mijozlar sizni ko'radi va so'rov yuboradi. Ko'rish uchun bosing",
+        "waitHint": "Admin tekshirmoqda, odatda 1 ish kuni",
+        "rejected": "Rad etildi",
+        "kinds": {
+          "title": "Xizmat turlari",
+          "hint": "Qanday xizmat ko'rsatishingiz",
+          "cta": "Tanlash"
+        },
+        "phone": {
+          "title": "Telefon raqami",
+          "hint": "Mijozlar siz bilan bog'lanishi uchun",
+          "cta": "Raqamni ulash"
+        },
+        "company": {
+          "title": "Kompaniya va tasdiq",
+          "hint": "Nomi, STIR va viloyat: bitta ekran, darhol tekshiruvga",
+          "cta": "Kompaniyani qo'shish"
+        },
+        "terminal": {
+          "title": "Terminalingiz",
+          "hint": "Ma'lumotlarni kiriting, admin tasdiqlagach ko'rinadi",
+          "cta": "Terminal qo'shish"
+        },
+        "fleet": {
+          "title": "Vagon parkingiz",
+          "hint": "Vagonlaringizni ulang va kuzating",
+          "cta": "Ulash"
+        },
+        "truck": {
+          "title": "Mashinangiz e'loni",
+          "hint": "Yuk egalari sizni topishi uchun",
+          "cta": "E'lon berish"
+        },
+        "service": {
+          "title": "Xizmat profilingiz",
+          "hint": "Ekspeditor yoki deklarant sifatida",
+          "cta": "Profil ochish"
+        }
+      }
+    },
+    "company": {
+      "title": "Kompaniya",
+      "lead": "Bir marta to'ldiring: saqlashingiz bilan tekshiruvga ketadi, tasdiqlangach mijozlar sizni «Tasdiqlangan» belgisi bilan ko'radi.",
+      "name": "Kompaniya nomi",
+      "namePh": "Masalan, Angren Logistik MChJ",
+      "stir": "STIR",
+      "stirHint": "9 ta raqam. Admin uni soliq reestrida tekshiradi",
+      "region": "Viloyat",
+      "address": "Manzil",
+      "addressPh": "Shahar, ko'cha, uy",
+      "bank": "Bank rekvizitlari",
+      "bankHint": "Ixtiyoriy: hisob-faktura uchun. Keyin ham kiritish mumkin",
+      "director": "Rahbar F.I.Sh.",
+      "bankName": "Bank nomi",
+      "account": "Hisob raqami",
+      "submit": "Saqlash va tasdiqqa yuborish",
+      "saving": "Yuborilmoqda",
+      "after": "Odatda 1 ish kunida tekshiriladi.",
+      "errName": "Nomini yozing",
+      "errStir": "STIR 9 ta raqamdan iborat",
+      "errRegion": "Viloyatni tanlang",
+      "errMfo": "MFO 5 ta raqam",
+      "errAccount": "Hisob raqami 20 ta raqam",
+      "errTaken": "Bu STIR bilan kompaniya allaqachon ro'yxatda. Unga a'zo bo'lish uchun kompaniya egasiga murojaat qiling.",
+      "errSave": "Saqlab bo'lmadi. Qayta urinib ko'ring.",
+      "rejected": "Rad etildi",
+      "sentTitle": "Tekshiruvga yuborildi",
+      "sentBody": "Admin kompaniyangizni tekshiradi, odatda 1 ish kuni. Natija Telegram'ga keladi.",
+      "verifiedTitle": "Kompaniya tasdiqlangan",
+      "verifiedBody": "Mijozlar sizni «Tasdiqlangan» belgisi bilan ko'radi.",
+      "home": "Bosh sahifaga",
+      "edit": "Ma'lumotlarni o'zgartirish"
     },
     "paywall": {
       "title": "Terminallar obunachilar uchun",

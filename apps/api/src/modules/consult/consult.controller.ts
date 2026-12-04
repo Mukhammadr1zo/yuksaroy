@@ -11,6 +11,8 @@ class StartDto {
   @Matches(CHAT) chatId!: string;
   @IsIn(['uz', 'ru', 'en']) lang!: 'uz' | 'ru' | 'en';
   @IsIn(['CONSULT', 'HAMROH']) kind!: 'CONSULT' | 'HAMROH';
+  /** Telegram'dagi ism: salomlashuv va xulosa uchun, so'ralmaydi */
+  @IsOptional() @IsString() @MaxLength(80) name?: string;
 }
 class MessageDto {
   @Matches(CHAT) chatId!: string;
@@ -41,7 +43,7 @@ export class ConsultController {
   constructor(private readonly consult: ConsultService) {}
 
   @Post('internal/start') @UseGuards(InternalGuard) @HttpCode(200)
-  start(@Body() dto: StartDto) { return this.consult.start(dto.chatId, dto.lang, dto.kind); }
+  start(@Body() dto: StartDto) { return this.consult.start(dto.chatId, dto.lang, dto.kind, dto.name); }
 
   @Post('internal/message') @UseGuards(InternalGuard) @HttpCode(200)
   message(@Body() dto: MessageDto) { return this.consult.message(dto.chatId, dto.text); }

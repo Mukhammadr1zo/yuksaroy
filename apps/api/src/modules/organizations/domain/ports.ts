@@ -15,12 +15,14 @@ export interface OrgRecord {
   description: string | null; telegram: string | null; website: string | null;
   phone: string | null; address: string | null; regionCode: string | null;
   storefront: Storefront | null;
+  requisites?: Record<string, string> | null;
 }
 export interface MembershipRecord { orgId: string; userId: string; roles: Role[]; isOwner: boolean; org: OrgRecord }
 
 export interface OrgWrite {
   kind: OrgKind; kinds: OrgKind[]; slug: string; name: string; stir: string | null; phone: string | null;
   description?: string | null; telegram?: string | null; website?: string | null; regionCode?: string | null; address?: string | null;
+  requisites?: Record<string, string> | null;
 }
 export type OrgPatch = Partial<Omit<OrgWrite, 'slug'> & { kycStatus: KycStatus; kycRequestedAt: Date | null; kycNote: string | null; kycDocs: Attachment[]; storefront: Storefront }>;
 

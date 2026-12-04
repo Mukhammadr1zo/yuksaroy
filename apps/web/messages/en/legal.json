@@ -9,7 +9,7 @@
       },
       "eyebrow": "Document",
       "title": "Terms of use",
-      "lead": "This is not a legal document but a plain agreement: who we are, what we do, how we take money and how we give it back.",
+      "lead": "This is a short plain-language explanation: who we are, what we do, how we take and refund payments. The full legally binding text is the Public offer.",
       "s1": {
         "h": "Who we are and what the service is",
         "p1": "YukSaroy is a private site. We are not a state railway organisation and we do not act on behalf of any agency.",
@@ -126,6 +126,100 @@
         "p11": "There is no third party cookie and no third party tracker: everything listed above is our own.",
         "p12": "The first time you open the site, a consent bar appears at the bottom. It asks permission for exactly four things: ys-first-seen, ys-nudge-snooze, ys-ad-quiet and ys-visit. Your answer is kept in ys-consent, holding the choice and the date, nothing else. That one does not ask for consent itself, because it is what carries your answer out: without it the bar would come back on every page. If you close the bar with the X, nothing is allowed and we ask again on your next visit. ys-consent-later remembers that you closed it until you close the tab.",
         "p13": "If you do not allow it, the bottom advert banner is not drawn at all, the sign-up offer is not shown and the visit marker is not sent, so you are not counted in the visit numbers. The necessary cookies and entries listed above are set regardless of consent: signing in, the language choice, the comparison basket and your unsent drafts do not work without them."
+      },
+      "s7": {
+        "h": "Operator and storage location",
+        "p1": "The owner and operator of personal data is Yuksaroy LLC (details on the Public offer page).",
+        "p2": "Data is stored on servers in the Republic of Uzbekistan (Article 27-1 of the Law \"On Personal Data\").",
+        "p3": "Messages sent via Telegram are also stored on Telegram's own servers. When collecting an advice or Hamroh request, the text of your messages is sent to an artificial intelligence service (a provider abroad) to prepare replies: only for that purpose and, under the provider's terms, not used to train models. By giving consent you also agree to this."
+      },
+      "s8": {
+        "h": "Your rights",
+        "p1": "You may know which of your data is stored, correct it, request deletion and withdraw consent. Requests go via the Contact page or the bot and are answered within 10 working days.",
+        "p2": "If you believe your rights are violated, you may apply to the authorised state body for personal data or to a court."
+      },
+      "s9": {
+        "h": "How consent is collected",
+        "p1": "Consent is requested on first entry (website and Mini App) and in the bot before a request starts. The date of consent, the document version and the channel are stored. If the document changes materially, consent is requested again."
+      }
+    },
+    "offer": {
+      "meta": {
+        "title": "Public offer · YukSaroy",
+        "description": "Public offer for using the YukSaroy platform: parties, services, payment, liability and personal data."
+      },
+      "eyebrow": "Legal document",
+      "title": "Public offer",
+      "lead": "This offer sets the terms for using the YukSaroy platform under the laws of the Republic of Uzbekistan. Using the Service means you accept these terms.",
+      "s1": {
+        "h": "1. General provisions",
+        "p1": "1.1. This document is a public offer by Yuksaroy LLC (the \"Platform\", tax ID: [STIR], address: [YURIDIK MANZIL]) for the use of services provided via the yuksaroy.uz website, the @yuksaroy_bot Telegram bot and the Telegram Mini App (together the \"Service\") (Articles 367 and 369 of the Civil Code of the Republic of Uzbekistan).",
+        "p2": "1.2. A person who registers in the Service, ticks \"I accept\" on first entry, taps \"I agree\" in the bot or otherwise starts using the Service (the \"User\") is deemed to have fully and unconditionally accepted this offer (acceptance, Article 370 of the Civil Code). Acceptance in electronic form is equivalent to concluding a written contract.",
+        "p3": "1.3. The date and time of acceptance, the offer version, the Service channel and technical data are stored in the Platform system and used as evidence in a dispute.",
+        "p4": "1.4. Terms: \"Client\" - a shipper or consignee; \"Provider\" - a wagon owner, operator, forwarder, customs broker, terminal, carrier or other service provider; \"Request\" and \"Listing\" - information posted by a User in the Service; \"Subscription\" - time-limited access to paid features of the Service."
+      },
+      "s2": {
+        "h": "2. Scope of services",
+        "p1": "2.1. The Platform is an information intermediary: it provides an electronic marketplace connecting Clients and Providers (Law on Electronic Commerce). The Platform is not a carrier, forwarder, warehouse owner or railway organisation and is not a party to contracts between Clients and Providers.",
+        "p2": "2.2. The Service has free features (catalogue, posting requests and listings, messaging) and paid features (subscription, terminal subscription, expert advice, the \"YukSaroy Hamroh\" service). The list and prices of paid features are shown on the Pricing page or communicated to the User before the service is provided.",
+        "p3": "2.3. Price, scope and timing of expert advice and of \"YukSaroy Hamroh\" are agreed with the User in messaging or a separate contract. The User agreeing to the offered price (including the \"I agree\" button in the bot) constitutes acceptance of that service. The railway tariff and third-party services are not part of the Platform fee and are charged separately.",
+        "p4": "2.4. Wagon locations, tariffs, stations and other data come from third-party sources and are provided for information only. They do not replace official documents."
+      },
+      "s3": {
+        "h": "3. User's obligations",
+        "p1": "3.1. Enter accurate, complete and current information in the Service and update company details when they change.",
+        "p2": "3.2. Not post cargo, services or information prohibited by law, not infringe the rights of third parties, not mislead other users and not send spam.",
+        "p3": "3.3. Not share login details. Actions taken from the User account are deemed to be taken by the User.",
+        "p4": "3.4. Perform obligations under arrangements with a Provider and settle mutual payments on their own."
+      },
+      "s4": {
+        "h": "4. Platform's rights and obligations",
+        "p1": "4.1. The Platform keeps the Service running and protects User data in accordance with the law and the Privacy Policy.",
+        "p2": "4.2. The Platform may verify User information (including tax ID and company details) and restrict or remove, with or without notice, listings, requests or accounts that breach this offer or the law.",
+        "p3": "4.3. The Platform may change Service features, design and prices and carry out maintenance. Price changes do not affect a period already paid for.",
+        "p4": "4.4. A company \"Verified\" mark only means the Platform checked its details and is not a guarantee of service quality."
+      },
+      "s5": {
+        "h": "5. Payment",
+        "p1": "5.1. Paid services are paid in advance by the method shown in the Service. The service opens after payment is confirmed.",
+        "p2": "5.2. Refunds follow the \"Terms of use\" page and consumer protection law.",
+        "p3": "5.3. Payment, refund and invoicing for expert advice or \"YukSaroy Hamroh\" at an agreed price are set by agreement of the parties."
+      },
+      "s6": {
+        "h": "6. Liability",
+        "p1": "6.1. The Platform is not liable for the accuracy of listings and offers posted by Users, the quality and timing of Provider services, the safety of cargo, or payments between Client and Provider. The parties are directly liable to each other for these.",
+        "p2": "6.2. The Platform is not liable for the accuracy of third-party data (wagon locations, tariffs and so on) or for decisions made on that basis.",
+        "p3": "6.3. To the extent permitted by law, the Platform is not liable for indirect losses or lost profits, and its liability for direct damage is limited to the amount the User paid the Platform for the month in which the damage occurred. This clause does not limit consumer rights guaranteed by law.",
+        "p4": "6.4. The parties are not liable for failure to perform due to force majeure (natural disasters, communication outages, decisions of state bodies, failures of third-party systems)."
+      },
+      "s7": {
+        "h": "7. Personal data",
+        "p1": "7.1. By accepting the offer, the User consents, under the Law of the Republic of Uzbekistan \"On Personal Data\", to the processing (collection, systematisation, storage, modification, use, transfer, deletion) of their personal data (name, phone, company details, cargo and route information, actions in the Service) for the purposes stated in the Privacy Policy.",
+        "p2": "7.2. The owner and operator of the data is Yuksaroy LLC. Data is stored on servers located in the Republic of Uzbekistan.",
+        "p3": "7.3. The User agrees that a Request and the necessary details (cargo, route, company) are passed to matching Providers, and the phone number in the cases set by the Service rules.",
+        "p4": "7.4. The User may withdraw consent by written request to the Platform. Features that require consent then stop, and data the law requires to keep is stored for the required period."
+      },
+      "s8": {
+        "h": "8. Intellectual property",
+        "p1": "8.1. The software, design, database and trademark of the Service belong to the Platform. Unauthorised copying, automated collection and commercial use are prohibited.",
+        "p2": "8.2. The User grants the Platform a free, perpetual and non-exclusive right to show and distribute their listings, photos and other materials in the Service."
+      },
+      "s9": {
+        "h": "9. Changes to the offer",
+        "p1": "9.1. The Platform may change the offer unilaterally. A new version takes effect when published in the Service; its date is shown at the top of the page.",
+        "p2": "9.2. For material changes the User is asked to consent again. Without consent the User may stop using the Service."
+      },
+      "s10": {
+        "h": "10. Disputes",
+        "p1": "10.1. Disputes are settled by negotiation first. A claim is reviewed within 10 working days of receipt.",
+        "p2": "10.2. If no agreement is reached, the dispute is heard by the competent court at the location of the Platform under the laws of the Republic of Uzbekistan. Jurisdiction rules provided by law for consumers remain in force.",
+        "p3": "10.3. The offer is governed by the laws of the Republic of Uzbekistan."
+      },
+      "s11": {
+        "h": "11. Platform details",
+        "p1": "Yuksaroy LLC. Tax ID: [STIR]. Legal address: [YURIDIK MANZIL].",
+        "p2": "Bank: [BANK NOMI], account: [HISOB RAQAMI], bank code (MFO): [MFO].",
+        "p3": "Phone: [TELEFON]. Email: [E-POCHTA]. Telegram: @yuksaroy_bot."
       }
     }
   }

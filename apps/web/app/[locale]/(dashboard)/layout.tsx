@@ -1,6 +1,7 @@
 import { Header } from '@/components/site/Header';
 import { SideNav } from '@/components/kabinet/SideNav';
 import { SessionGuard } from '@/components/kabinet/SessionGuard';
+import { ConsentModal } from '@/components/legal/ConsentGate';
 
 // Kabinet alohida qobiq emas: sayt sarlavhasi va futeri shu yerda ham turadi, foydalanuvchi
 // bir bosishda katalogga qaytadi. Chap menyu faqat ish sahifalarida.
@@ -15,6 +16,8 @@ export default function KabinetLayout({ children }: { children: React.ReactNode 
         <main id="main" className="min-w-0">{children}</main>
       </div>
       <SessionGuard />
+      {/* Oferta va ma'lumotlarga rozilik: joriy versiyaga rozi bo'lmagan kirgan foydalanuvchiga */}
+      <ConsentModal />
     </>
   );
 }

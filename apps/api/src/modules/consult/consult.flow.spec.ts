@@ -9,6 +9,7 @@ type C = Record<string, any>; // eslint-disable-line @typescript-eslint/no-expli
 function fake() {
   const consults: C[] = [];
   const msgs: C[] = [];
+  const consents: C[] = [];
   let seq = 1000;
   const match = (c: C, w: C) => Object.entries(w).every(([k, v]) => {
     if (v && typeof v === 'object' && 'in' in v) return (v.in as unknown[]).includes(c[k]);
@@ -37,23 +38,32 @@ function fake() {
       findMany: async ({ where }: C) => links.filter((l) => where.userId.in.includes(l.userId)).map((l) => ({ chatId: l.chatId })),
     },
     membership: { findMany: async () => [{ userId: 'owner-user' }] },
+    consent: {
+      findFirst: async ({ where }: C) => consents.find((x) => x.version === where.version && where.OR.some((o: C) => (o.chatId != null && o.chatId === x.chatId) || (o.userId && o.userId === x.userId))) ?? null,
+      create: async ({ data }: C) => { consents.push(data); return data; },
+    },
     user: { findMany: async () => [], findUnique: async ({ where }: C) => ({ phone: null, memberships: where.id === 'owner-user' ? [{ id: 'm' }] : [] }) },
     $queryRaw: async () => [{ nextval: BigInt(++seq) }],
   } as unknown as PrismaService;
-  return { svc: new ConsultService(prisma).useClient(null), consults, msgs };
+  return { svc: new ConsultService(prisma).useClient(null), consults, msgs, consents };
 }
 
 describe('Hamroh: bot so\'rovi boshidan oxirigacha', () => {
   it("barcha savollar so'raladi, tasdiqdan keyin super adminga karta ketadi, javob mijozga qaytadi", async () => {
-    const { svc, consults } = fake();
-    const s = await svc.start('100', 'uz', 'HAMROH');
+    const { svc, consults, consents } = fake();
+    // Avval rozilik: so'rov boshlanmaydi, oferta havolasi va "Roziman" tugmasi chiqadi
+    const pre = await svc.start('100', 'uz', 'HAMROH');
+    expect(pre.reply).toContain('/oferta');
+    expect(consults).toHaveLength(0);
+    const s = await svc.callback('100', pre.buttons![0]![0]!.data);
+    expect(consents).toMatchObject([{ chatId: 100n, userId: 'client-user', channel: 'bot' }]);
     expect(s.reply).toContain('Hamroh');
     expect(consults[0]!.no).toBe('HM-1001');
     // Telefon Telegram orqali ma'lum: qolgan maydonlar so'raladi
     let r = s;
     for (let i = 0; i < FIELDS.length - 1; i++) r = await svc.message('100', `javob ${i}`);
     expect(consults[0]!.status).toBe('CONFIRM');
-    expect(r.reply).toContain("Yuklash stansiyasi");
+    expect(r.reply).toContain("Yo'nalish");
     expect(r.buttons![0]![0]!.data).toBe(`ks:ok:${consults[0]!.id}`);
 
     const ok = await svc.callback('100', `ks:ok:${consults[0]!.id}`);
@@ -88,7 +98,7 @@ describe('Hamroh: bot so\'rovi boshidan oxirigacha', () => {
 
   it("qayta boshlansa tugallanmagan so'roq bekor qilinadi", async () => {
     const { svc, consults } = fake();
-    await svc.start('100', 'ru', 'CONSULT');
+    await svc.callback('100', 'ks:consent:CONSULT:ru');
     await svc.start('100', 'ru', 'CONSULT');
     expect(consults.map((c) => c.status)).toEqual(['CANCELLED', 'INTAKE']);
     expect(consults[1]!.no).toBe('KS-1002');

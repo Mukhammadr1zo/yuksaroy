@@ -1,16 +1,15 @@
 'use client';
-// Pastki tab paneli: suzuvchi kapsula, besh ildiz. Ko'rinish/yashirinishni TgProvider boshqaradi (MainButton, klaviatura, kirish holati).
+// Pastki tab paneli: suzuvchi kapsula, to'rt ildiz (2026-12-05). Ko'rinish/yashirinishni TgProvider boshqaradi (MainButton, klaviatura, kirish holati).
 import type { MouseEvent } from 'react';
 import { useTranslations } from 'next-intl';
-import { ClipboardTextIcon, HouseIcon, MagnifyingGlassIcon, MapTrifoldIcon, UserIcon } from '@phosphor-icons/react';
+import { ClipboardTextIcon, HouseIcon, TrainRegionalIcon, UserIcon } from '@phosphor-icons/react';
 import { Link, usePathname } from '@/i18n/navigation';
 import { haptic } from './TgProvider';
 import { TAB_ROOT, hasRealQuery, tabOf, type TabKey } from './nav';
 
 const TABS: { key: TabKey; Icon: typeof HouseIcon }[] = [
   { key: 'home', Icon: HouseIcon },
-  { key: 'search', Icon: MagnifyingGlassIcon },
-  { key: 'map', Icon: MapTrifoldIcon },
+  { key: 'wagon', Icon: TrainRegionalIcon },
   { key: 'my', Icon: ClipboardTextIcon },
   { key: 'profile', Icon: UserIcon },
 ];

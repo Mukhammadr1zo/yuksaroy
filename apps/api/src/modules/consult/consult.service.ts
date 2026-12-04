@@ -1,15 +1,16 @@
 import { Injectable, Logger } from '@nestjs/common';
 import Anthropic from '@anthropic-ai/sdk';
-import { formatSom } from '@yuksaroy/domain';
+import { LEGAL_VERSION, formatSom } from '@yuksaroy/domain';
 import { env } from '../../common/env';
 import { PrismaService } from '../../common/prisma.service';
 import { PlatformAdmin } from '../organizations/application/platform-admin';
-import { T, fallbackStep, missing, parseAi, question, summaryOf, systemPrompt, type Brief, type Kind, type Lang } from './intake';
+import { T, fallbackStep, hello, missing, parseAi, question, quick, summaryOf, systemPrompt, type Brief, type Kind, type Lang } from './intake';
 
 /** Bot yuboradigan xabar: kimga, matn (oddiy, HTML emas) va tugmalar (callback_data). */
 export type Btn = { text: string; data: string };
 export type Out = { chatId: string; text: string; buttons?: Btn[][] };
-export type BotReply = { handled: boolean; reply?: string; buttons?: Btn[][]; out?: Out[]; expect?: { mode: 'reply' | 'price'; id: string } };
+/** keyboard: savol ostidagi tayyor javoblar (oddiy klaviatura); removeKeyboard: eski tugmalarni yopish. */
+export type BotReply = { handled: boolean; reply?: string; buttons?: Btn[][]; keyboard?: string[][]; removeKeyboard?: boolean; out?: Out[]; expect?: { mode: 'reply' | 'price'; id: string } };
 
 /** Mijoz bilan yozishma davom etadigan holatlar (INTAKE va CONFIRM so'roq bosqichi). */
 const LIVE = ['INTAKE', 'CONFIRM', 'NEW', 'ACCEPTED', 'PRICED', 'AGREED'];
@@ -18,6 +19,13 @@ const KIND_LABEL: Record<Kind, string> = { CONSULT: 'Konsultatsiya', HAMROH: 'Ha
 /** Bitta so'rovda AI ga ko'pi bilan shuncha murojaat: undan keyin oddiy so'rovnoma (xarajat chegarasi) */
 const AI_TURNS = 25;
 const log = new Logger('Consult');
+/** Rozilik so'rovi: qisqa, iliq va aniq (nima olinadi va nima uchun). Havolalar matn ostida. */
+const CONSENT: Record<Lang, string> = {
+  uz: "Assalomu alaykum! Boshlashdan oldin bitta rasmiyat: so'rovingizni ko'rib chiqish uchun korxona, telefon va yuk haqidagi ma'lumotlaringizga ishlov beramiz. Ular O'zbekistondagi serverlarda saqlanadi va faqat so'rovingiz uchun ishlatiladi. «Roziman» tugmasini bosib, ommaviy ofertani qabul qilasiz va ma'lumotlaringizga ishlov berilishiga rozilik bildirasiz:",
+  ru: 'Здравствуйте! Перед началом одна формальность: чтобы рассмотреть заявку, мы обрабатываем данные о компании, телефоне и грузе. Они хранятся на серверах в Узбекистане и используются только для вашей заявки. Нажимая «Согласен», вы принимаете публичную оферту и даете согласие на обработку персональных данных:',
+  en: 'Hello! One formality before we start: to review your request we process data about your company, phone and cargo. It is stored on servers in Uzbekistan and used only for your request. By tapping "I agree" you accept the public offer and consent to the processing of your personal data:',
+};
+const CONSENT_BTN: Record<Lang, string> = { uz: 'Roziman', ru: 'Согласен', en: 'I agree' };
 
 type Row = { id: string; no: string; kind: string; status: string; chatId: bigint; lang: string; brief: unknown; summary: string | null; category: string | null; urgency: string | null; priceTiyin: bigint | null };
 
@@ -41,21 +49,35 @@ export class ConsultService {
   // ── Mijoz ──
 
   /** Yangi so'rov: avvalgi tugallanmagan so'roq bekor qilinadi, birinchi savol qaytadi. */
-  async start(chatId: string, lang: Lang, kind: Kind): Promise<BotReply> {
+  async start(chatId: string, lang: Lang, kind: Kind, name?: string): Promise<BotReply> {
     const chat = BigInt(chatId);
+    // Birinchi so'rovdan oldin oferta va shaxsga doir ma'lumotlarga rozilik (egasi 2026-12-05): bot mijozdan
+    // korxona, telefon va yuk ma'lumotini oladi, ya'ni rozilik so'ramasdan boshlab bo'lmaydi
+    if (!(await this.consented(chat))) {
+      const web = env.WEB_ORIGIN.replace(/\/+$/, '');
+      const pre = lang === 'uz' ? '' : `/${lang}`;
+      return {
+        handled: true,
+        reply: `${CONSENT[lang]}\n\n${web}${pre}/oferta\n${web}${pre}/privacy`,
+        buttons: [[{ text: CONSENT_BTN[lang], data: `ks:consent:${kind}:${lang}` }]],
+      };
+    }
     await this.prisma.consult.updateMany({ where: { chatId: chat, status: { in: ['INTAKE', 'CONFIRM'] } }, data: { status: 'CANCELLED' } });
     const link = await this.prisma.telegramLink.findUnique({ where: { chatId: chat }, select: { userId: true, user: { select: { phone: true, fullName: true } } } });
     const brief: Brief = {};
     if (link?.user.phone) brief.phone = link.user.phone;
+    // Ism so'ralmaydi: Telegram'dagi ism (yoki hisobdagi) salomlashuvga va xulosaga yoziladi
+    const who = (name ?? link?.user.fullName ?? '').trim().slice(0, 80);
+    if (who) brief.name = who;
     const [{ nextval }] = await this.prisma.$queryRaw<{ nextval: bigint }[]>`SELECT nextval('consult_no_seq')`;
     const no = `${kind === 'HAMROH' ? 'HM' : 'KS'}-${Number(nextval)}`;
-    const first = question(missing(brief)[0]!, lang, kind);
-    const hello = kind === 'HAMROH' ? T[lang].helloHamroh : T[lang].helloConsult;
-    const reply = `${hello}\n\n${first}`;
+    const firstField = missing(brief)[0]!;
+    const reply = `${hello(lang, kind, who)}\n\n${question(firstField, lang, kind)}`;
     await this.prisma.consult.create({
       data: { no, kind, chatId: chat, userId: link?.userId ?? null, lang, brief, messages: { create: [{ role: 'BOT', text: reply }] } },
     });
-    return { handled: true, reply };
+    const kb = quick(firstField, lang, kind);
+    return { handled: true, reply, ...(kb ? { keyboard: kb } : { removeKeyboard: true }) };
   }
 
   /** Mijoz matni: so'roq bosqichida keyingi savol, keyin esa mutaxassisga uzatiladi. Faol so'rov bo'lmasa handled: false. */
@@ -103,7 +125,8 @@ export class ConsultService {
     // AI javobi so'ralmagan maydonni so'ramasa ham, majburiy ro'yxat tugamaguncha so'roq davom etadi
     const msg = reply ?? question(left[0]!, lang, kind);
     await this.save(r.id, { brief, category, urgency, status: 'INTAKE' }, msg);
-    return { handled: true, reply: msg };
+    const kb = quick(left[0], lang, kind);
+    return { handled: true, reply: msg, ...(kb ? { keyboard: kb } : { removeKeyboard: true }) };
   }
 
   private async ask(r: Row, brief: Brief, lang: Lang, kind: Kind) {
@@ -130,6 +153,16 @@ export class ConsultService {
   /** Tugma bosildi: mijoz (tasdiq, tuzatish, narxga rozilik, baho) yoki super admin amallari. */
   async callback(chatId: string, data: string): Promise<BotReply> {
     const [, action, id, arg] = data.split(':');
+    // Rozilik tugmasi: jurnalga yoziladi va so'rov shu zahoti boshlanadi
+    if (action === 'consent' && (id === 'CONSULT' || id === 'HAMROH')) {
+      const chat = BigInt(chatId);
+      if (!(await this.consented(chat))) {
+        const link = await this.prisma.telegramLink.findUnique({ where: { chatId: chat }, select: { userId: true } });
+        await this.prisma.consent.create({ data: { chatId: chat, userId: link?.userId ?? null, version: LEGAL_VERSION, channel: 'bot' } });
+      }
+      const lang: Lang = arg === 'ru' || arg === 'en' ? arg : 'uz';
+      return this.start(chatId, lang, id);
+    }
     const r = id ? await this.prisma.consult.findUnique({ where: { id } }) : null;
     if (!r || !action) return { handled: true, reply: '-' };
     const lang = r.lang as Lang;
@@ -234,6 +267,15 @@ export class ConsultService {
   }
 
   // ── Yordamchilar ──
+
+  /** Shu chat (yoki unga bog'langan hisob) joriy oferta versiyasiga rozi bo'lganmi. */
+  private async consented(chat: bigint): Promise<boolean> {
+    const link = await this.prisma.telegramLink.findUnique({ where: { chatId: chat }, select: { userId: true } });
+    const row = await this.prisma.consent.findFirst({
+      where: { version: LEGAL_VERSION, OR: [{ chatId: chat }, ...(link ? [{ userId: link.userId }] : [])] }, select: { id: true },
+    });
+    return !!row;
+  }
 
   private active(chatId: string): Promise<Row | null> {
     return this.prisma.consult.findFirst({ where: { chatId: BigInt(chatId), status: { in: LIVE } }, orderBy: { createdAt: 'desc' } }) as Promise<Row | null>;

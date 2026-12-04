@@ -37,6 +37,37 @@ export const ORG_KIND_ROLES: Record<OrgKind, readonly Role[]> = {
   PLATFORM: ['PLATFORM_OPERATOR', 'PLATFORM_ADMIN'],
 };
 
+/**
+ * Ommaviy oferta va maxfiylik siyosati tahriri (egasi 2026-12-05). Matn jiddiy o'zgarganda SHU qiymat yangilanadi:
+ * foydalanuvchidan qayta rozilik so'raladi (Consent jadvali), sayt sahifasida ham shu sana ko'rinadi.
+ */
+export const LEGAL_VERSION = '2026-12-05';
+
+/**
+ * Mini App profili (egasi 2026-12-05): til tanlangandan keyin so'raladi va bosh sahifa shunga moslanadi.
+ * CLIENT - yuk jo'natuvchi yoki qabul qiluvchi (fuqaro ham); BUSINESS - xizmat ko'rsatuvchi.
+ * Biznes turlari tashkilot turlari bilan bir xil: keyin tashkilot ochilganda oldindan tanlanadi.
+ */
+export const AUDIENCES = ['CLIENT', 'BUSINESS'] as const;
+export type Audience = (typeof AUDIENCES)[number];
+export const BIZ_KINDS = ['TERMINAL', 'ASSET_OWNER', 'FORWARDER', 'DECLARANT', 'CARRIER'] as const;
+export type BizKind = (typeof BIZ_KINDS)[number];
+
+/** Korxona bank rekvizitlari (ixtiyoriy): hisob-faktura va ofertada. Bo'sh maydon saqlanmaydi. */
+export interface OrgRequisites { director?: string; bankName?: string; mfo?: string; account?: string }
+/** Rekvizitlarni tozalaydi: noto'g'ri MFO (5 raqam) va hisob raqami (20 raqam) xato kodi bilan qaytadi. */
+export function cleanRequisites(r: unknown): { value: OrgRequisites; errors: Record<string, string> } {
+  const src = (r && typeof r === 'object' ? r : {}) as Record<string, unknown>;
+  const str = (k: string, max: number) => (typeof src[k] === 'string' ? (src[k] as string).trim().slice(0, max) : '');
+  const value: OrgRequisites = {};
+  const errors: Record<string, string> = {};
+  const director = str('director', 120); if (director) value.director = director;
+  const bankName = str('bankName', 160); if (bankName) value.bankName = bankName;
+  const mfo = str('mfo', 10).replace(/\s/g, ''); if (mfo) { if (/^\d{5}$/.test(mfo)) value.mfo = mfo; else errors.mfo = 'INVALID'; }
+  const account = str('account', 40).replace(/\s/g, ''); if (account) { if (/^\d{20}$/.test(account)) value.account = account; else errors.account = 'INVALID'; }
+  return { value, errors };
+}
+
 export const KYC_STATUSES = ['NONE', 'PENDING', 'VERIFIED', 'REJECTED'] as const;
 export type KycStatus = (typeof KYC_STATUSES)[number];
 

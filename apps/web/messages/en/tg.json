@@ -390,11 +390,10 @@
     },
     "tabs": {
       "home": "Home",
-      "search": "Search",
-      "map": "Map",
       "my": "My items",
       "profile": "Profile",
-      "aria": "Main sections"
+      "aria": "Main sections",
+      "wagon": "Wagon"
     },
     "state": {
       "title": "The page did not open",
@@ -421,6 +420,20 @@
         "search": "Find a terminal",
         "urgent": "Urgent request",
         "listing": "Post a listing"
+      },
+      "consults": "Advice and Hamroh",
+      "rail": "My rail requests",
+      "consult": "Advice",
+      "hamroh": "Hamroh",
+      "cs": {
+        "INTAKE": "Collecting details",
+        "CONFIRM": "Waiting for your confirmation",
+        "NEW": "New",
+        "ACCEPTED": "In progress",
+        "PRICED": "Price offered",
+        "AGREED": "Agreed",
+        "DONE": "Done",
+        "REJECTED": "Rejected"
       }
     },
     "rail": {
@@ -550,6 +563,125 @@
       "checking": "Checking",
       "notYet": "We do not see you in the channel yet. Tap Join, subscribe and come back here.",
       "igFirst": "Open the Instagram page too, then the app opens."
+    },
+    "audience": {
+      "title": "Who are you?",
+      "lead": "We will set up the app for you. You can change it later in Profile.",
+      "client": "Client",
+      "clientHint": "I ship or receive cargo",
+      "clientItems": "Wagon search, wagons and forwarders, Hamroh, advice",
+      "business": "Business",
+      "businessHint": "I provide services",
+      "businessItems": "Terminal, wagons, forwarder, customs broker, trucking: I get client requests",
+      "later": "Both individuals and companies use the Client profile.",
+      "kindsTitle": "What services do you provide?",
+      "kindsLead": "You can pick several. We will show matching requests and actions.",
+      "kind": {
+        "TERMINAL": "Terminal owner",
+        "ASSET_OWNER": "Wagon owner or operator",
+        "FORWARDER": "Forwarder",
+        "DECLARANT": "Customs broker",
+        "CARRIER": "Trucking, driver"
+      },
+      "kindHint": {
+        "TERMINAL": "Unloading, loading, storage",
+        "ASSET_OWNER": "I offer wagons for loading",
+        "FORWARDER": "I organise shipments",
+        "DECLARANT": "Customs clearance",
+        "CARRIER": "From station to warehouse"
+      },
+      "continue": "Continue",
+      "skip": "Choose later",
+      "act": {
+        "incoming": "Incoming requests",
+        "terminal": "Add my terminal",
+        "fleet": "My wagons",
+        "truck": "List my truck",
+        "service": "Service profile"
+      },
+      "actHint": {
+        "incoming": "Rail freight",
+        "terminal": "Visible after review",
+        "fleet": "Where and in which train",
+        "truck": "Cargo owners will see it",
+        "service": "So clients find you"
+      },
+      "profileType": "Profile type",
+      "steps": {
+        "title": "Complete your business profile",
+        "complete": "Profile complete",
+        "completeHint": "Clients see you and send requests. Tap to view",
+        "waitHint": "An admin is reviewing, usually 1 working day",
+        "rejected": "Rejected",
+        "kinds": {
+          "title": "Service types",
+          "hint": "Which services you provide",
+          "cta": "Choose"
+        },
+        "phone": {
+          "title": "Phone number",
+          "hint": "So clients can reach you",
+          "cta": "Link number"
+        },
+        "company": {
+          "title": "Company and verification",
+          "hint": "Name, tax ID and region: one screen, straight to review",
+          "cta": "Add company"
+        },
+        "terminal": {
+          "title": "Your terminal",
+          "hint": "Enter its details, it appears after review",
+          "cta": "Add terminal"
+        },
+        "fleet": {
+          "title": "Your wagon fleet",
+          "hint": "Connect and track your wagons",
+          "cta": "Connect"
+        },
+        "truck": {
+          "title": "Truck listing",
+          "hint": "So cargo owners can find you",
+          "cta": "Post listing"
+        },
+        "service": {
+          "title": "Service profile",
+          "hint": "As a forwarder or customs broker",
+          "cta": "Open profile"
+        }
+      }
+    },
+    "company": {
+      "title": "Company",
+      "lead": "Fill this in once: it goes for review when you save, and once verified clients see you with a \"Verified\" mark.",
+      "name": "Company name",
+      "namePh": "E.g. Angren Logistik LLC",
+      "stir": "Tax ID (STIR)",
+      "stirHint": "9 digits. An admin checks it in the tax registry",
+      "region": "Region",
+      "address": "Address",
+      "addressPh": "City, street, building",
+      "bank": "Bank details",
+      "bankHint": "Optional: for invoices. You can add them later",
+      "director": "Director full name",
+      "bankName": "Bank name",
+      "account": "Account number",
+      "submit": "Save and send for review",
+      "saving": "Sending",
+      "after": "Review usually takes 1 working day.",
+      "errName": "Enter the name",
+      "errStir": "Tax ID has 9 digits",
+      "errRegion": "Choose a region",
+      "errMfo": "MFO has 5 digits",
+      "errAccount": "Account has 20 digits",
+      "errTaken": "A company with this tax ID is already registered. Ask its owner to add you.",
+      "errSave": "Could not save. Please try again.",
+      "rejected": "Rejected",
+      "sentTitle": "Sent for review",
+      "sentBody": "An admin will check your company, usually within 1 working day. The result comes to Telegram.",
+      "verifiedTitle": "Company verified",
+      "verifiedBody": "Clients see you with a \"Verified\" mark.",
+      "home": "To home",
+      "edit": "Edit details"
     },
     "paywall": {
       "title": "Terminals for subscribers",

@@ -1,3 +1,4 @@
+import { LEGAL_VERSION } from '@yuksaroy/domain';
 import { Link } from '@/i18n/navigation';
 import uz from '@/messages/uz/legal.json';
 import ru from '@/messages/ru/legal.json';
@@ -17,16 +18,20 @@ import en from '@/messages/en/legal.json';
  */
 const DOCS: Record<string, typeof uz.legal> = { uz: uz.legal, ru: ru.legal, en: en.legal };
 
-/** Versiya alohida raqam emas - tahrir sanasi versiyaning o'zi. Matn o'zgarganda SHU QATOR yangilanadi. */
-export const LEGAL_UPDATED = '2026-10-06';
+/** Versiya - tahrir sanasi, domain LEGAL_VERSION: matn o'zgarganda o'sha yerda yangilanadi va rozilik qayta so'raladi. */
+export const LEGAL_UPDATED = LEGAL_VERSION;
+
+export type LegalDoc = 'offer' | 'terms' | 'privacy';
+const PATH: Record<LegalDoc, string> = { offer: '/oferta', terms: '/terms', privacy: '/privacy' };
 
 /** Noma'lum til bo'lsa o'zbekcha: sahifa yiqilmaydi. generateMetadata ham shuni chaqiradi. */
 export const legalDoc = (locale: string) => DOCS[locale] ?? DOCS.uz!;
 
-export function LegalPage({ locale, doc }: { locale: string; doc: 'terms' | 'privacy' }) {
+export function LegalPage({ locale, doc }: { locale: string; doc: LegalDoc }) {
   const L = legalDoc(locale);
   const d = L[doc];
-  const other = doc === 'terms' ? 'privacy' : 'terms';
+  // Qolgan ikki hujjatga havola: oferta yuridik asosiy matn, shartlar uning oddiy tildagi tushuntirishi
+  const others = (Object.keys(PATH) as LegalDoc[]).filter((k) => k !== doc);
   // Bo'lim soni bu yerda qattiq yozilmaydi, matndan o'qiladi: JSON dan xat boshi
   // olinganda sahifa jimgina noto'g'ri emas, shunchaki qisqa chiqadi.
   const sections = Object.entries(d).filter(([k]) => /^s\d+$/.test(k)) as [string, Record<string, string>][];
@@ -57,7 +62,9 @@ export function LegalPage({ locale, doc }: { locale: string; doc: 'terms' | 'pri
 
         <p className="mt-12 border-t border-line pt-6 text-sm text-muted">
           {L.other}{' '}
-          <Link href={`/${other}`} className="font-semibold text-teal-ink hover:underline">{L[other].title}</Link>
+          {others.map((k, i) => (
+            <span key={k}>{i ? ' · ' : ''}<Link href={PATH[k]} className="font-semibold text-teal-ink hover:underline">{L[k].title}</Link></span>
+          ))}
         </p>
       </div>
     </>
