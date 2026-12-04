@@ -98,8 +98,7 @@ export function BusinessPanel({ me }: { me: Me }) {
   // Ichki sahifa (Link) yoki saytdagi kabinet (Telegram brauzerida)
   const actions: { key: string; href: string; site?: boolean; Icon: typeof TrainIcon; show: boolean }[] = [
     { key: 'incoming', href: '/tg/rail', Icon: TrayArrowDownIcon, show: has('ASSET_OWNER') || has('FORWARDER') || has('DECLARANT') },
-    // Terminal Mini App ichida qo'shiladi va tahrirlanadi (PR #9, OLX modeli): moderatsiyaga ketadi
-    { key: 'terminal', href: '/tg/terminals/new', Icon: WarehouseIcon, show: has('TERMINAL') },
+    { key: 'terminal', href: '/dashboard/terminals', site: true, Icon: WarehouseIcon, show: has('TERMINAL') },
     { key: 'fleet', href: '/tg/fleet', Icon: TrainIcon, show: has('ASSET_OWNER') },
     { key: 'truck', href: '/tg/listings/new', Icon: TruckIcon, show: has('CARRIER') },
     { key: 'service', href: '/dashboard/market?tab=profile', site: true, Icon: StampIcon, show: has('FORWARDER') || has('DECLARANT') },
@@ -155,7 +154,7 @@ export function BusinessSteps({ me }: { me: Me }) {
     { key: 'phone', state: me.phone ? 'done' : 'todo', href: '/tg/profile' },
     // Rekvizitlar va admin tasdig'i bitta qadam: Mini App'dagi bitta ekranli forma saqlab, darhol tasdiqqa yuboradi
     { key: 'company', state: kyc === 'VERIFIED' ? 'done' : kyc === 'PENDING' ? 'wait' : 'todo', href: '/tg/company' },
-    ...(kinds.includes('TERMINAL') ? [{ key: 'terminal', state: have.TERMINAL ? 'done' : 'todo', href: '/tg/terminals/new' } as Step] : []),
+    ...(kinds.includes('TERMINAL') ? [{ key: 'terminal', state: have.TERMINAL ? 'done' : 'todo', href: '/dashboard/terminals', site: true } as Step] : []),
     ...(kinds.includes('ASSET_OWNER') ? [{ key: 'fleet', state: have.ASSET_OWNER ? 'done' : 'todo', href: '/tg/fleet' } as Step] : []),
     ...(kinds.includes('CARRIER') ? [{ key: 'truck', state: have.CARRIER ? 'done' : 'todo', href: '/tg/listings/new' } as Step] : []),
     ...(kinds.includes('FORWARDER') || kinds.includes('DECLARANT') ? [{ key: 'service', state: have.FORWARDER ? 'done' : 'todo', href: '/dashboard/market?tab=profile', site: true } as Step] : []),
