@@ -1,14 +1,28 @@
 {
   "fleet": {
     "title": "My wagons",
-    "lead": "From the latest spravka: where each wagon is, loaded or empty, and which train it is in.",
+    "lead": "Find cargo for your empty wagons and for those heading to unloading, and see where your fleet is.",
     "asOf": "Spravka: {at}",
     "verified": "Verified operator",
-    "kpi": { "total": "total", "loaded": "loaded", "empty": "empty", "inTrain": "in trains" },
+    "kpi": {
+      "total": "total",
+      "loaded": "loaded",
+      "empty": "empty",
+      "inTrain": "in trains"
+    },
     "idleBanner": "{n} empty wagons have stood at a station for more than {days} days. Show",
-    "filter": { "all": "All", "loaded": "Loaded", "empty": "Empty", "inTrain": "In a train", "idle": "Empty {days}+ days" },
+    "filter": {
+      "all": "All",
+      "loaded": "Loaded",
+      "empty": "Empty",
+      "inTrain": "In a train",
+      "idle": "Empty {days}+ days"
+    },
     "searchPh": "Wagon number or station",
-    "state": { "loaded": "Loaded", "empty": "Empty" },
+    "state": {
+      "loaded": "Loaded",
+      "empty": "Empty"
+    },
     "idle": "empty {n} days",
     "from": "loaded at: {from}",
     "train": "Train {ix}",
@@ -42,6 +56,45 @@
       "notVerified": "The organization is not verified yet: even when linked, the section opens only after verification.",
       "saved": "Saved",
       "failed": "Failed"
-    }
+    },
+    "tab": {
+      "match": "Requests",
+      "back": "Backhaul",
+      "empty": "Empty",
+      "list": "List"
+    },
+    "matchLoading": "Matching requests",
+    "matchFailed": "Could not load requests.",
+    "matchLead": "{n} of {open} open rail requests match your wagons: empty at this station or in this region, or heading here to unload.",
+    "matchEmpty": "No requests match your wagons yet. You will get a Telegram message when a new one arrives.",
+    "onlyFor": "For {label}",
+    "dir": {
+      "IMPORT": "Import",
+      "EXPORT": "Export",
+      "LOCAL": "Domestic"
+    },
+    "offersN": "{n, plural, =0 {no offers} one {# offer} other {# offers}}",
+    "wagonsN": "{n} wagons",
+    "loadOn": "loading {d}",
+    "mtu": "{name} region",
+    "chip": {
+      "emptyHere": "empty here: {n}",
+      "emptyNear": "empty in region: {n}",
+      "comingHere": "unloading here: {n}",
+      "comingNear": "unloading in region: {n}"
+    },
+    "offer": "Quote a price",
+    "offeredSee": "Your offer",
+    "reqs": "{n} requests",
+    "noReqs": "No requests from here yet",
+    "backLead": "Where your loaded wagons are going to unload. Open requests from each destination, so the wagon does not return empty.",
+    "backEmpty": "No loaded wagons heading to unloading right now.",
+    "emptyLead": "Empty wagons by station, longest standing first.",
+    "emptyNone": "No empty wagons right now.",
+    "emptyN": "{n} empty",
+    "typeOther": "other",
+    "maxIdle": "standing up to {n} days",
+    "reqHere": "here {n}",
+    "reqNear": "in region {n}"
   }
 }

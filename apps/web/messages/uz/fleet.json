@@ -1,14 +1,28 @@
 {
   "fleet": {
     "title": "Mening vagonlarim",
-    "lead": "So'nggi spravka bo'yicha: har bir vagon qayerda, yuklangan yoki bo'sh, qaysi poyezdda.",
+    "lead": "Bo'sh vagonlaringizga va tushirishga ketayotganlariga yuk toping, parkingiz qayerda ekanini ko'ring.",
     "asOf": "Spravka: {at}",
     "verified": "Tasdiqlangan operator",
-    "kpi": { "total": "jami", "loaded": "yuklangan", "empty": "bo'sh", "inTrain": "poyezdda" },
+    "kpi": {
+      "total": "jami",
+      "loaded": "yuklangan",
+      "empty": "bo'sh",
+      "inTrain": "poyezdda"
+    },
     "idleBanner": "{n} ta bo'sh vagon stansiyada {days} sutkadan ortiq turibdi. Ko'rish",
-    "filter": { "all": "Hammasi", "loaded": "Yuklangan", "empty": "Bo'sh", "inTrain": "Poyezdda", "idle": "{days}+ sutka bo'sh" },
+    "filter": {
+      "all": "Hammasi",
+      "loaded": "Yuklangan",
+      "empty": "Bo'sh",
+      "inTrain": "Poyezdda",
+      "idle": "{days}+ sutka bo'sh"
+    },
     "searchPh": "Vagon raqami yoki stansiya",
-    "state": { "loaded": "Yuklangan", "empty": "Bo'sh" },
+    "state": {
+      "loaded": "Yuklangan",
+      "empty": "Bo'sh"
+    },
     "idle": "{n} sutka bo'sh",
     "from": "yuklangan: {from}",
     "train": "Poyezd {ix}",
@@ -42,6 +56,45 @@
       "notVerified": "Tashkilot hali tasdiqlanmagan: bog'lansa ham tasdiqlangunga qadar ko'rinmaydi.",
       "saved": "Saqlandi",
       "failed": "Bajarilmadi"
-    }
+    },
+    "tab": {
+      "match": "So'rovlar",
+      "back": "Qaytish yuki",
+      "empty": "Bo'sh",
+      "list": "Ro'yxat"
+    },
+    "matchLoading": "So'rovlar solishtirilmoqda",
+    "matchFailed": "So'rovlarni yuklab bo'lmadi.",
+    "matchLead": "{open} ta ochiq temir yo'l so'rovidan {n} tasiga vagonlaringiz mos: shu stansiyada yoki shu MTU da bo'sh, yoki shu yerga tushirishga ketyapti.",
+    "matchEmpty": "Hozircha vagonlaringizga mos so'rov yo'q. Yangi so'rov kelsa Telegramga xabar keladi.",
+    "onlyFor": "{label} uchun",
+    "dir": {
+      "IMPORT": "Import",
+      "EXPORT": "Eksport",
+      "LOCAL": "Ichki"
+    },
+    "offersN": "{n, plural, =0 {taklif yo'q} other {# ta taklif}}",
+    "wagonsN": "{n} vagon",
+    "loadOn": "yuklash {d}",
+    "mtu": "{name} MTU",
+    "chip": {
+      "emptyHere": "shu stansiyada bo'sh: {n}",
+      "emptyNear": "shu MTU da bo'sh: {n}",
+      "comingHere": "shu yerga tushirishga: {n}",
+      "comingNear": "shu MTU ga tushirishga: {n}"
+    },
+    "offer": "Narx taklif qilish",
+    "offeredSee": "Taklifingizni ko'rish",
+    "reqs": "{n} ta so'rov",
+    "noReqs": "Bu yerdan hozircha so'rov yo'q",
+    "backLead": "Yuklangan vagonlaringiz qayerga tushirishga ketyapti. Har manzildan ochiq so'rovlar: vagon bo'sh qaytmasin.",
+    "backEmpty": "Hozir tushirishga ketayotgan yuklangan vagon yo'q.",
+    "emptyLead": "Bo'sh vagonlar stansiya bo'yicha, eng uzoq turganlari oldinda.",
+    "emptyNone": "Hozir bo'sh vagon yo'q.",
+    "emptyN": "{n} bo'sh",
+    "typeOther": "boshqa",
+    "maxIdle": "{n} sutkagacha turibdi",
+    "reqHere": "shu yerda {n}",
+    "reqNear": "shu MTU da {n}"
   }
 }
