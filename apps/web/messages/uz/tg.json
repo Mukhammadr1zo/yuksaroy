@@ -517,7 +517,12 @@
         "all": "Temir yo'l yuki"
       },
       "wagonsN": "{n} vagon",
-      "anyWagon": "vagon"
+      "anyWagon": "vagon",
+      "dirTile": {
+        "IMPORT": "chet eldan",
+        "EXPORT": "chet elga",
+        "LOCAL": "mamlakat ichida"
+      }
     }
   }
 }

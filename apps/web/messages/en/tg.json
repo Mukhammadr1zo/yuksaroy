@@ -517,7 +517,12 @@
         "all": "Rail freight"
       },
       "wagonsN": "{n} wagons",
-      "anyWagon": "wagon"
+      "anyWagon": "wagon",
+      "dirTile": {
+        "IMPORT": "from abroad",
+        "EXPORT": "abroad",
+        "LOCAL": "in Uzbekistan"
+      }
     }
   }
 }

@@ -10,6 +10,7 @@ import { Link, usePathname, useRouter } from '@/i18n/navigation';
 import { routing } from '@/i18n/routing';
 import { api, post, setTgTokens, tgTokens } from '@/lib/api';
 import type { LoginResponse, Me } from '@/lib/types-auth';
+import { LangGate, guessLang, langChosen, storedLang, useSetLang, type Lang } from './lang';
 import { TabBar } from './TabBar';
 import { TAB_ROOT, hasRealQuery, isTabRoot, tabOf } from './nav';
 
@@ -138,6 +139,9 @@ export function TgProvider({ children }: { children: ReactNode }) {
   const routed = useRef(false);
   // start_param bilan ochilganda yo'naltirish tugamaguncha Bosh sahifa chizilmasin (bir lahza miltillab qolardi)
   const [routedDone, setRoutedDone] = useState(false);
+  // Birinchi kirishda til so'raladi (chet elliklar ham kiradi). 'unknown': hali tekshirilmagan, 'ask': ekran, 'ok': tanlangan
+  const [langStep, setLangStep] = useState<'unknown' | 'ask' | 'ok'>('unknown');
+  const setLang = useSetLang(setMe);
 
   const login = useCallback(async (w: TgWebApp) => {
     setStatus('boot');
@@ -170,15 +174,25 @@ export function TgProvider({ children }: { children: ReactNode }) {
   // 2) BackButton BackSync ichida (query kerak); qobiq yopilsa tugma ishlovchisiz osilib qolmasin
   useEffect(() => () => tg?.BackButton.hide(), [tg]);
 
-  // 3) Kirilgach bir marta: foydalanuvchi tili va start_param yo'nalishi
+  useEffect(() => { if (status === 'in' && langStep === 'unknown') setLangStep(langChosen() ? 'ok' : 'ask'); }, [status, langStep]);
+  // Til tanlangach start_param yo'li (masalan Telegramdagi "Taklif yuborish") ham shu tilda ochiladi
+  const chooseLang = (l: Lang) => {
+    const to = startParam && pathname === '/tg' ? routeOfStartParam(startParam) : null;
+    setLangStep('ok'); routed.current = true; setRoutedDone(true);
+    void setLang(l, to ?? undefined);
+  };
+
+  // 3) Kirilgach bir marta (til tanlangach): foydalanuvchi tili va start_param yo'nalishi
   useEffect(() => {
-    if (status !== 'in' || !me || routed.current) return;
+    if (status !== 'in' || !me || routed.current || langStep !== 'ok') return;
     routed.current = true;
     const to = startParam && pathname === '/tg' ? routeOfStartParam(startParam) : null;
-    const lang = me.locale && (routing.locales as readonly string[]).includes(me.locale) && me.locale !== locale ? (me.locale as (typeof routing.locales)[number]) : null;
+    // Shu qurilmada tanlangan til profildagidan ustun (profilni saqlash o'tmagan bo'lsa ham tanlov qaytib ketmaydi)
+    const want = storedLang() ?? me.locale;
+    const lang = want && (routing.locales as readonly string[]).includes(want) && want !== locale ? (want as (typeof routing.locales)[number]) : null;
     if (to) router.replace(to, lang ? { locale: lang } : undefined);
     else { setRoutedDone(true); if (lang) router.replace(`${pathname}${window.location.search}`, { locale: lang }); }
-  }, [status, me, startParam, pathname, locale, router]);
+  }, [status, me, startParam, pathname, locale, router, langStep]);
   // Yo'naltirish yetib kelguncha kutiladi (darhol tugatilsa Asosiy sahifa bir lahza ko'rinib qolardi).
   // Yetib kelgach yoki 4 soniyada kelmasa kutish tugaydi: keyin Asosiy tabiga qaytilganda u odatdagidek ochiladi.
   useEffect(() => {
@@ -197,15 +211,17 @@ export function TgProvider({ children }: { children: ReactNode }) {
   const mainVisible = useSyncExternalStore(subMain, getMain, () => false);
   const typing = useTyping(pathname);
   const waiting = status === 'in' && !routedDone && !!startParam && pathname === '/tg' && !!routeOfStartParam(startParam);
-  const bar = status === 'in' && !waiting && !mainVisible && !typing;
+  const asking = status === 'in' && langStep !== 'ok';
+  const bar = status === 'in' && !waiting && !asking && !mainVisible && !typing;
 
   const ctx: Ctx = { tg, status, me, needsPhone: !!me && !me.phone, startParam, setMe, relogin, logout };
   return (
     <TgCtx.Provider value={ctx}>
       {/* data-tabbar: --tg-tabbar-space va pastki bo'shliq shundan (tg.css), kontent panel ostida qolmaydi */}
       <div className="tg-root" data-tabbar={bar ? '' : undefined}>
-        {status === 'out' ? <Fallback loggedOut={!!tg} tg={tg} /> : status === 'error' ? <BootError onRetry={relogin} /> : status === 'boot' || waiting ? <Boot /> : children}
-        {status === 'in' && !waiting ? <TabBar hidden={!bar} /> : null}
+        {status === 'out' ? <Fallback loggedOut={!!tg} tg={tg} /> : status === 'error' ? <BootError onRetry={relogin} /> : status === 'boot' || waiting || langStep === 'unknown' ? <Boot />
+          : asking ? <LangGate suggested={guessLang(tg?.initDataUnsafe.user?.language_code)} onDone={chooseLang} /> : children}
+        {status === 'in' && !waiting && !asking ? <TabBar hidden={!bar} /> : null}
       </div>
       {/* useSearchParams statik render'ni buzmasin: alohida Suspense ichida */}
       <Suspense fallback={null}><BackSync tg={tg} off={status === 'out'} /></Suspense>

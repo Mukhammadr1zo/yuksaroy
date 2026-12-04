@@ -34,6 +34,28 @@ export function RailDirections() {
   );
 }
 
+/** Bosh sahifa uchun ixcham variant: uch ustunli plitka, bir qarashda tanlanadi (2026-12-05 qayta dizayn). */
+export function RailTiles() {
+  const t = useTranslations('tg.rail');
+  return (
+    <div className="grid grid-cols-3 gap-2">
+      {RAIL_DIRECTIONS.map((d) => {
+        const Icon = DIR_ICON[d];
+        return (
+          <Link key={d} href={`/tg/rail/new?dir=${d}`} onClick={() => haptic()} aria-label={t(`dir.${d}`)}
+            className={`${CARD} flex min-h-[108px] flex-col justify-between p-3 transition active:scale-[0.97] active:bg-sand`}>
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-teal-soft text-teal-ink"><Icon size={20} weight="duotone" aria-hidden="true" /></span>
+            <span className="min-w-0">
+              <span className="block text-sm font-bold leading-tight">{t(`dirShort.${d}`)}</span>
+              <span className="mt-0.5 block text-[11px] leading-tight text-muted">{t(`dirTile.${d}`)}</span>
+            </span>
+          </Link>
+        );
+      })}
+    </div>
+  );
+}
+
 /** Ro'yxat qatori: yo'l, yuk va vagon soni, holat va takliflar soni. */
 export function RailRow({ r }: { r: MarketRequest }) {
   const t = useTranslations('tg.rail');
