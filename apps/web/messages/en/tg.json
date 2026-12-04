@@ -78,9 +78,7 @@
       "hamroh": "Hamroh: we handle it all",
       "hamrohHint": "Wagons, loading, tariff payment, documents, unloading. One manager",
       "consult": "Expert advice",
-      "consultHint": "Describe your question, the bot gathers the details in 2-3 minutes",
-      "addTerminal": "Add my terminal",
-      "addTerminalHint": "Own a terminal? Enter its details, it appears once approved"
+      "consultHint": "Describe your question, the bot gathers the details in 2-3 minutes"
     },
     "phone": {
       "title": "Confirm your phone",

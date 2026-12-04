@@ -78,9 +78,7 @@
       "hamroh": "Hamroh: hammasini biz olib boramiz",
       "hamrohHint": "Vagon, yuklash, tarif to'lovi, hujjat, tushirish. Bitta menejer",
       "consult": "Mutaxassis maslahati",
-      "consultHint": "Savolingizni yozing, bot 2-3 daqiqada hammasini so'rab oladi",
-      "addTerminal": "Terminalimni qo'shish",
-      "addTerminalHint": "Terminal egasimisiz? Ma'lumot kiriting, tasdiqlangach chiqadi"
+      "consultHint": "Savolingizni yozing, bot 2-3 daqiqada hammasini so'rab oladi"
     },
     "phone": {
       "title": "Telefonni tasdiqlang",
