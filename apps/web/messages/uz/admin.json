@@ -753,7 +753,9 @@
       "profileStatus": {
         "ACTIVE": "Faol",
         "HIDDEN": "Yashirin",
-        "BLOCKED": "Admin yashirgan"
+        "BLOCKED": "Admin yashirgan",
+        "PENDING": "Tekshiruvda",
+        "REJECTED": "Rad etilgan"
       },
       "col": {
         "no": "Raqam",
@@ -769,7 +771,11 @@
       "hide": "Yashirish",
       "hideConfirm": "Yashirilsinmi? So'rov bekor qilinadi, profil ro'yxatdan tushadi.",
       "empty": "Hozircha yo'q.",
-      "searchNo": "Raqam (SR-, CR-)"
+      "searchNo": "Raqam (SR-, CR-)",
+      "approve": "Tasdiqlash",
+      "approveConfirm": "Profil saytda chiqadi. Tasdiqlaysizmi?",
+      "reject": "Rad etish",
+      "rejectPrompt": "Rad etish sababi (egasiga ko'rinadi):"
     },
     "team": {
       "title": "Jamoa",

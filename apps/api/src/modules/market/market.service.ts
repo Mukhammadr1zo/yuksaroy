@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { PAYMENT_TERM_LABELS, RAIL_DIRECTION_LABELS, RAIL_NEED_KIND, RAIL_NEED_LABELS, REGION_LABELS, LISTING_LABELS, SERVICE_TYPE_LABELS, TRUCKS_WORD, uzDateText, uzLocalDate, type PaymentTerm, type RailDirection, type RailNeed, type RegionCode, type WagonType, type SearchLang, type ServiceType } from '@yuksaroy/domain';
+import { PAYMENT_TERM_LABELS, RAIL_DIRECTION_LABELS, RAIL_NEED_KIND, RAIL_NEED_LABELS, REGION_LABELS, LISTING_LABELS, SERVICE_TYPE_LABELS, TRUCKS_WORD, uzDateText, uzLocalDate, type PaymentTerm, type RailDirection, type RailNeed, type RegionCode, type WagonType, type SearchLang, type ServiceType, businessScore, cleanDetails, cleanPrices, medianHours, profileCompleteness } from '@yuksaroy/domain';
 import { env } from '../../common/env';
 import { logFanout } from '../../common/fanout';
 import { PrismaService } from '../../common/prisma.service';
@@ -132,6 +132,30 @@ export class MarketService {
       _count: { _all: true },
     });
     return new Map(rows.map((r) => [r.providerUserId, r._count._all]));
+  }
+
+  /**
+   * Xizmat profili balli (domain businessScore): baholar, to'liqlik, javob tezligi, tasdiqlangan kompaniya.
+   * Javob tezligi: so'nggi 180 kundagi takliflarda so'rov va taklif orasidagi soatlar medianasi.
+   * Baho, tahrir, tasdiq va yangi taklifdan keyin chaqiriladi; qiymat ustunda turadi, ro'yxat shu bo'yicha tartiblanadi.
+   */
+  async rescoreProfile(id: string): Promise<{ score: number; parts: Record<string, number>; replyHours: number | null } | null> {
+    const p = await this.prisma.serviceProfile.findUnique({ where: { id }, include: { org: { select: { kycStatus: true } } } });
+    if (!p) return null;
+    const replyHours = await this.replyHours(p.userId);
+    const completeness = profileCompleteness({ ...p, details: cleanDetails(p.details), prices: cleanPrices(p.prices) });
+    const r = businessScore({ ratingAvg: p.ratingAvg, ratingCount: p.ratingCount, completeness, replyHours, verified: p.org?.kycStatus === 'VERIFIED' });
+    if (r.score !== p.score) await this.prisma.serviceProfile.update({ where: { id }, data: { score: r.score } });
+    return { ...r, replyHours };
+  }
+  async rescoreUser(userId: string): Promise<void> {
+    const ps = await this.prisma.serviceProfile.findMany({ where: { userId }, select: { id: true } });
+    for (const p of ps) await this.rescoreProfile(p.id);
+  }
+  async replyHours(userId: string): Promise<number | null> {
+    const since = new Date(Date.now() - 180 * 86_400_000);
+    const os = await this.prisma.marketOffer.findMany({ where: { providerUserId: userId, createdAt: { gte: since } }, select: { createdAt: true, request: { select: { createdAt: true } } }, take: 200, orderBy: { createdAt: 'desc' } });
+    return medianHours(os.map((o) => o.createdAt.getTime() - o.request.createdAt.getTime()));
   }
 
   /** Odamning faol xizmat profillari turlari: xizmat so'roviga taklif berish huquqi shundan. */

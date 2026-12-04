@@ -753,7 +753,9 @@
       "profileStatus": {
         "ACTIVE": "Active",
         "HIDDEN": "Hidden",
-        "BLOCKED": "Hidden by admin"
+        "BLOCKED": "Hidden by admin",
+        "PENDING": "Pending",
+        "REJECTED": "Rejected"
       },
       "col": {
         "no": "No.",
@@ -769,7 +771,11 @@
       "hide": "Hide",
       "hideConfirm": "Hide it? The request is cancelled, the profile leaves the list.",
       "empty": "Nothing yet.",
-      "searchNo": "Number (SR-, CR-)"
+      "searchNo": "Number (SR-, CR-)",
+      "approve": "Approve",
+      "approveConfirm": "The profile will appear on the site. Approve?",
+      "reject": "Reject",
+      "rejectPrompt": "Reason for rejection (shown to the owner):"
     },
     "team": {
       "title": "Team",

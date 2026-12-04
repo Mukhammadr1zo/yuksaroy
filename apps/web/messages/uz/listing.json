@@ -131,7 +131,9 @@
       "demoNote": "Bu namuna e'lon: sayt qanday ishlashini ko'rsatish uchun qo'yilgan, haqiqiy taklif emas. Telefon va yozishma yo'q.",
       "cargoCta": "Yukingizni e'lon qiling, tashuvchilar o'zi narx aytadi",
       "urgentCta": "Shunday texnika kerakmi? Shoshilinch so'rov qoldiring",
-      "viewsShort": "{count} marta ko'rilgan"
+      "viewsShort": "{count} marta ko'rilgan",
+      "score": "Ball",
+      "scoreHint": "Mijoz baholari, to'liqlik, javob tezligi va tasdiqlangan kompaniyadan yig'iladi"
     },
     "reviews": {
       "formTitle": "Izoh qoldirish",

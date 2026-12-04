@@ -120,7 +120,8 @@ function Profiles({ region, svc }: { region: (c: string | null) => string; svc: 
   const locale = useLocale();
   // Profillar filtri mahalliy: paleta bu yerga olib kelmaydi, URL da faqat yorliq
   const [type, setType] = useState('');
-  const [status, setStatus] = useState('ACTIVE');
+  // Yangi profillar admin tasdig'ini kutadi (2026-12-05): ro'yxat navbatdan ochiladi
+  const [status, setStatus] = useState('PENDING');
   const [page, setPage] = useState(1);
   const list = useAdminList<Profile>('/admin/services/profiles', { type, status, page });
 
@@ -134,9 +135,14 @@ function Profiles({ region, svc }: { region: (c: string | null) => string; svc: 
     { key: 'type', head: tm('col.type'), cell: (p: Profile) => svc(p.serviceType) },
     { key: 'owner', head: tm('col.by'), cell: (p: Profile) => <span>{p.owner ?? '-'}{p.contactPhone ? <span className="block font-mono text-[11px] text-muted">{p.contactPhone}</span> : null}</span> },
     { key: 'regions', head: tc('region'), cell: (p: Profile) => (p.regions.length ? p.regions.map(region).join(', ') : tm('allRegions')) },
-    { key: 'status', head: tc('status'), cell: (p: Profile) => <Pill tone={p.status === 'ACTIVE' ? 'ok' : 'neutral'}>{tm(`profileStatus.${p.status}`)}</Pill> },
+    { key: 'status', head: tc('status'), cell: (p: Profile) => <Pill tone={p.status === 'ACTIVE' ? 'ok' : p.status === 'PENDING' ? 'warn' : 'neutral'}>{tm(`profileStatus.${p.status}`)}</Pill> },
     { key: 'date', head: tm('col.date'), num: true, cell: (p: Profile) => uzDateTime(p.createdAt, locale) },
-    { key: 'actions', head: tc('actions'), hideable: false, cell: (p: Profile) => (p.status === 'ACTIVE'
+    { key: 'actions', head: tc('actions'), hideable: false, cell: (p: Profile) => (p.status === 'PENDING' ? (
+      <span className="flex flex-wrap gap-1.5">
+        <ConfirmButton label={tm('approve')} confirm={tm('approveConfirm')} className={`${BTN} ${SM}`} onRun={async () => { await post(`/admin/services/profiles/${p.id}/approve`, {}); await list.reload(); }} />
+        <button type="button" className={`${BTN_DANGER} ${SM}`} onClick={async () => { const note = window.prompt(tm('rejectPrompt'))?.trim(); if (!note) return; await post(`/admin/services/profiles/${p.id}/reject`, { note }); await list.reload(); }}>{tm('reject')}</button>
+      </span>
+    ) : p.status === 'ACTIVE'
       ? <ConfirmButton label={tm('hide')} confirm={tm('hideConfirm')} className={`${BTN_DANGER} ${SM}`} onRun={async () => { await post(`/admin/services/profiles/${p.id}/hide`, {}); await list.reload(); }} />
       : <span className="text-muted">-</span>) },
   ];
@@ -152,7 +158,7 @@ function Profiles({ region, svc }: { region: (c: string | null) => string; svc: 
         </Labeled>
         <Labeled label={tc('status')} className="w-44">
           <select value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }} className={INPUT}>
-            {(['ACTIVE', 'HIDDEN', 'BLOCKED'] as const).map((s) => <option key={s} value={s}>{tm(`profileStatus.${s}`)}</option>)}
+            {(['PENDING', 'ACTIVE', 'HIDDEN', 'REJECTED', 'BLOCKED'] as const).map((s) => <option key={s} value={s}>{tm(`profileStatus.${s}`)}</option>)}
           </select>
         </Labeled>
         {list.data ? <span className="ml-auto font-mono text-xs text-muted">{tc('total', { count: list.data.total })}</span> : null}

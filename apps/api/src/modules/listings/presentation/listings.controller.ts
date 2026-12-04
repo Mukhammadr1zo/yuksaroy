@@ -6,7 +6,8 @@ import { PrismaService } from '../../../common/prisma.service';
 import { ImpressionsService } from '../../impressions/impressions.service';
 import { clampInt, geoNear, listIn, pickIn } from '../../catalog/presentation/catalog.controller';
 import { corridorMatch, parseCorridor, summarizeListings } from '../domain/listing-query';
-import { ownerSignal } from '../application/owner-signal';
+import { ownerReplyHours, ownerSignal } from '../application/owner-signal';
+import { businessScore, listingCompleteness } from '@yuksaroy/domain';
 import { PrismaListingRepository } from '../infrastructure/prisma-listing.repository';
 import { TerminalViewer } from '../../subscription/terminal-viewer';
 import { listingCard, listingDetail } from './mappers';
@@ -65,11 +66,14 @@ export class ListingsController {
     if (!l || l.status !== 'ACTIVE') throw new NotFoundException({ code: 'LISTING_NOT_FOUND' });
     // Signal faqat tafsilotda: kartaga ham qo'yilsa har ro'yxat uchun o'nlab
     // qo'shimcha so'rov bo'lardi va karta bu gap uchun baribir juda tor
-    const [views, signal, who] = await Promise.all([
+    const [views, signal, replyHours, who] = await Promise.all([
       this.impressions.detailViews('listing', [l.id]),
       ownerSignal(this.prisma, l),
+      ownerReplyHours(this.prisma, l),
       this.viewer.of(req),
     ]);
-    return { ...hideObject(listingDetail(l), who.full), views: views[l.id] ?? 0, signal };
+    // Biznes balli 0-100 (egasi 2026-12-05): xizmat profillaridagi bilan bitta formula. Namuna e'londa yo'q.
+    const score = l.isDemo ? null : businessScore({ ratingAvg: l.ratingAvg, ratingCount: l.ratingCount, completeness: listingCompleteness(l), replyHours, verified: l.org?.kycStatus === 'VERIFIED' });
+    return { ...hideObject(listingDetail(l), who.full), views: views[l.id] ?? 0, signal, score: score?.score ?? null, scoreParts: score?.parts ?? null };
   }
 }

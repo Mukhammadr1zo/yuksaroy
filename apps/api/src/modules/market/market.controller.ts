@@ -295,6 +295,8 @@ export class MarketController {
     const [orgs, users] = await Promise.all([this.market.orgsOf([o]), this.market.namesOf([userId])]);
     const view = offerView(o, orgs, users);
     void this.market.notifyOffer(r, view.providerName).catch(() => {});
+    // Javob tezligi ballga kiradi: taklif berganning profillari qayta hisoblanadi
+    void Promise.resolve().then(() => this.market.rescoreUser(userId)).catch(() => {});
     return view;
   }
 

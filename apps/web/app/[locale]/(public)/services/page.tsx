@@ -10,6 +10,7 @@ import { Sel } from '@/components/catalog/Sel';
 import { Pagination } from '@/components/catalog/Pagination';
 import { DashLink } from '@/components/site/DashLink';
 import { RequestCard } from '@/components/market/RequestCard';
+import { ScoreBadge } from '@/components/catalog/ScoreBadge';
 
 export const revalidate = 60;
 type Params = { params: Promise<{ locale: string }> };
@@ -106,6 +107,7 @@ export default async function ServicesPage({ params, searchParams }: Params & { 
                 <p className="mt-2 line-clamp-3 text-sm text-ink/85 wrap-anywhere">{p.description}</p>
                 <p className="mt-3 text-xs text-muted wrap-anywhere">{p.regions.length ? p.regions.map(regionName).join(', ') : t('grid.regionsAll')}</p>
                 {/* Faqat noldan katta bo'lsa: yangi odamda "0" turgani qaror bermaydi */}
+                {!p.isDemo && p.score != null ? <ScoreBadge score={p.score} className="mt-2" /> : null}
                 {p.doneCount ? <p className="mt-2 font-mono text-xs font-semibold tabular-nums text-teal-ink">{t('grid.done', { count: p.doneCount })}</p> : null}
                 <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3 text-sm">
                   <span className="font-mono text-navy tabular-nums wrap-anywhere">{p.priceNote ?? t('grid.noPrice')}</span>
