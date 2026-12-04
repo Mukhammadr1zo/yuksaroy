@@ -79,13 +79,15 @@ export function TerminalDetailView({ slug, lang }: { slug: string; lang: SearchL
   const registryOnly = x.rail !== null && !x.claimed;
   // Reestr yozuvidagi farqlovchi raqamlar bir qatorda: odam sahifani ochmay terminal kerakmi-yo'qmi bilib olsin
   const rl = registryOnly ? x.rail : null;
-  const facts = rl ? [
-    rl.capacityWagons ? t('capacity', { count: rl.capacityWagons }) : null,
-    rl.lengthM ? t('length', { count: num(rl.lengthM, lang) }) : null,
-    rl.trackCount ? t('tracks', { count: rl.trackCount }) : null,
+  // Raqamlar egasi kiritgan temir yo'l terminalida ham (2026-12-05): front, sig'im, bir vaqtda yuklash/tushirish
+  const rr = x.rail;
+  const facts = rr ? [
+    rr.capacityWagons ? t('capacity', { count: rr.capacityWagons }) : null,
+    rr.lengthM ? t('length', { count: num(rr.lengthM, lang) }) : null,
+    rr.trackCount ? t('tracks', { count: rr.trackCount }) : null,
   ].filter(Boolean).join(' · ') : '';
   // Faqat noldan katta qismlar: 0 "noma'lum" degani, "yuklay olmaydi" emas (pasport kartasi ham nolni yashiradi)
-  const loadUnload = rl ? [rl.loadCapacity ? t('loads', { count: rl.loadCapacity }) : null, rl.unloadCapacity ? t('unloads', { count: rl.unloadCapacity }) : null].filter(Boolean).join(' / ') || null : null;
+  const loadUnload = rr ? [rr.loadCapacity ? t('loads', { count: rr.loadCapacity }) : null, rr.unloadCapacity ? t('unloads', { count: rr.unloadCapacity }) : null].filter(Boolean).join(' / ') || null : null;
   // Shu stansiyadagi boshqalar: stansiya + viloyat bo'yicha ro'yxat API si bilan bir xil so'rov (qidiruvdagi havola ham shu paramlar), o'zi va namunalar sanalmaydi
   // Ikkilamchi son: so'rov yiqilsa butun sahifa emas, faqat shu qator yashiriladi
   const moreN = near ? near.total - (near.summary?.demo ?? 0) - 1 : 0;
@@ -109,6 +111,22 @@ export function TerminalDetailView({ slug, lang }: { slug: string; lang: SearchL
       {registryOnly ? <p className="mt-2 text-xs text-muted">{tcl('registryBadge')}</p>
         : !x.claimed ? <p className="mt-2 text-xs text-amber-ink">{t('unverified')}</p> : null}
       {x.isDemo ? <p className="mt-2 rounded-xl border border-dashed border-line bg-sand px-3 py-2 text-xs text-muted">{tr('demoNote')}</p> : null}
+
+      {/* Egasi kiritgan temir yo'l terminali: front, sig'im, bir vaqtda yuklash/tushirish va pasport (2026-12-05) */}
+      {!registryOnly && rr ? (
+        <section className="mt-4">
+          {facts ? <p className="break-words font-mono text-sm font-semibold text-navy">{facts}</p> : null}
+          {loadUnload ? <p className="mt-1 text-xs text-muted">{loadUnload}</p> : null}
+          <div className="mt-3"><RailPassportCard rail={rr} mineRef={null} /></div>
+        </section>
+      ) : null}
+      {/* Xizmatlar, qo'shimchalari bilan: tortish, saqlash, SVX, konteyner, manevr, so'nggi milya */}
+      {!registryOnly && x.services.length ? (
+        <section className="mt-4 rounded-card border border-line bg-white p-4">
+          <h2 className="text-sm font-bold">{t('services')}</h2>
+          <div className="mt-2 flex flex-wrap gap-1.5">{x.services.map((s) => <span key={s} className="rounded-full bg-teal-soft px-3 py-1 text-xs font-semibold text-teal-ink">{ts(s)}</span>)}</div>
+        </section>
+      ) : null}
 
       {registryOnly && rl ? (
         <>

@@ -40,6 +40,12 @@ describe('terminal moderatsiyasi', () => {
     expect(t.status).toBe('PENDING');
   });
 
+  it("temir yo'l pasportini egasi o'zi yozadi: front, sig'im, bir vaqtda yuklash/tushirish (2026-12-05)", async () => {
+    const f = setup();
+    await f.uc.create('u1', 'o1', { kind: 'RAIL', name: 'Bekobod', stationId: 's1', lengthM: 320, capacityWagons: 12, loadCapacity: 6, unloadCapacity: 4, loadFront: '6 vagon', locoType: 'RAILWAY' });
+    expect(f.writes[0]).toMatchObject({ lengthM: 320, capacityWagons: 12, loadCapacity: 6, unloadCapacity: 4, loadFront: '6 vagon', locoType: 'RAILWAY' });
+  });
+
   it('platforma admini to`g`ridan-to`g`ri ochadi', async () => {
     const f = setup({ admin: true });
     expect((await f.uc.create('u1', 'o1', { kind: 'MULTI', name: 'Bekobod', stationId: 's1', status: 'ACTIVE' })).status).toBe('ACTIVE');

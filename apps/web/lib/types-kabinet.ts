@@ -56,7 +56,12 @@ export interface MyTerminal {
    * Temir yo'l pasporti (kind RAIL da). Bu xaritalanmagan repo yozuvi, ya'ni egasining
    * o'z obyekti: mas'ul shaxs raqami ham shu yerda (ochiq katalogdan farqli).
    */
-  rail?: { stationNameRaw: string | null; registryNo: number | null; lengthM: number | null; ownerNameRaw: string | null; contactName: string | null; contactPhone: string | null } | null; description: string | null; address: string | null; phone: string | null;
+  rail?: {
+    stationNameRaw: string | null; registryNo: number | null; lengthM: number | null; ownerNameRaw: string | null; contactName: string | null; contactPhone: string | null;
+    /** Egasi to'ldiradigan pasport qismi (2026-12-05): front, sig'im, bir vaqtda yuklash/tushirish */
+    trackCount?: number | null; capacityWagons?: number | null; loadCapacity?: number; unloadCapacity?: number;
+    loadFront?: string | null; unloadFront?: string | null; equipment?: string | null; locoType?: string | null;
+  } | null; description: string | null; address: string | null; phone: string | null;
   lat: number | null; lng: number | null; is24h: boolean; hours: WeekHours | null; passport: Passport | null; photos: string[];
   claimedAt: string | null; claimStatus: ClaimStatus; claimOrgId: string | null;
   /** Da'vo dalili: faqat egasi va admin javobida bo'ladi, ochiq katalogda yo'q. */

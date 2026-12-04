@@ -177,7 +177,8 @@
       "sameStation": "{count, plural, one {# more terminal} other {# more terminals}} at this station",
       "claimTitle": "Is this your terminal?",
       "claimBody": "If you own it, you send the claim on the website: choose your organization and an operator checks it. The app stays open, the website opens in the browser.",
-      "claimCta": "Continue on the website"
+      "claimCta": "Continue on the website",
+      "services": "Services"
     },
     "book": {
       "title": "Book a spot",
@@ -582,7 +583,7 @@
       "name": "Terminal name",
       "namePh": "For example, Bekabad cargo terminal",
       "kind": "Type",
-      "services": "Services",
+      "services": "Services (including extra ones)",
       "prices": "Prices (UZS)",
       "perTon": "/ ton",
       "perDay": "/ day",
@@ -608,6 +609,24 @@
         "STATION_NOT_FOUND": "Station not found.",
         "CLAIM_PENDING": "A claim for this terminal is already under review.",
         "TERMINAL_CLAIMED": "This terminal already has an owner."
+      },
+      "rail": {
+        "title": "Railway details",
+        "lead": "Customers choose by these figures. Leave blank what you do not know.",
+        "lengthM": "Front length, m",
+        "trackCount": "Number of tracks",
+        "capacityWagons": "Holds at once, wagons",
+        "loadCapacity": "Loads at once, wagons",
+        "unloadCapacity": "Unloads at once, wagons",
+        "loadFront": "Loading front",
+        "loadFrontPh": "For example, 6 wagons, open yard",
+        "unloadFront": "Unloading front",
+        "unloadFrontPh": "For example, 4 wagons, warehouse ramp",
+        "equipment": "Equipment",
+        "equipmentPh": "25 t crane, trestle, truck scale",
+        "locoType": "Locomotive",
+        "locoRAILWAY": "Railway locomotive",
+        "locoPRIVATE": "Our own"
       }
     }
   }

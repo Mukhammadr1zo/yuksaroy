@@ -68,6 +68,9 @@ export interface TerminalWrite {
   description?: string | null; address?: string | null; phone?: string | null; lat?: number | null; lng?: number | null;
   is24h?: boolean; hours?: WeekHours | null; passport?: Record<string, unknown> | null; photos?: string[];
   status?: TerminalStatus; claimedAt?: Date | null;
+  /** Temir yo'l pasportining egasi to'ldiradigan qismi (2026-12-05). */
+  lengthM?: number | null; trackCount?: number | null; capacityWagons?: number | null; loadCapacity?: number; unloadCapacity?: number;
+  loadFront?: string | null; unloadFront?: string | null; equipment?: string | null; locoType?: string | null;
 }
 
 /** `near`: xaritadan yoki "yonimda" tugmasidan kelgan nuqta va radius (km). */

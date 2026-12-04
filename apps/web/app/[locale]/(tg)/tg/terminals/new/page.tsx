@@ -33,6 +33,12 @@ const PRICES: { code: ServiceCode; unit: TariffUnit }[] = [
 ];
 const WORK: [string, string][] = [['08:00', '18:00']];
 const HOURS: WeekHours = { mon: WORK, tue: WORK, wed: WORK, thu: WORK, fri: WORK, sat: WORK, sun: [] };
+/** Temir yo'l pasporti (faqat temir yo'l terminalida): egasi to'ldiradi, ochiq sahifada temir yo'l kartasi. */
+type Rail = { lengthM: string; trackCount: string; capacityWagons: string; loadCapacity: string; unloadCapacity: string; loadFront: string; unloadFront: string; equipment: string; locoType: '' | 'RAILWAY' | 'PRIVATE' };
+const NO_RAIL: Rail = { lengthM: '', trackCount: '', capacityWagons: '', loadCapacity: '', unloadCapacity: '', loadFront: '', unloadFront: '', equipment: '', locoType: '' };
+const RAIL_NUM = ['lengthM', 'trackCount', 'capacityWagons', 'loadCapacity', 'unloadCapacity'] as const;
+const RAIL_TEXT = ['loadFront', 'unloadFront', 'equipment'] as const;
+const numOrNull = (v: string) => (v.trim() === '' ? null : Math.max(0, Math.round(Number(v))));
 const isTerminalOrg = (m: Membership) => (m.org.kinds?.length ? m.org.kinds : [m.org.kind]).includes('TERMINAL');
 const somOf = (t: MyTerminal | null, code: ServiceCode, unit: TariffUnit) => {
   const x = t?.tariffs.find((r) => r.serviceCode === code && r.unit === unit && !r.cargoGroupCode);
@@ -60,6 +66,7 @@ export default function TgAddTerminal() {
   const [address, setAddress] = useState('');
   const [photos, setPhotos] = useState<string[]>([]);
   const [is24h, setIs24h] = useState(false);
+  const [rail, setRail] = useState<Rail>(NO_RAIL);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [done, setDone] = useState<'sent' | 'claimed' | null>(null);
@@ -79,6 +86,12 @@ export default function TgAddTerminal() {
     setServices(x.services.filter((s) => s.isEnabled).map((s) => s.serviceCode));
     setPrices(Object.fromEntries(PRICES.map((p) => [p.code, somOf(x, p.code, p.unit)])));
     setPhone(x.phone ?? ''); setAddress(x.address ?? ''); setPhotos(x.photos); setIs24h(x.is24h);
+    const r = x.rail;
+    if (r) setRail({
+      lengthM: r.lengthM != null ? String(r.lengthM) : '', trackCount: r.trackCount != null ? String(r.trackCount) : '', capacityWagons: r.capacityWagons != null ? String(r.capacityWagons) : '',
+      loadCapacity: r.loadCapacity ? String(r.loadCapacity) : '', unloadCapacity: r.unloadCapacity ? String(r.unloadCapacity) : '',
+      loadFront: r.loadFront ?? '', unloadFront: r.unloadFront ?? '', equipment: r.equipment ?? '', locoType: r.locoType === 'RAILWAY' || r.locoType === 'PRIVATE' ? r.locoType : '',
+    });
   }, [mine]);
 
   // Yangi terminalda stansiya tanlangach: reestrda shu stansiyada egasiz yozuv bormi (da'vo uchun)
@@ -112,6 +125,12 @@ export default function TgAddTerminal() {
       const body = {
         stationId: station!.id, kind, name: name.trim(), phone: phone.trim() || null, address: address.trim() || null, photos, is24h,
         ...(is24h ? {} : { hours: edit?.hours ?? HOURS }),
+        // Temir yo'l pasporti faqat temir yo'l terminalida (front, sig'im, bir vaqtda yuklash/tushirish)
+        ...(kind === 'RAIL' ? {
+          ...Object.fromEntries(RAIL_NUM.map((k) => [k, k === 'loadCapacity' || k === 'unloadCapacity' ? numOrNull(rail[k]) ?? 0 : numOrNull(rail[k])])),
+          ...Object.fromEntries(RAIL_TEXT.map((k) => [k, rail[k].trim() || null])),
+          locoType: rail.locoType || null,
+        } : {}),
         // Server moderatsiyaga yuboradi (PENDING); admin tasdiqlagach ochiq
         status: 'ACTIVE',
       };
@@ -220,6 +239,33 @@ export default function TgAddTerminal() {
             {TERMINAL_KINDS.map((k) => <button key={k} type="button" aria-pressed={kind === k} onClick={() => { haptic(); setKind(k); }} className={CHIP(kind === k)}>{tk(k)}</button>)}
           </div>
         </fieldset>
+
+        {kind === 'RAIL' ? (
+          <fieldset className={`${CARD} space-y-3 p-3`}>
+            <legend className="px-1 text-sm font-semibold">{t('rail.title')}</legend>
+            <p className="text-xs text-muted">{t('rail.lead')}</p>
+            <div className="grid grid-cols-2 gap-2">
+              {RAIL_NUM.map((k) => (
+                <label key={k} className="block">
+                  <span className="text-xs font-semibold">{t(`rail.${k}`)}</span>
+                  <input inputMode="numeric" value={rail[k]} onChange={(e) => setRail((r) => ({ ...r, [k]: e.target.value.replace(/[^0-9]/g, '') }))} placeholder="0" className={`${INPUT} mt-1 font-mono tabular-nums`} />
+                </label>
+              ))}
+            </div>
+            {RAIL_TEXT.map((k) => (
+              <label key={k} className="block">
+                <span className="text-xs font-semibold">{t(`rail.${k}`)}</span>
+                <input value={rail[k]} onChange={(e) => setRail((r) => ({ ...r, [k]: e.target.value }))} maxLength={k === 'equipment' ? 500 : 120} placeholder={t(`rail.${k}Ph`)} className={`${INPUT} mt-1`} />
+              </label>
+            ))}
+            <div>
+              <span className="text-xs font-semibold">{t('rail.locoType')}</span>
+              <div className="mt-1 flex flex-wrap gap-2">
+                {(['RAILWAY', 'PRIVATE'] as const).map((v) => <button key={v} type="button" aria-pressed={rail.locoType === v} onClick={() => { haptic(); setRail((r) => ({ ...r, locoType: r.locoType === v ? '' : v })); }} className={CHIP(rail.locoType === v)}>{t(`rail.loco${v}`)}</button>)}
+              </div>
+            </div>
+          </fieldset>
+        ) : null}
 
         <fieldset>
           <legend className="text-sm font-semibold">{t('services')}</legend>

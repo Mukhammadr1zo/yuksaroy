@@ -11,6 +11,8 @@ import { TerminalAccess } from './terminal-access';
 export interface TerminalInput {
   stationId?: string; stationEsr?: string; kind?: TerminalKind; name?: string; description?: string; address?: string; phone?: string;
   lat?: number; lng?: number; is24h?: boolean; hours?: WeekHours; passport?: Record<string, unknown>; photos?: string[]; status?: TerminalStatus;
+  lengthM?: number | null; trackCount?: number | null; capacityWagons?: number | null; loadCapacity?: number; unloadCapacity?: number;
+  loadFront?: string | null; unloadFront?: string | null; equipment?: string | null; locoType?: string | null;
 }
 
 @Injectable()

@@ -177,7 +177,8 @@
       "sameStation": "Shu stansiyada yana {count} ta terminal",
       "claimTitle": "Bu obyekt siznikimi?",
       "claimBody": "Egasi bo'lsangiz, da'voni saytda yuborasiz: tashkilotingizni ko'rsatasiz, operator tekshiradi. Ilova yopilmaydi, sayt brauzerda ochiladi.",
-      "claimCta": "Saytda davom etish"
+      "claimCta": "Saytda davom etish",
+      "services": "Xizmatlar"
     },
     "book": {
       "title": "Joy band qilish",
@@ -582,7 +583,7 @@
       "name": "Terminal nomi",
       "namePh": "Masalan, Bekobod yuk terminali",
       "kind": "Turi",
-      "services": "Xizmatlar",
+      "services": "Xizmatlar (qo'shimchalari bilan)",
       "prices": "Narxlar (so'm)",
       "perTon": "/ tonna",
       "perDay": "/ kun",
@@ -608,6 +609,24 @@
         "STATION_NOT_FOUND": "Stansiya topilmadi.",
         "CLAIM_PENDING": "Bu terminalga da'vo allaqachon ko'rilmoqda.",
         "TERMINAL_CLAIMED": "Bu terminal allaqachon egasiga biriktirilgan."
+      },
+      "rail": {
+        "title": "Temir yo'l ma'lumoti",
+        "lead": "Mijoz shu raqamlarga qarab tanlaydi. Bilmaganini bo'sh qoldiring.",
+        "lengthM": "Front uzunligi, m",
+        "trackCount": "Yo'llar soni",
+        "capacityWagons": "Bir vaqtda sig'adi, vagon",
+        "loadCapacity": "Bir vaqtda yuklaydi, vagon",
+        "unloadCapacity": "Bir vaqtda tushiradi, vagon",
+        "loadFront": "Yuklash fronti",
+        "loadFrontPh": "Masalan, 6 vagon, ochiq maydon",
+        "unloadFront": "Tushirish fronti",
+        "unloadFrontPh": "Masalan, 4 vagon, ombor rampasi",
+        "equipment": "Uskunalar",
+        "equipmentPh": "Kran 25 t, ko'tarma yo'l, avtotarozi",
+        "locoType": "Lokomotiv",
+        "locoRAILWAY": "Temir yo'l lokomotivi",
+        "locoPRIVATE": "O'zimizniki"
       }
     }
   }
