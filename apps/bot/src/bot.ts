@@ -558,6 +558,39 @@ async function wagons(ctx: Context, list: { ok: string[]; bad: string[] }, lang:
   return ctx.reply(q ? `${head}\n\n${q}` : head, { parse_mode: 'HTML', link_preview_options: { is_disabled: true } });
 }
 
+// ── Konsultatsiya va Hamroh (egasi 2026-12-05) ──
+// So'roq va yozishma holati API da (bot qayta ishga tushsa ham yo'qolmaydi). Bot faqat uzatadi va yuboradi:
+// API qaytargan xabarlarni (out) o'zi jo'natadi, chunki API dagi sendTelegram chatga soatiga 5 xabar bilan cheklangan.
+
+type KsBtn = { text: string; data: string };
+type KsReply = { handled: boolean; reply?: string; buttons?: KsBtn[][]; out?: { chatId: string; text: string; buttons?: KsBtn[][] }[]; expect?: { mode: 'reply' | 'price'; id: string } };
+// Super admin "Javob yozish" yoki "Narx" bosgan: keyingi matni shu so'rovga ketadi (ponytail: xotirada, qayta ishga tushsa tugma qayta bosiladi)
+const adminMode = new Map<number, { mode: 'reply' | 'price'; id: string }>();
+const kb = (b?: KsBtn[][]) => (b?.length ? Markup.inlineKeyboard(b.map((row) => row.map((x) => Markup.button.callback(x.text, x.data)))) : undefined);
+
+async function ks(path: string, body: Record<string, unknown>): Promise<KsReply | null> {
+  try {
+    const r = await api(`/consult/internal/${path}`, { method: 'POST', headers: { 'x-internal-secret': env.INTERNAL_SECRET }, body: JSON.stringify(body) });
+    return r.ok ? ((await r.json()) as KsReply) : null;
+  } catch { return null; }
+}
+
+/** API javobini bajaradi: shu chatga javob, boshqalarga xabarlar, super admin rejimi. */
+async function ksDo(ctx: Context, r: KsReply) {
+  if (r.reply && ctx.chat) await ctx.reply(r.reply, kb(r.buttons));
+  for (const o of r.out ?? []) {
+    try { await bot.telegram.sendMessage(o.chatId, o.text, kb(o.buttons)); } catch (e) { console.error('bot: konsult xabari yetmadi', o.chatId, e instanceof Error ? e.message : e); }
+  }
+  if (r.expect && ctx.chat) adminMode.set(ctx.chat.id, r.expect);
+}
+
+async function ksStart(ctx: Context, kind: 'CONSULT' | 'HAMROH') {
+  if (!ctx.chat || !ctx.from) return;
+  const lang = langOf(ctx.from.language_code);
+  const r = await ks('start', { chatId: String(ctx.chat.id), lang, kind });
+  return r ? ksDo(ctx, r) : ctx.reply(T[lang].down);
+}
+
 // ── Kirish oqimi ──
 
 // Biz kontakt so'ragan chatlar; ro'yxatda yo'q kontakt = Mini App requestContact
@@ -577,6 +610,8 @@ bot.start(async (ctx) => {
   // Telefon faqat saytga kirish havolasi bilan kelganda so'raladi: oddiy /start da ortiqcha qadam edi.
   // Mini App telefonni o'zi bir tugma bilan so'raydi, bot vagon qidiruvida kerak bo'lsa so'raydi (NOT_LINKED).
   if (payload?.startsWith('login_')) await askContact(ctx, lang, T[lang].askPhone);
+  // Mini App dagi "Mutaxassis maslahati" va "Hamroh" kartalari botni shu belgilar bilan ochadi
+  if (payload === 'konsult' || payload === 'hamroh') await ksStart(ctx, payload === 'hamroh' ? 'HAMROH' : 'CONSULT');
 });
 
 bot.on('contact', async (ctx) => {
@@ -631,14 +666,43 @@ bot.command('vagon', (ctx) => {
   return list ? wagons(ctx, list, lang) : ctx.reply(W[lang].err.WAGON_NO_INVALID!);
 });
 
+bot.command('konsult', (ctx) => ksStart(ctx, 'CONSULT'));
+bot.command('hamroh', (ctx) => ksStart(ctx, 'HAMROH'));
+bot.command('bekor', async (ctx) => {
+  adminMode.delete(ctx.chat.id);
+  const r = await ks('cancel', { chatId: String(ctx.chat.id) });
+  if (r?.handled) return ksDo(ctx, r);
+  return ctx.reply(T[langOf(ctx.from.language_code)].help);
+});
+
+bot.on('callback_query', async (ctx) => {
+  const data = 'data' in ctx.callbackQuery ? ctx.callbackQuery.data : '';
+  if (!data?.startsWith('ks:') || !ctx.chat) return ctx.answerCbQuery();
+  await ctx.answerCbQuery();
+  // Mijoz tugmalari bir marta bosiladi: ikki marta tasdiqlash yoki baho berish bo'lmasin
+  if (/^ks:(ok|edit|agree|talk|rate):/.test(data)) { try { await ctx.editMessageReplyMarkup(undefined); } catch { /* eski xabar */ } }
+  const r = await ks('callback', { chatId: String(ctx.chat.id), data });
+  if (r) await ksDo(ctx, r);
+});
+
 // Erkin matn: login kutilayotgan bo'lsa kontakt so'raymiz, aks holda qidiruv
-bot.on('text', (ctx) => {
+bot.on('text', async (ctx) => {
   // Bir marta so'raladi va qulf bo'shatiladi: tashlab ketilgan kirish havolasi
   // shu chat uchun erkin qidiruvni butunlay o'chirib qo'yardi
   const lang = langOf(ctx.from.language_code);
   if (pendingToken.has(ctx.chat.id)) { pendingToken.delete(ctx.chat.id); return askContact(ctx, lang, T[lang].askPhoneLogin); }
   const q = ctx.message.text.trim();
   if (q.startsWith('/')) return ctx.reply(T[lang].help);
+  // Super admin javobi yoki narxi
+  const am = adminMode.get(ctx.chat.id);
+  if (am) {
+    adminMode.delete(ctx.chat.id);
+    const r = await ks('admin-text', { chatId: String(ctx.chat.id), id: am.id, mode: am.mode, text: q });
+    if (r?.handled) return ksDo(ctx, r);
+  }
+  // Faol konsultatsiya bo'lsa matn unga ketadi (so'roq yoki mutaxassis bilan yozishma), aks holda qidiruv
+  const kr = await ks('message', { chatId: String(ctx.chat.id), text: q });
+  if (kr?.handled) return ksDo(ctx, kr);
   // Yalang'och raqam(lar) terminal qidiruvi uchun ma'no bermaydi: ular vagon raqamlari
   const list = wagonNosOf(q);
   if (list) return wagons(ctx, list, lang);
@@ -657,13 +721,15 @@ bot.catch((err, ctx) => {
 // ponytail: scripts/setup-profile.mjs dagi CMDS endi ortiqcha (u qo'lda ishga tushirilardi
 // va hech kim tushirmagan, shuning uchun menyu bo'sh edi). Keyingi tegishda o'sha fayldan
 // faqat CMDS loop i o'chirilsin, nom va tavsif o'rnatish o'sha yerda qolaveradi.
-const CMD_ORDER = ['start', 'vagon', 'qidir', 'app', 'help'] as const;
+const CMD_ORDER = ['start', 'vagon', 'hamroh', 'konsult', 'qidir', 'app', 'help'] as const;
 // Tavsif kichik harfdan boshlanadi (Telegram menyusidagi odat) va 256 belgidan qisqa.
 // Uchta til bitta jadvalda: kalitlar tipdan kelib chiqib aynan teng bo'lishga majbur.
 const CMD_DESC: Record<Lang, Record<(typeof CMD_ORDER)[number], string>> = {
   uz: {
     start: 'boshlash va telefon raqamini tasdiqlash',
     vagon: 'vagon qayerda, masalan: /vagon 24567890',
+    hamroh: "yukni boshidan oxirigacha biz olib boramiz",
+    konsult: 'temir yo\'l yuki bo\'yicha mutaxassis maslahati',
     qidir: 'terminal qidirish, masalan: /qidir Andijonda tushirish',
     app: 'mini ilovani ochish',
     help: 'bot nima qiladi',
@@ -671,6 +737,8 @@ const CMD_DESC: Record<Lang, Record<(typeof CMD_ORDER)[number], string>> = {
   ru: {
     start: 'начать и подтвердить номер телефона',
     vagon: 'где вагон, например: /vagon 24567890',
+    hamroh: 'ведем вашу перевозку от начала до конца',
+    konsult: 'консультация специалиста по ж/д грузам',
     qidir: 'поиск терминала, например: /qidir выгрузка в Андижане',
     app: 'открыть мини-приложение',
     help: 'что умеет бот',
@@ -678,6 +746,8 @@ const CMD_DESC: Record<Lang, Record<(typeof CMD_ORDER)[number], string>> = {
   en: {
     start: 'start and confirm your phone number',
     vagon: 'where is my wagon, e.g. /vagon 24567890',
+    hamroh: 'we handle your rail shipment end to end',
+    konsult: 'expert advice on rail freight',
     qidir: 'find a terminal, e.g. /qidir unloading in Andijan',
     app: 'open the Mini App',
     help: 'what this bot does',
