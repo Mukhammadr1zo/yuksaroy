@@ -5,21 +5,19 @@
  *  1. Sarlavha: holat (yuklangan / bo'sh yurish / hammasi), manzil filtri va butun park bo'yicha qisqa qator.
  *  2. «Qayerda yuklangan»: jo'natish stansiyalari reytingi, ulushi chiziq bilan. Bosilsa shu stansiya tanlanadi.
  *  3. Tanlangan stansiya (yoki butun park): yuklari, Jami / Manzilda / Yo'lda / Chet elga, yuk turi kartalari
- *     (↓ manzilga yetganlari) va lenta (Sankey): MTU / davlat, guruh ochilsa stansiyalar. Lenta o'rniga xarita
- *     ham bor; «Hammasini ochish» va «To'liq ekranda».
+ *     (↓ manzilga yetganlari) va lenta (Sankey): MTU / davlat, guruh ochilsa stansiyalar.
+ *     «Hammasini ochish» va «To'liq ekranda». Xarita olib tashlandi (egasi 2026-12-05: "xarita kerak emas").
  *  4. Yo'nalishlar jadvali.
  * Filtrlar vagon darajasida va birga ishlaydi (rod yuqoridagi tugmalarda); har ro'yxat qolgan filtrlar bo'yicha sanaladi.
  */
-import 'maplibre-gl/dist/maplibre-gl.css';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentType } from 'react';
 import { useTranslations } from 'next-intl';
 import {
-  CarIcon, CookieIcon, CornersInIcon, CornersOutIcon, CubeIcon, FlaskIcon, GasPumpIcon, GrainsIcon, HammerIcon, MapTrifoldIcon,
+  CarIcon, CookieIcon, CornersInIcon, CornersOutIcon, CubeIcon, FlaskIcon, GasPumpIcon, GrainsIcon, HammerIcon,
   MountainsIcon, PackageIcon, PlantIcon, StackIcon, TShirtIcon, TrainSimpleIcon, TreeIcon, XIcon, type IconProps,
 } from '@phosphor-icons/react';
 import { CARGO_GROUP_LABELS, RJU_LABELS, ROD_NAMES, cargoGroupOf, fleetFlows, stationKey, type CargoGroup, type FleetFlow, type FlowRow, type Rju } from '@yuksaroy/domain';
 import { api } from '@/lib/api';
-import { STYLE, UZ_BOUNDS, WORKER_URL } from '@/components/map/mapStyle';
 import { useLang } from '@/components/kabinet/bits';
 import { Flag } from './Flag';
 import { WagonCard, type Wagon } from './WagonCard';
@@ -38,7 +36,6 @@ const GREEN = '#0E7C6B';
 const LIST = 25;
 const ORIGINS = 6;
 /** Xaritada koordinatasi bor eng katta yo'nalishlar: yuzlab chiziq bir-biriga o'ralib qoladi. Qolgani jadvalda. */
-const MAP_TOP = 30;
 /** Ochilgan guruhda shuncha stansiya, qolgani "boshqa N ta stansiya" bitta qatorda. */
 const ST_TOP = 8;
 const GROUP_COLOR: Record<string, string> = {
@@ -95,7 +92,6 @@ export function FleetFlowView({ wagons, card, refAt, idleDays, company, rod, set
   const [sel, setSel] = useState<number | null>(null);
   const [shown, setShown] = useState(LIST);
   const [allOrigins, setAllOrigins] = useState(false);
-  const [view, setView] = useState<'band' | 'map'>('band');
   const [open, setOpen] = useState<Set<string>>(new Set());
   const [full, setFull] = useState(false);
   const panel = useRef<HTMLDivElement>(null);
@@ -109,7 +105,6 @@ export function FleetFlowView({ wagons, card, refAt, idleDays, company, rod, set
     return () => document.removeEventListener('fullscreenchange', on);
   }, []);
   const rju = places?.rju ?? {};
-  const ll = places?.ll ?? {};
   /** Manzil davlati: spravkadagi davlat, bo'lmasa stansiya O'zbekiston MTU sida bo'lsa UZ. */
   const destFlag = (f: FleetFlow) => (f.country || (rju[stationKey(f.to)] ? 'UZ' : ''));
   const gName = (g: string) => (g === '?' ? t('otherDest') : gName0(g));
@@ -195,7 +190,6 @@ export function FleetFlowView({ wagons, card, refAt, idleDays, company, rod, set
   const sum = totals(flows);
   const oTotal = origins.reduce((a, [, o]) => a + o.n, 0);
   const originName = origin ? (origins.find(([k]) => k === origin)?.[1].name ?? origin) : t('allOrigins');
-  const offMap = places ? flows.filter((f) => !ll[stationKey(f.from)] || !ll[stationKey(f.to)]).length : 0;
   const pick = (i: number | null) => setSel(sel === i ? null : i);
   const routeCards = (f: FleetFlow) => setCards({ title: `${f.from} → ${f.to}`, flag: destFlag(f), to: [stationKey(f.to)], from: stationKey(f.from), loaded: f.loaded });
   // Tanlangan manzil vagonlari: hozirgi filtrlar ichida (rod, holat, jo'natish, yuk, manzil guruhi)
@@ -331,18 +325,9 @@ export function FleetFlowView({ wagons, card, refAt, idleDays, company, rod, set
             <p className="font-display text-base font-bold">{t('flowHead', { from: originName })}</p>
             <p className="text-xs text-muted">{t('flowHint')}</p>
           </div>
-          <div className="flex gap-1 rounded-full bg-sand p-1">
-            {(['band', 'map'] as const).map((v) => (
-              <button key={v} type="button" aria-pressed={view === v} onClick={() => setView(v)} className={`flex items-center gap-1 ${seg(view === v)}`}>
-                {v === 'map' ? <MapTrifoldIcon size={14} aria-hidden="true" /> : null}{t(v === 'map' ? 'viewMap' : 'viewBand')}
-              </button>
-            ))}
-          </div>
-          {view === 'band' ? (
             <button type="button" onClick={() => setOpen(allOpen ? new Set() : new Set(groupsNow))} className="min-h-9 rounded-full border border-line bg-white px-3 text-xs font-semibold">
               {t(allOpen ? 'collapseAll' : 'expandAll')}
             </button>
-          ) : null}
           <button type="button" onClick={toggleFull} className="flex min-h-9 items-center gap-1 rounded-full bg-navy px-3 text-xs font-semibold text-white">
             {full ? <CornersInIcon size={14} aria-hidden="true" /> : <CornersOutIcon size={14} aria-hidden="true" />}{t(full ? 'exitFull' : 'fullscreen')}
           </button>
@@ -397,18 +382,7 @@ export function FleetFlowView({ wagons, card, refAt, idleDays, company, rod, set
         ) : null}
 
         <div className="mt-3">
-          {flows.length === 0 ? <p className="rounded-xl bg-sand p-3 text-sm text-muted">{t('none')}</p> : view === 'map' ? (
-            <>
-              <FlowMap flows={flows} ll={ll} ready={!!places} sel={sel} onSel={pick} label={t('mapLabel')} />
-              <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
-                <span className="inline-flex items-center gap-1"><span className="h-1 w-5 rounded" style={{ background: TEAL }} />{t('legend.loaded')}</span>
-                <span className="inline-flex items-center gap-1"><span className="h-0 w-5 border-t-2 border-dashed" style={{ borderColor: EMPTY }} />{t('legend.empty')}</span>
-                <span className="inline-flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-full" style={{ background: NAVY }} />{t('legend.now')}</span>
-              </div>
-              {flows.length - offMap > MAP_TOP ? <p className="mt-1 text-xs text-muted">{t('mapTop', { n: MAP_TOP })}</p> : null}
-              {offMap ? <p className="mt-1 text-xs text-muted">{t('offMap', { n: offMap })}</p> : null}
-            </>
-          ) : (
+          {flows.length === 0 ? <p className="rounded-xl bg-sand p-3 text-sm text-muted">{t('none')}</p> : (
             <Sankey flows={flows} rju={rju} origin={originName} total={sum.wagons} gName={gName} t={t} open={open} setOpen={setOpen}
               onStation={(g, st) => setCards({ title: st.name, flag: st.country, to: st.keys, g })} />
           )}
@@ -804,120 +778,8 @@ function Sankey({ flows, rju, origin, total, gName, t, open, setOpen, onStation 
   );
 }
 
-type LineF = { type: 'Feature'; properties: { i: number; loaded: boolean; sel: boolean; w: number }; geometry: { type: 'LineString'; coordinates: [number, number][] } };
-
-/** Xarita: yo'nalish yoylari va hozir turgan joylar. Ma'lumot o'zgarsa manba yangilanadi, xarita qayta yaratilmaydi. */
-function FlowMap({ flows, ll, ready: has, sel, onSel, label }: { flows: FleetFlow[]; ll: Record<string, [number, number]>; ready: boolean; sel: number | null; onSel: (i: number | null) => void; label: string }) {
-  const el = useRef<HTMLDivElement>(null);
-  const map = useRef<import('maplibre-gl').Map | null>(null);
-  const [ready, setReady] = useState(false);
-  const framed = useRef('');
-  const selRef = useRef(onSel);
-  selRef.current = onSel;
-
-  useEffect(() => {
-    const node = el.current;
-    if (!node) return;
-    let gone = false;
-    import('maplibre-gl').then(({ Map, NavigationControl, setWorkerUrl }) => {
-      if (gone) return;
-      setWorkerUrl(WORKER_URL);
-      const m = new Map({ container: node, style: STYLE, bounds: UZ_BOUNDS, fitBoundsOptions: { padding: 16 }, attributionControl: { compact: true }, dragRotate: false, pitchWithRotate: false });
-      m.touchZoomRotate.disableRotation();
-      m.addControl(new NavigationControl({ showCompass: false }), 'top-right');
-      m.on('load', () => {
-        const empty = { type: 'FeatureCollection' as const, features: [] };
-        m.addSource('fl-lines', { type: 'geojson', data: empty });
-        m.addSource('fl-now', { type: 'geojson', data: empty });
-        m.addLayer({ id: 'fl-empty', type: 'line', source: 'fl-lines', filter: ['==', ['get', 'loaded'], false], layout: { 'line-cap': 'butt' },
-          paint: { 'line-color': ['case', ['get', 'sel'], PICK, EMPTY], 'line-width': ['get', 'w'], 'line-opacity': 0.85, 'line-dasharray': [2, 1.5] } });
-        m.addLayer({ id: 'fl-loaded', type: 'line', source: 'fl-lines', filter: ['==', ['get', 'loaded'], true], layout: { 'line-cap': 'round' },
-          paint: { 'line-color': ['case', ['get', 'sel'], PICK, TEAL], 'line-width': ['get', 'w'], 'line-opacity': 0.8 } });
-        m.addLayer({ id: 'fl-now', type: 'circle', source: 'fl-now',
-          paint: { 'circle-radius': ['get', 'r'], 'circle-color': NAVY, 'circle-opacity': 0.85, 'circle-stroke-color': '#fff', 'circle-stroke-width': 1.5 } });
-        m.addLayer({ id: 'fl-now-n', type: 'symbol', source: 'fl-now', filter: ['>=', ['get', 'n'], 3],
-          layout: { 'text-field': ['to-string', ['get', 'n']], 'text-size': 10, 'text-font': ['Montserrat Medium', 'Open Sans Bold', 'Noto Sans Regular'], 'text-allow-overlap': true },
-          paint: { 'text-color': '#fff' } });
-        for (const id of ['fl-loaded', 'fl-empty']) {
-          m.on('click', id, (e) => { const i = e.features?.[0]?.properties?.i; if (typeof i === 'number') selRef.current(i); });
-          m.on('mouseenter', id, () => { m.getCanvas().style.cursor = 'pointer'; });
-          m.on('mouseleave', id, () => { m.getCanvas().style.cursor = ''; });
-        }
-        map.current = m;
-        setReady(true);
-      });
-    });
-    return () => { gone = true; map.current?.remove(); map.current = null; };
-  }, []);
-
-  useEffect(() => {
-    const m = map.current;
-    if (!ready || !m || !has) return;
-    const max = Math.max(1, ...flows.map((f) => f.wagons));
-    const lines: LineF[] = [];
-    const now = new Map<string, { ll: [number, number]; n: number }>();
-    const pts: [number, number][] = [];
-    let drawn = 0;
-    flows.forEach((f, i) => {
-      const a = ll[stationKey(f.from)];
-      const b = ll[stationKey(f.to)];
-      if (a && b && (drawn < MAP_TOP || i === sel)) {
-        drawn++;
-        pts.push(a, b);
-        lines.push({ type: 'Feature', properties: { i, loaded: f.loaded, sel: sel === i, w: 1.5 + 7 * Math.sqrt(f.wagons / max) }, geometry: { type: 'LineString', coordinates: arc(a, b) } });
-      }
-      for (const [s, n] of f.now) {
-        const k = stationKey(s);
-        const p = ll[k];
-        if (!p) continue;
-        const r = now.get(k) ?? { ll: p, n: 0 };
-        r.n += n;
-        now.set(k, r);
-      }
-    });
-    // Tanlangan yo'nalish ustida chizilsin
-    lines.sort((x, y) => Number(x.properties.sel) - Number(y.properties.sel));
-    const nmax = Math.max(1, ...[...now.values()].map((x) => x.n));
-    (m.getSource('fl-lines') as import('maplibre-gl').GeoJSONSource).setData({ type: 'FeatureCollection', features: lines });
-    (m.getSource('fl-now') as import('maplibre-gl').GeoJSONSource).setData({
-      type: 'FeatureCollection',
-      features: [...now.values()].map((x) => ({ type: 'Feature', properties: { n: x.n, r: 3 + 9 * Math.sqrt(x.n / nmax) }, geometry: { type: 'Point', coordinates: [x.ll[1], x.ll[0]] } })),
-    });
-    // Kadr ma'lumotga: filtr o'zgarganda bir marta (tanlashda emas)
-    const sig = `${flows.length}|${flows[0]?.from}|${flows[0]?.to}`;
-    if (sel == null && pts.length && framed.current !== sig) {
-      framed.current = sig;
-      const lat = pts.map((p) => p[0]);
-      const lng = pts.map((p) => p[1]);
-      m.fitBounds([[Math.min(...lng), Math.min(...lat)], [Math.max(...lng), Math.max(...lat)]], { padding: 28, maxZoom: 8, duration: 0 });
-    }
-    if (sel != null) {
-      const f = flows[sel];
-      const a = f && ll[stationKey(f.from)];
-      const b = f && ll[stationKey(f.to)];
-      if (a && b) m.fitBounds([[Math.min(a[1], b[1]), Math.min(a[0], b[0])], [Math.max(a[1], b[1]), Math.max(a[0], b[0])]], { padding: 48, maxZoom: 9, duration: 400 });
-    }
-  }, [ready, has, ll, flows, sel]);
-
-  return <div ref={el} className="ys-map ys-map-app mt-3 h-72 w-full overflow-hidden rounded-card border border-line bg-sand sm:h-96" role="img" aria-label={label} />;
-}
-
-/** Ikki nuqta orasida yoy: qarama-qarshi yo'nalishlar ustma-ust tushmasin (yoy doim harakat yo'nalishining o'ng tomoniga). */
-function arc(a: [number, number], b: [number, number]): [number, number][] {
-  const [x1, y1] = [a[1], a[0]];
-  const [x2, y2] = [b[1], b[0]];
-  const [mx, my] = [(x1 + x2) / 2, (y1 + y2) / 2];
-  const [dx, dy] = [x2 - x1, y2 - y1];
-  const [cx, cy] = [mx + dy * 0.18, my - dx * 0.18];
-  const out: [number, number][] = [];
-  for (let i = 0; i <= 20; i++) {
-    const k = i / 20;
-    out.push([(1 - k) ** 2 * x1 + 2 * (1 - k) * k * cx + k * k * x2, (1 - k) ** 2 * y1 + 2 * (1 - k) * k * cy + k * k * y2]);
-  }
-  return out;
-}
-
 type CF = 'all' | 'arrived' | 'moving' | 'standing';
+
 /**
  * Manzil bosilganda: shu manzilga ketayotgan vagonlarning to'liq kartalari (o'ngdan chiquvchi panel, telefonda butun ekran).
  * Avval yo'ldagilar, eng uzoq operatsiyasiz turgani oldinda; yetib kelganlar oxirida. Raqam bo'yicha qidiruv va holat filtri.

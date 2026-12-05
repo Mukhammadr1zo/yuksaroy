@@ -149,10 +149,8 @@
       },
       "legend": {
         "loaded": "Yuklangan",
-        "empty": "Bo'sh yurish",
-        "now": "Hozir turgan joy"
+        "empty": "Bo'sh yurish"
       },
-      "offMap": "{n} ta yo'nalish xaritada yo'q: stansiya koordinatasi topilmadi (ko'pincha xorij). Ro'yxatda bor.",
       "kpi": {
         "routes": "Yo'nalish",
         "wagons": "Vagon",
@@ -167,8 +165,6 @@
       "cargo": "Yuk:",
       "now": "Hozir:",
       "more": "Yana {n} ta yo'nalish",
-      "mapLabel": "Vagonlar oqimi xaritasi",
-      "mapTop": "Xaritada eng katta {n} ta yo'nalish, hammasi ro'yxatda.",
       "fDest": "Manzil",
       "any": "Hammasi",
       "allOrigins": "Butun park",
@@ -190,8 +186,6 @@
       "wagonsTotal": "{n} vagon",
       "arrivedHint": "manzilga yetib kelgan vagonlar",
       "title": "Vagonlar oqimi",
-      "viewBand": "Lenta",
-      "viewMap": "Xarita",
       "routes": "Yo'nalishlar: {n}",
       "colRoute": "Yo'nalish",
       "colGroup": "Manzil",

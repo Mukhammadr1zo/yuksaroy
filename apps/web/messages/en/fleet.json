@@ -149,10 +149,8 @@
       },
       "legend": {
         "loaded": "Loaded",
-        "empty": "Empty run",
-        "now": "Where they are now"
+        "empty": "Empty run"
       },
-      "offMap": "{n} routes are not on the map: no station coordinates (mostly abroad). They are in the list.",
       "kpi": {
         "routes": "Routes",
         "wagons": "Wagons",
@@ -167,8 +165,6 @@
       "cargo": "Cargo:",
       "now": "Now:",
       "more": "{n} more routes",
-      "mapLabel": "Wagon flow map",
-      "mapTop": "The map shows the {n} largest routes; all are in the list.",
       "fDest": "To",
       "any": "All",
       "allOrigins": "Whole fleet",
@@ -190,8 +186,6 @@
       "wagonsTotal": "{n} wagons",
       "arrivedHint": "wagons that reached the destination",
       "title": "Wagon flow",
-      "viewBand": "Bands",
-      "viewMap": "Map",
       "routes": "Routes: {n}",
       "colRoute": "Route",
       "colGroup": "To",
