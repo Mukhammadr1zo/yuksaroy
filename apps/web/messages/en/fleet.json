@@ -212,9 +212,49 @@
       "fullscreen": "Full screen",
       "exitFull": "Exit full screen",
       "allCargo": "All",
-      "vagShort": "wag"
+      "vagShort": "wag",
+      "cards": "Wagon cards ({n})",
+      "cardsShort": "cards",
+      "cardsHint": "Click: full cards of wagons heading here",
+      "cardsTitle": "Wagons by destination",
+      "searchNo": "Wagon number",
+      "cf": {
+        "all": "All",
+        "moving": "In train",
+        "standing": "Standing",
+        "arrived": "Arrived"
+      },
+      "rodRow": "Wagon type",
+      "cargoRow": "Cargo type",
+      "allRods": "All types",
+      "otherDest": "Other destinations",
+      "moreSt": "{n} more stations (of {all})"
     },
     "rodAll": "All",
-    "rodLabel": "Kind:"
+    "rodLabel": "Kind:",
+    "card": {
+      "arrived": "At destination",
+      "moving": "In train",
+      "from": "From",
+      "now": "Now",
+      "to": "To",
+      "cargo": "Cargo",
+      "loadDate": "Loaded on",
+      "trip": "En route",
+      "days": "{n} days",
+      "train": "Train index"
+    },
+    "close": "Close",
+    "cardTitle": "Wagon card",
+    "col": {
+      "no": "Wagon",
+      "rod": "Type",
+      "state": "State",
+      "now": "Now",
+      "dest": "Destination",
+      "cargo": "Cargo",
+      "op": "Last operation",
+      "train": "Train"
+    }
   }
 }

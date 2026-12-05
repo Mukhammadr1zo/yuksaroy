@@ -212,9 +212,49 @@
       "fullscreen": "To'liq ekranda",
       "exitFull": "Kichraytirish",
       "allCargo": "Hammasi",
-      "vagShort": "vag"
+      "vagShort": "vag",
+      "cards": "Vagon kartalari ({n})",
+      "cardsShort": "kartalar",
+      "cardsHint": "Bosing: shu manzilga ketayotgan vagonlarning to'liq kartalari",
+      "cardsTitle": "Manzil bo'yicha vagonlar",
+      "searchNo": "Vagon raqami",
+      "cf": {
+        "all": "Hammasi",
+        "moving": "Poyezdda",
+        "standing": "Turgan",
+        "arrived": "Yetib kelgan"
+      },
+      "rodRow": "Vagon rodi",
+      "cargoRow": "Yuk turi",
+      "allRods": "Barcha rodlar",
+      "otherDest": "Boshqa manzillar",
+      "moreSt": "Yana {n} ta stansiya (jami {all})"
     },
     "rodAll": "Hammasi",
-    "rodLabel": "Rod:"
+    "rodLabel": "Rod:",
+    "card": {
+      "arrived": "Manzilga yetdi",
+      "moving": "Poyezdda",
+      "from": "Qayerdan",
+      "now": "Hozir",
+      "to": "Qayerga",
+      "cargo": "Yuk",
+      "loadDate": "Yuklangan sana",
+      "trip": "Yo'lda",
+      "days": "{n} sutka",
+      "train": "Poyezd indeksi"
+    },
+    "close": "Yopish",
+    "cardTitle": "Vagon kartasi",
+    "col": {
+      "no": "Vagon",
+      "rod": "Rod",
+      "state": "Holati",
+      "now": "Hozir",
+      "dest": "Manzil",
+      "cargo": "Yuk",
+      "op": "Oxirgi operatsiya",
+      "train": "Poyezd"
+    }
   }
 }
