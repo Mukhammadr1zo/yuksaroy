@@ -484,6 +484,20 @@ function Sankey({ flows, rju, origin, total, gName, t, open, setOpen }: {
     return `M${x0} ${a0} C${m} ${a0} ${m} ${b0} ${x1} ${b0} L${x1} ${b1} C${m} ${b1} ${m} ${a1} ${x0} ${a1} Z`;
   };
   const dim = (g: string) => (hov && hov !== g ? 0.35 : 1);
+  // Oqim zarrachalari: lenta ichida 1-3 yo'lak, oq nuqtalar chapdan o'ngga oqadi (qalin lentada ko'proq yo'lak)
+  const stream = (x0: number, a0: number, a1: number, x1: number, b0: number, b1: number, key: string) => {
+    const t0 = a1 - a0;
+    const n = t0 >= 40 ? 3 : t0 >= 12 ? 2 : t0 >= 3 ? 1 : 0;
+    const m = (x0 + x1) / 2;
+    const r = Math.min(3.5, Math.max(1.8, t0 / 9));
+    return Array.from({ length: n }, (_, i) => {
+      const f = (i + 1) / (n + 1);
+      const ya = a0 + t0 * f;
+      const yb = b0 + (b1 - b0) * f;
+      return <path key={`${key}-${i}`} d={`M${x0} ${ya} C${m} ${ya} ${m} ${yb} ${x1} ${yb}`} fill="none" stroke="#fff" strokeOpacity={0.9} strokeWidth={r}
+        strokeLinecap="round" strokeDasharray="0.1 11.9" className="ys-flow-dots" style={{ animationDelay: `${-i * 0.47}s` }} />;
+    });
+  };
   let acc = oy;
 
   return (
@@ -511,6 +525,7 @@ function Sankey({ flows, rju, origin, total, gName, t, open, setOpen }: {
             return (
               <g key={g.g} style={{ opacity: dim(g.g), transition: 'opacity .15s' }}>
                 <path d={band(OX + BW, a0, a0 + seg, NX, b0, b0 + seg)} fill={`url(#sk-${i})`} />
+                {stream(OX + BW, a0, a0 + seg, NX, b0, b0 + seg, g.g)}
                 <rect x={NX} y={g.ny} width={NW} height={g.nh} rx={2} fill={c} />
                 {g.sts.map((s) => {
                   const ss = (s.n / Math.max(1, g.n)) * g.nh;
@@ -520,6 +535,7 @@ function Sankey({ flows, rju, origin, total, gName, t, open, setOpen }: {
                   return (
                     <g key={s.name}>
                       <path d={band(NX + NW, s0, s0 + ss, SX - 14, ty, ty + ss)} fill={c} fillOpacity={0.28} />
+                      {stream(NX + NW, s0, s0 + ss, SX - 14, ty, ty + ss, `${g.g}|${s.name}`)}
                       <rect x={SX - 14} y={ty} width={5} height={Math.max(2, ss)} rx={1} fill={c} />
                     </g>
                   );
