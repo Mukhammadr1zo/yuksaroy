@@ -2,7 +2,7 @@
 // Tez e'lon: TRUCK shaxsan (orgId yo'q), faqat majburiy maydonlar + ixtiyoriy narx va kamera rasmi (input capture). Temir yo'l turlari to'liq saytga.
 import { useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { TrainIcon, TruckIcon } from '@phosphor-icons/react';
+import { TrainRegionalIcon, TrainSimpleIcon, TruckIcon } from '@phosphor-icons/react';
 import { LISTING_LABELS, PRICE_UNITS_FOR, REGIONS, TRUCK_TYPES, type ListingStatus, type PriceUnit, type RegionCode } from '@yuksaroy/domain';
 import { useRouter } from '@/i18n/navigation';
 import { ApiError, post } from '@/lib/api';
@@ -63,7 +63,8 @@ export default function TgNewListingPage() {
     } catch (e) { const code = e instanceof ApiError ? String(e.body?.code ?? '') : ''; setErr(code && tf.has(`err.${code}`) ? tf(`err.${code}`) : tc('failed')); setBusy(false); }
   }
   useMainButton({ text: busy ? tf('sending') : tf('submit'), onClick: () => void submit(), show: kind === 'TRUCK' && !done, disabled: !valid, busy });
-  const openSite = () => { haptic(); tg?.openLink(`${window.location.origin}${lang === 'uz' ? '' : `/${lang}`}/dashboard/listings/new`); };
+  // Egasi (2026-12-05): avto, manevr teplovozi va vagon alohida ko'rinsin; temir yo'l turi saytda shu tur tanlangan holda ochiladi
+  const openSite = (k: 'SHUNTING_LOCO' | 'WAGON') => { haptic(); tg?.openLink(`${window.location.origin}${lang === 'uz' ? '' : `/${lang}`}/dashboard/listings/new?kind=${k}`); };
 
   if (done) return <main id="main" className="mx-auto max-w-md px-4 py-10 text-center"><p className="rounded-card border border-teal/30 bg-teal-soft px-4 py-3 text-sm font-semibold text-teal-ink">{tf(done === 'ACTIVE' ? 'done.ACTIVE' : 'done.PENDING_REVIEW')}</p></main>;
 
@@ -77,10 +78,12 @@ export default function TgNewListingPage() {
             <TruckIcon size={28} weight="duotone" className="shrink-0 text-teal" aria-hidden="true" />
             <span><span className="block font-bold">{t('truck')}</span><span className="block text-xs text-muted">{t('truckHint')}</span></span>
           </button>
-          <button type="button" onClick={openSite} className={`${CARD} flex w-full items-center gap-3 p-4 text-left active:bg-sand`}>
-            <TrainIcon size={28} weight="duotone" className="shrink-0 text-navy" aria-hidden="true" />
-            <span><span className="block font-bold">{L.kind.SHUNTING_LOCO} · {L.kind.WAGON}</span><span className="block text-xs text-muted">{t('railHint')}</span></span>
-          </button>
+          {([['SHUNTING_LOCO', TrainRegionalIcon], ['WAGON', TrainSimpleIcon]] as const).map(([k, Icon]) => (
+            <button key={k} type="button" onClick={() => openSite(k)} className={`${CARD} flex w-full items-center gap-3 p-4 text-left active:bg-sand`}>
+              <Icon size={28} weight="duotone" className="shrink-0 text-navy" aria-hidden="true" />
+              <span><span className="block font-bold">{L.kind[k]}</span><span className="block text-xs text-muted">{t('railHint')}</span></span>
+            </button>
+          ))}
         </div>
       ) : (
         <form onSubmit={(e) => { e.preventDefault(); void submit(); }} className="mt-4 space-y-4">
