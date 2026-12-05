@@ -409,7 +409,9 @@
       "documents": "Hujjatlar",
       "org": "Tashkilot",
       "subscription": "Obuna",
-      "market": "So'rov va takliflar"
+      "market": "So'rov va takliflar",
+      "collapse": "Menyuni yig'ish",
+      "expand": "Menyuni ochish"
     },
     "objects": {
       "title": "Mening obyektlarim",
