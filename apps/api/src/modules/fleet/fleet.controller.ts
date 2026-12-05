@@ -33,6 +33,12 @@ export class FleetController {
     return this.fleet.matches(userId);
   }
 
+  /** Oqim: parkdagi stansiyalar koordinatasi va MTU (kalit stationKey). */
+  @Get('fleet/places')
+  places(@CurrentUserId() userId: string) {
+    return this.fleet.places(userId);
+  }
+
   /** Park Excel: saytda yuklab olinadi. */
   @Get('fleet/export')
   async export(@CurrentUserId() userId: string, @Res() res: FastifyReply) {
