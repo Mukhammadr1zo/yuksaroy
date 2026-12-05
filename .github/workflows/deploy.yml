@@ -339,6 +339,21 @@ jobs:
 
           echo "== joriy obrazlar (qaytarish uchun) =="
           docker compose -f deploy/compose.prod.yml -f deploy/compose.vps.yml --env-file .env images | tee /tmp/ys-images-before.txt
+          # Ishlab turgan api obrazining tegi: yangisi ko'tarilmasa shunga avtomatik qaytamiz (2026-12-05: 502, ~30 daqiqa)
+          PREV_TAG=\$(docker inspect -f '{{.Config.Image}}' yuksaroy-api-1 2>/dev/null | sed 's/.*://' || true)
+          echo "oldingi teg: \$PREV_TAG"
+          # Yangi versiya ko'tarilmasa: loglar, keyin oldingi obrazlarga qaytish (sayt tushib qolmasin)
+          rollback() {
+            echo "== YANGI VERSIYA KO'TARILMADI: api loglari =="
+            docker compose -f deploy/compose.prod.yml -f deploy/compose.vps.yml --env-file .env ps -a || true
+            docker compose -f deploy/compose.prod.yml -f deploy/compose.vps.yml --env-file .env logs --tail=150 api || true
+            docker compose -f deploy/compose.prod.yml -f deploy/compose.vps.yml --env-file .env logs --tail=40 web || true
+            if [ -n "\$PREV_TAG" ] && [ "\$PREV_TAG" != "\$IMAGE_TAG" ]; then
+              echo "== oldingi versiyaga qaytish: \$PREV_TAG =="
+              IMAGE_TAG="\$PREV_TAG" docker compose -f deploy/compose.prod.yml -f deploy/compose.vps.yml --env-file .env up -d --no-build --force-recreate api web bot || true
+            fi
+            exit 1
+          }
 
           if [ "$SKIP_BACKUP" != "true" ]; then
             echo "== zaxira =="
@@ -359,7 +374,7 @@ jobs:
           docker compose -f deploy/compose.prod.yml -f deploy/compose.vps.yml --env-file .env pull api web bot
 
           echo "== ko'tarish (api ishga tushganda migratsiyalarni o'zi qo'llaydi) =="
-          docker compose -f deploy/compose.prod.yml -f deploy/compose.vps.yml --env-file .env up -d --no-build
+          docker compose -f deploy/compose.prod.yml -f deploy/compose.vps.yml --env-file .env up -d --no-build || rollback
 
           echo "== sog'liq tekshiruvi =="
           ok=0
@@ -369,9 +384,8 @@ jobs:
             sleep 5
           done
           if [ "\$ok" != "1" ]; then
-            echo "SOG'LIQ TEKSHIRUVI O'TMADI, loglar:"
-            docker compose -f deploy/compose.prod.yml -f deploy/compose.vps.yml --env-file .env logs --tail=60 api web
-            exit 1
+            echo "SOG'LIQ TEKSHIRUVI O'TMADI"
+            rollback
           fi
           echo "sog'lom"
           # Obrazlar endi commit tegi bilan keladi, ya'ni eskisi "dangling" bo'lmaydi va
