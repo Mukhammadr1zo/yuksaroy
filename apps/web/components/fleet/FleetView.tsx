@@ -77,6 +77,14 @@ export function FleetView({ orgHref, card, external }: { orgHref: string; card: 
       .catch((e) => setErr(e instanceof ApiError ? (e.body?.code ?? 'generic') : 'generic'));
   }, []);
 
+  if (err === 'FLEET_LINK') {
+    return (
+      <section className={`${card} p-5`}>
+        <h2 className="font-display text-lg font-bold">{t('link.title')}</h2>
+        <p className="mt-2 text-sm text-muted">{t('link.body')}</p>
+      </section>
+    );
+  }
   if (err === 'FLEET_NONE') {
     return (
       <section className={`${card} p-5`}>

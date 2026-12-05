@@ -22,8 +22,15 @@ export function tabOf(pathname: string): TabKey {
   return 'home';
 }
 
-/** Ildiz sahifami (query hisobga olinmaydi). */
-export const isTabRoot = (pathname: string) => Object.values(TAB_ROOT).includes(pathname.replace(/\/+$/, ''));
+/**
+ * Vagon operatori (biznes, turlari tanlanmagan yoki vagon egasi): pastki "Vagon" tabi uning parki (/tg/fleet),
+ * egasi 2026-12-05: admin tasdiqlagach parkka bosh sahifa orqali kirish noqulay edi.
+ */
+export const isOperator = (me: { audience?: string | null; bizKinds?: string[] } | null | undefined) =>
+  me?.audience === 'BUSINESS' && (!me.bizKinds?.length || me.bizKinds.includes('ASSET_OWNER'));
+
+/** Ildiz sahifami (query hisobga olinmaydi). /tg/fleet operatorda Vagon tabining ildizi. */
+export const isTabRoot = (pathname: string) => [...Object.values(TAB_ROOT), '/tg/fleet'].includes(pathname.replace(/\/+$/, ''));
 
 /**
  * Haqiqiy query bormi. So'rov hisoblanmaydi: xarita kamerasi (c, z, manzilga o'zi yoziladi), bo'sh qiymat (?q=) va

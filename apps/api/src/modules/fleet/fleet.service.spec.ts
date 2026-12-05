@@ -22,6 +22,7 @@ function setup(org: { id: string; name: string; fleetName: string | null } | nul
         expect(where.org).toEqual({ kycStatus: 'VERIFIED', fleetName: { not: null } });
         return org ? { org } : null;
       },
+      count: async () => 0,
     },
   } as unknown as PrismaService;
   const upstream = {

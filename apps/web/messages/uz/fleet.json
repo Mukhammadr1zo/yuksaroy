@@ -95,6 +95,11 @@
     "typeOther": "boshqa",
     "maxIdle": "{n} sutkagacha turibdi",
     "reqHere": "shu yerda {n}",
-    "reqNear": "shu MTU da {n}"
+    "reqNear": "shu MTU da {n}",
+    "searchOther": "Boshqa vagonni qidirish",
+    "link": {
+      "title": "Tashkilotingiz tasdiqlandi",
+      "body": "Admin vagon parkingizni spravkadagi kompaniya nomiga ulamoqda. Ulangach shu yerda barcha vagonlaringiz ko'rinadi."
+    }
   }
 }

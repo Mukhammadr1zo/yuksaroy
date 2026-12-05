@@ -392,7 +392,8 @@
       "my": "My items",
       "profile": "Profile",
       "aria": "Main sections",
-      "wagon": "Wagon"
+      "wagon": "Wagon",
+      "fleet": "My wagons"
     },
     "state": {
       "title": "The page did not open",
@@ -565,7 +566,7 @@
     },
     "audience": {
       "title": "Who are you?",
-      "lead": "We will set up the app for you. You can change it later in Profile.",
+      "lead": "We will set up the app for you. The profile type does not change later: you ship cargo - Client, you provide services - Business.",
       "client": "Client",
       "clientHint": "I ship or receive cargo",
       "clientItems": "Wagon search, wagons and forwarders, Hamroh, advice",
@@ -647,7 +648,8 @@
           "hint": "As a forwarder or customs broker",
           "cta": "Open profile"
         }
-      }
+      },
+      "save": "Save"
     },
     "company": {
       "title": "Company",

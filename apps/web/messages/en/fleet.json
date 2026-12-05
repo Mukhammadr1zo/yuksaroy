@@ -95,6 +95,11 @@
     "typeOther": "other",
     "maxIdle": "standing up to {n} days",
     "reqHere": "here {n}",
-    "reqNear": "in region {n}"
+    "reqNear": "in region {n}",
+    "searchOther": "Search another wagon",
+    "link": {
+      "title": "Your company is verified",
+      "body": "An admin is linking your fleet to the company name in the report. Once linked, all your wagons appear here."
+    }
   }
 }
