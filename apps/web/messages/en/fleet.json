@@ -62,7 +62,8 @@
       "back": "Backhaul",
       "empty": "Empty",
       "list": "List",
-      "ctl": "Control"
+      "ctl": "Control",
+      "flow": "Flow"
     },
     "matchLoading": "Matching requests",
     "matchFailed": "Could not load requests.",
@@ -139,6 +140,116 @@
         "hint": "Marked faulty in the report",
         "short": "faulty"
       }
+    },
+    "flow": {
+      "mode": {
+        "loaded": "Loaded",
+        "empty": "Empty run",
+        "all": "All"
+      },
+      "legend": {
+        "loaded": "Loaded",
+        "empty": "Empty run"
+      },
+      "kpi": {
+        "routes": "Routes",
+        "wagons": "Wagons",
+        "moving": "En route",
+        "arrived": "Arrived",
+        "total": "Total",
+        "abroad": "Abroad"
+      },
+      "none": "No flow in this selection: the wagons have no destination or are standing.",
+      "inTrain": "in a train {n}",
+      "arrived": "arrived {n}",
+      "cargo": "Cargo:",
+      "now": "Now:",
+      "more": "{n} more routes",
+      "fDest": "To",
+      "any": "All",
+      "allOrigins": "Whole fleet",
+      "mtu": "{name} MTU",
+      "cty": {
+        "UZ": "Uzbekistan",
+        "KZ": "Kazakhstan",
+        "KG": "Kyrgyzstan",
+        "TJ": "Tajikistan",
+        "TM": "Turkmenistan",
+        "AF": "Afghanistan",
+        "RU": "Russia",
+        "X": "Unknown"
+      },
+      "vag": "{n} wag",
+      "stations": "{n} stations",
+      "close": "collapse",
+      "otherSt": "{n} more stations",
+      "wagonsTotal": "{n} wagons",
+      "arrivedHint": "wagons that reached the destination",
+      "title": "Wagon flow",
+      "routes": "Routes: {n}",
+      "colRoute": "Route",
+      "colGroup": "To",
+      "colCargo": "Cargo",
+      "summary": "<b1>{n}</b1> wagons: at destination <b1>{a}</b1> · en route <b1>{b}</b1> · abroad <b1>{c}</b1>",
+      "originLoaded": "Where loaded",
+      "originFrom": "Where departed",
+      "originMeta": "{st} stations · {n} wagons",
+      "showAll": "All ({n})",
+      "showLess": "Less",
+      "loadedHere": "loaded at this station",
+      "parkCargo": "whole park cargo",
+      "clearOrigin": "Whole park",
+      "flowHead": "Flow: {from} → MTU / country",
+      "flowHint": "click a group to open its stations",
+      "expandAll": "Expand all",
+      "collapseAll": "Collapse all",
+      "fullscreen": "Full screen",
+      "exitFull": "Exit full screen",
+      "allCargo": "All",
+      "vagShort": "wag",
+      "cards": "Wagon cards ({n})",
+      "cardsShort": "cards",
+      "cardsHint": "Click: full cards of wagons heading here",
+      "cardsTitle": "Wagons by destination",
+      "searchNo": "Wagon number",
+      "cf": {
+        "all": "All",
+        "moving": "In train",
+        "standing": "Standing",
+        "arrived": "Arrived"
+      },
+      "rodRow": "Wagon type",
+      "cargoRow": "Cargo type",
+      "allRods": "All types",
+      "otherDest": "Other destinations",
+      "moreSt": "{n} more stations (of {all})",
+      "colRod": "Wagon type"
+    },
+    "rodAll": "All",
+    "rodLabel": "Kind:",
+    "card": {
+      "arrived": "At destination",
+      "moving": "In train",
+      "from": "From",
+      "now": "Now",
+      "to": "To",
+      "cargo": "Cargo",
+      "loadDate": "Loaded on",
+      "trip": "En route",
+      "days": "{n} days",
+      "train": "Train index"
+    },
+    "close": "Close",
+    "cardTitle": "Wagon card",
+    "col": {
+      "no": "Wagon",
+      "rod": "Type",
+      "state": "State",
+      "now": "Now",
+      "dest": "Destination",
+      "cargo": "Cargo",
+      "op": "Last operation",
+      "train": "Train"
     }
   }
 }

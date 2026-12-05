@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as XLSX from 'xlsx';
-import { fleetIssueCounts, fleetIssuesOf, opLabelUz } from '@yuksaroy/domain';
+import { fleetIssueCounts, fleetIssuesOf, opLabelUz, rodCounts } from '@yuksaroy/domain';
 import { digestText, parkXlsx } from './fleet.report';
 import type { FleetPark, FleetWagon } from './fleet.service';
 
@@ -34,9 +34,9 @@ describe('nazorat toifalari', () => {
 
 describe('Excel va kunlik xabar', () => {
   const park: FleetPark = { company: 'Namuna', ref: REF, count: 3, wagons: [
-    w({ no: '62000001', idleDays: 5 }),
-    w({ no: '62000002', loaded: true, cargo: 'ЦЕМЕНТ', dest: 'Карши', op: 'Бросание п-да на ст.', train: 'x' }),
-    w({ no: '24000003', loaded: true, cargo: 'УГОЛЬ', dest: 'Навои', train: 'y' }),
+    w({ no: '62000001', idleDays: 5, rod: 'ПВ' }),
+    w({ no: '62000002', rod: 'ПВ', loaded: true, cargo: 'ЦЕМЕНТ', dest: 'Карши', op: 'Бросание п-да на ст.', train: 'x' }),
+    w({ no: '24000003', rod: 'КР', loaded: true, cargo: 'УГОЛЬ', dest: 'Навои', train: 'y' }),
   ] };
   it('Excel: Park varag\'ida hamma, Nazorat varag\'ida faqat muammolilar', () => {
     const wb = XLSX.read(parkXlsx(park), { type: 'buffer' });
@@ -45,7 +45,10 @@ describe('Excel va kunlik xabar', () => {
     const bad = XLSX.utils.sheet_to_json<Record<string, unknown>>(wb.Sheets.Nazorat!);
     expect(all).toHaveLength(3);
     expect(bad.map((r) => r.Vagon)).toEqual(['62000001', '62000002']);
-    expect(all[1]).toMatchObject({ Turi: 'GONDOLA', Holati: 'Yuklangan', Operatsiya: 'Poyezd stansiyada tashlab ketildi' });
+    expect(all[1]).toMatchObject({ Turi: 'GONDOLA', Rod: 'ПВ', Holati: 'Yuklangan', Operatsiya: 'Poyezd stansiyada tashlab ketildi' });
+  });
+  it("rodlar soni: ko'pi oldinda, rodsiz vagon sanalmaydi", () => {
+    expect(rodCounts([...park.wagons, w({ no: '1' })])).toEqual([['ПВ', 2], ['КР', 1]]);
   });
   it("xabar: sonlar va faqat bor toifalar, tilda", () => {
     expect(fleetIssueCounts(park.wagons, REF)).toMatchObject({ emptyIdle: 1, thrown: 1, siding: 0 });

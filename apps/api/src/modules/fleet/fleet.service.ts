@@ -22,6 +22,10 @@ import { destRows, matchRequests, stationRows, type MatchRequest, type Place } f
 export type FleetWagon = {
   no: string; station: string; mtu: string; op: string; loaded: boolean; cargo: string; dest: string; from: string; loadDate: string;
   train: string; trainSize: number; idleDays: number | null; opAt: number | null;
+  /** Vagon rodi (ПВ, КР, ЦЕМ...): d-railway eski versiyasi bermasa yo'q. */
+  rod?: string;
+  /** Manzil davlati (UZ, KZ, KG, TJ, TM, AF): oqim MTU va davlatlar bo'yicha. */
+  destCountry?: string;
 };
 export type FleetPark = { company: string; ref: number; count: number; wagons: FleetWagon[] };
 export type TrainWagon = { no: string; owner: string; company: string; country: string; loaded: boolean; cargo: string; station: string; dest: string };
@@ -105,13 +109,35 @@ export class FleetService implements OnModuleInit, OnModuleDestroy {
   private stations: { at: number; map: Map<string, Place> } | null = null;
   private async resolver() {
     if (!this.stations || Date.now() - this.stations.at > 3_600_000) {
-      const list = await this.prisma.station.findMany({ select: { id: true, nameUz: true, nameRu: true, rju: true } });
+      const list = await this.prisma.station.findMany({ select: { id: true, nameUz: true, nameRu: true, rju: true, lat: true, lng: true } });
       const map = new Map<string, Place>();
-      for (const s of list) for (const n of [s.nameRu, s.nameUz]) { const k = stationKey(n); if (k && !map.has(k)) map.set(k, { id: s.id, rju: s.rju }); }
+      for (const s of list) for (const n of [s.nameRu, s.nameUz]) { const k = stationKey(n); if (k && !map.has(k)) map.set(k, { id: s.id, rju: s.rju, lat: s.lat, lng: s.lng }); }
       this.stations = { at: Date.now(), map };
     }
     const map = this.stations.map;
     return (name: string | null | undefined) => map.get(stationKey(name)) ?? null;
+  }
+
+  /**
+   * Oqim uchun: parkdagi stansiyalar (qayerdan, hozir, qayerga), kalit stationKey. ll: koordinata (xarita),
+   * rju: MTU (oqim MTU bo'yicha guruhlanadi). Jadvalda yo'q stansiya (ko'pincha xorijiy) qaytmaydi.
+   */
+  async places(userId: string): Promise<{ ll: Record<string, [number, number]>; rju: Record<string, string> }> {
+    const [{ park }, resolve] = await Promise.all([this.park(userId), this.resolver()]);
+    const ll: Record<string, [number, number]> = {};
+    const rju: Record<string, string> = {};
+    const seen = new Set<string>();
+    for (const w of park.wagons) {
+      for (const n of [w.from, w.station, w.dest]) {
+        const k = stationKey(n);
+        if (!k || seen.has(k)) continue;
+        seen.add(k);
+        const p = resolve(n);
+        if (p?.lat != null && p.lng != null) ll[k] = [p.lat, p.lng];
+        if (p?.rju) rju[k] = p.rju;
+      }
+    }
+    return { ll, rju };
   }
 
   /** Park Excel fayli (sayt kabinetidan yuklab olish). */

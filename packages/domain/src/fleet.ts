@@ -23,6 +23,27 @@ export function stationKey(name: string | null | undefined): string {
   return (name ?? '').toLowerCase().replace(/ё/g, 'е').replace(NOISE, '');
 }
 
+/**
+ * Vagon rodi (egasi 2026-12-05: "operatorda o'z vagonining rodi ham bo'lsin, filtr ПВ, КР, ЦЕМ"): spravkadagi qisqa kod,
+ * temiryo'lchilar shu kod bilan aytadi. To'liq nomi faqat izoh (title) uchun; ro'yxatda yo'q kod o'zicha qoladi.
+ */
+export const ROD_NAMES: Record<string, { uz: string; ru: string; en: string }> = {
+  'ПВ': { uz: 'Yarim vagon', ru: 'Полувагон', en: 'Gondola' }, 'КР': { uz: 'Yopiq vagon', ru: 'Крытый', en: 'Covered wagon' },
+  'ЦИС': { uz: 'Sisterna', ru: 'Цистерна', en: 'Tank' }, 'ПЛ': { uz: 'Platforma', ru: 'Платформа', en: 'Flat wagon' },
+  'ФИТ': { uz: 'Fitingli platforma', ru: 'Фитинговая платформа', en: 'Container flat' }, 'ЦЕМ': { uz: 'Sementovoz', ru: 'Цементовоз', en: 'Cement hopper' },
+  'ЗЕР': { uz: 'Donovoz', ru: 'Зерновоз', en: 'Grain hopper' }, 'ХОП': { uz: 'Xopper', ru: 'Хоппер', en: 'Hopper' },
+  'МВЗ': { uz: 'Mineralovoz', ru: 'Минераловоз', en: 'Mineral hopper' }, 'ДУМ': { uz: 'Dumpkar', ru: 'Думпкар', en: 'Dump wagon' },
+  'РЕФ': { uz: 'Refrijerator', ru: 'Рефрижератор', en: 'Refrigerated' }, 'АВТ': { uz: 'Avtomobilevoz', ru: 'Автомобилевоз', en: 'Car carrier' },
+  'ТР': { uz: 'Transportyor', ru: 'Транспортёр', en: 'Heavy-load wagon' }, 'ПР': { uz: 'Boshqa', ru: 'Прочие', en: 'Other' },
+};
+
+/** Park rodlari soni bo'yicha (ko'pi oldinda); rodi noma'lum vagon sanalmaydi. */
+export function rodCounts(ws: { rod?: string }[]): [string, number][] {
+  const c = new Map<string, number>();
+  for (const w of ws) if (w.rod) c.set(w.rod, (c.get(w.rod) ?? 0) + 1);
+  return [...c.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+}
+
 /** Park nazoratida kerak bo'lgan vagon maydonlari (spravka qatori). */
 export type FleetRow = {
   no: string; station: string; op: string; loaded: boolean; dest: string; loadDate: string; train: string; opAt: number | null; idleDays: number | null;
@@ -85,4 +106,80 @@ const OP_UZ: [RegExp, string][] = [
 export function opLabelUz(op: string): string {
   for (const [re, s] of OP_UZ) if (re.test(op)) return s;
   return op;
+}
+
+/** Oqim uchun vagon maydonlari: qayerdan (yuklangan stansiya), hozir qayerda, qayerga. */
+export type FlowRow = { no: string; station: string; from: string; dest: string; loaded: boolean; cargo: string; train: string; destCountry?: string };
+/**
+ * Bitta yo'nalish: from -> to, yuklangan yoki bo'sh (bo'sh yurish). arrived: manzilga yetgan (hozir to da),
+ * inTrain: poyezdda harakatda; now: hozir turgan stansiyalar (ko'pi oldinda), cargo: yuklar.
+ */
+export type FleetFlow = {
+  from: string; to: string; loaded: boolean; wagons: number; inTrain: number; arrived: number;
+  /** Manzil davlati (UZ, KZ...; d-railway bermasa bo'sh). */
+  country: string;
+  now: [string, number][]; cargo: [string, number][]; nos: string[];
+};
+
+/**
+ * Vagon oqimi (egasi 2026-12-05: "d-railway «Yuk turlari»dagi oqim kabi, mo'ljal olishga qulay"):
+ * yuklangan vagon yuklangan stansiyasidan (bo'lmasa turgan joyidan) manziliga; bo'sh vagon turgan joyidan
+ * bo'sh yurish manziliga. Manzili yo'q yoki o'sha stansiyaning o'zi bo'lgan vagon oqim emas (turibdi).
+ * Stansiyalar stationKey bo'yicha birlashadi, nom birinchi uchragan yozilishda.
+ */
+export function fleetFlows(ws: FlowRow[]): FleetFlow[] {
+  const by = new Map<string, FleetFlow & { _now: Map<string, number>; _cargo: Map<string, number> }>();
+  for (const w of ws) {
+    const from = w.loaded ? (w.from || w.station) : w.station;
+    const fk = stationKey(from);
+    const tk = stationKey(w.dest);
+    if (!fk || !tk || fk === tk) continue;
+    const k = `${w.loaded ? 1 : 0}|${fk}|${tk}`;
+    let f = by.get(k);
+    if (!f) {
+      f = { from, to: w.dest, loaded: w.loaded, country: w.destCountry ?? '', wagons: 0, inTrain: 0, arrived: 0, now: [], cargo: [], nos: [], _now: new Map(), _cargo: new Map() };
+      by.set(k, f);
+    }
+    f.wagons++;
+    f.nos.push(w.no);
+    if (stationKey(w.station) === tk) f.arrived++;
+    else if (w.train) f.inTrain++;
+    if (w.station) f._now.set(w.station, (f._now.get(w.station) ?? 0) + 1);
+    if (w.loaded && w.cargo) f._cargo.set(w.cargo, (f._cargo.get(w.cargo) ?? 0) + 1);
+  }
+  const top = (m: Map<string, number>) => [...m.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  return [...by.values()]
+    .map(({ _now, _cargo, ...f }) => ({ ...f, now: top(_now), cargo: top(_cargo) }))
+    .sort((a, b) => b.wagons - a.wagons || a.from.localeCompare(b.from));
+}
+
+/**
+ * Spravkadagi yuk nomi (ruscha, katta harf) -> yuk guruhi (CARGO_GROUPS): oqimda yuk turi kartalari uchun.
+ * Tartib muhim: konteyner va neft "mahsulot" so'zidan oldin, ko'mir "toshko'mir" qurilish toshidan oldin.
+ * Lookbehind va \b ishlatilmaydi (kirillda ishonchsiz).
+ */
+const CARGO_RULES: [string, RegExp][] = [
+  ['CONTAINER', /КОНТЕЙН/],
+  // aniq istisnolar: so'z boshqa guruh so'zini o'z ichiga oladi
+  ['FOOD', /САХАР|МАСЛО ПОДСОЛН|МАСЛО ХЛОПК|МАСЛА РАСТ|ВИНОМАТ|ВОДЫ МИНЕР|СОЛЬ ПОВАР|СОЛЬ ПИЩ/],
+  ['BUILDING', /ЖЕЛЕЗОБЕТ|БЕТОН|ГИПС|КИРПИЧ|СМЕСИ СУХ|ШТУКАТУР|СТРОИТЕЛЬН/],
+  ['CHEMICAL', /СОЛЬ ТЕХН/],
+  ['TIMBER', /ДРЕВЕС|ДЕРЕВ/],
+  ['COAL', /УГОЛ|УГЛИ|КОКС|АНТРАЦИТ/],
+  ['OIL', /БЕНЗИН|ДИЗЕЛ|ТОПЛИВ|НЕФТ|МАЗУТ|КЕРОСИН|БИТУМ|СЖИЖ|ПРОПАН|БУТАН|СМАЗОЧ|МОТОРН|ИНДУСТРИАЛЬН|ТРАНСФОРМАТОРН|ТОСОЛ|АНТИФРИЗ|КОНДЕНСАТ|НАФТ|ПИРОЛИЗ|ПАРАФИН|ГАЗОЛИН/],
+  ['FERTILIZER', /УДОБР|АММИА|АММОНИ|АММОФОС|СЕЛИТР|КАРБАМИД|ФОСФАТ|КАЛИЙ|КАЛИЯ|КАЛИМАГ|ФОСФОРИТ|МОЧЕВИН/],
+  ['CHEMICAL', /КИСЛОТ|СОДА|СЕРА |СЕРА$|ХИМИ|ПОЛИЭТИЛ|ПОЛИМЕР|ПОЛИПРОП|ПОЛИВИНИЛ|СМОЛ|КАУСТ|НАТРИ|ХЛОР|СПИРТ|МЕТАНОЛ|ПЛАСТМАС|ОКСИД|РЕАГЕНТ|ВЗРЫВ|ГЛИКОЛ|МЫЛО|КРАСИТ|КРАСК|БОРА /],
+  ['CARS', /АВТОМОБ|ТРАКТОР|МАШИН|ТЕХНИК|ОБОРУДОВ|КОМБАЙН|ЭКСКАВАТ|БУЛЬДОЗ|КОЛЕСН|ЗАПАСН|БУРОВ/],
+  ['METAL', /МЕТАЛ|СТАЛЬ|СТАЛИ|ЧУГУН|ПРОКАТ|ЧЕРМЕТ|ЛОМ |ЛОМ$|ЛОМ,|-ЛОМ|ТРУБ|АРМАТУР|ЖЕЛЕЗ|МЕДЬ|МЕДН|ЦИНК|АЛЮМИН|РУД|КОНЦЕНТРАТ|ЗАГОТОВ|КАТАНК|ШТРИПС|ШВЕЛЛЕР|РЕЛЬС|ФЛЮС|ПЕРЕВОД|КРЕСТОВИН|ОКАЛИН|ШЛАКИ МЕТАЛ/],
+  ['BUILDING', /ЦЕМЕНТ|КЛИНКЕР|ЩЕБ|ПЕСОК|ПЕСК|ГРАВИ|ИЗВЕСТ|ШИФЕР|СТЕКЛ|ПЛИТ|БЛОК|МРАМОР|ГРАНИТ|КАМЕН|КАМН|ГЛИН|КЕРАМ|ДОЛОМИТ|КВАРЦ|ШЛАК|ГРУНТ|ШПАКЛ|МЕЛ |МЕЛ$|ЗОЛА|ШПАТ/],
+  ['GRAIN', /ПШЕНИЦ|ЗЕРН|ЯЧМЕН|КУКУРУЗ|РИС |РИС$|МУКА|ОТРУБ|КОРМ|ЖМЫХ|ШРОТ|ОВЕС|СОЯ|ХЛЕБ|СЕМЕН|ГОРОХ|ФАСОЛ/],
+  ['COTTON', /ХЛОП|ВОЛОКН|ПРЯЖ|ТКАН|ЛИНТ|ТЕКСТИЛ/],
+  ['TIMBER', /ЛЕСОМАТ|ЛЕСН|ЛЕС |ЛЕС$|ДОСК|ФАНЕР|БРЕВ|ПИЛОМАТ|ЦЕЛЛЮЛ|БУМАГ|КАРТОН|ШПАЛЫ ДЕРЕВ/],
+  ['FOOD', /РАСТИТЕЛЬН|СОЛЬ|ПРОДОВ|КОНСЕРВ|ФРУКТ|ОВОЩ|КАРТОФ|ЛУК |НАПИТ|ПИВО|ВИНО|МЯС|МОЛОЧ|МАСЛО|ПИЩ|КОНДИТ|ЧАЙ|ЯБЛОК|БАХЧ|ПЛОД|ВОДА/],
+];
+export function cargoGroupOf(name: string | null | undefined): string {
+  const s = (name ?? '').toUpperCase().replace(/Ё/g, 'Е');
+  if (!s.trim()) return 'GENERAL';
+  for (const [g, re] of CARGO_RULES) if (re.test(s)) return g;
+  return 'GENERAL';
 }

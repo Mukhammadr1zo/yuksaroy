@@ -213,3 +213,9 @@ textarea { resize: vertical; }
 
 /* /map: mobil pastki panel ustida masshtab tugmalari (--sheet: panel balandligi, MapView beradi) */
 .ys-map .maplibregl-ctrl-bottom-right { bottom: var(--sheet, 0px); transition: bottom 300ms var(--ease-out-quart); }
+
+/* Vagon oqimi lentasida harakatlanuvchi nuqtalar (FleetFlow): harakatni kamaytirish so'ralsa to'xtaydi */
+/* Oqim zarrachalari: dasharray davri 12, siljish -24 (2 davr) - uzilishsiz aylanadi */
+@keyframes ys-flow { to { stroke-dashoffset: -24; } }
+.ys-flow-dots { animation: ys-flow 1.1s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .ys-flow-dots { animation: none; } }

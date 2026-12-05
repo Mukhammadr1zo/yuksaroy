@@ -44,6 +44,7 @@ export function parkXlsx(park: FleetPark): Buffer {
     return {
       'Vagon': w.no,
       'Turi': wagonTypeByNo(w.no) ?? '',
+      'Rod': w.rod ?? '',
       'Holati': w.loaded ? 'Yuklangan' : "Bo'sh",
       'Stansiya': w.station,
       'MTU': w.mtu,
@@ -61,7 +62,7 @@ export function parkXlsx(park: FleetPark): Buffer {
   const wb = XLSX.utils.book_new();
   const sheet = (data: typeof rows) => {
     const ws = XLSX.utils.json_to_sheet(data);
-    ws['!cols'] = [10, 12, 10, 18, 10, 28, 16, 6, 28, 18, 18, 12, 16, 40].map((wch) => ({ wch }));
+    ws['!cols'] = [10, 12, 6, 10, 18, 10, 28, 16, 6, 28, 18, 18, 12, 16, 40].map((wch) => ({ wch }));
     ws['!autofilter'] = { ref: ws['!ref'] ?? 'A1' };
     return ws;
   };

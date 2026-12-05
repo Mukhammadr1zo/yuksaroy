@@ -62,7 +62,8 @@
       "back": "Qaytish yuki",
       "empty": "Bo'sh",
       "list": "Ro'yxat",
-      "ctl": "Nazorat"
+      "ctl": "Nazorat",
+      "flow": "Oqim"
     },
     "matchLoading": "So'rovlar solishtirilmoqda",
     "matchFailed": "So'rovlarni yuklab bo'lmadi.",
@@ -139,6 +140,116 @@
         "hint": "Spravkada nosoz deb belgilangan",
         "short": "nosoz"
       }
+    },
+    "flow": {
+      "mode": {
+        "loaded": "Yuklangan",
+        "empty": "Bo'sh yurish",
+        "all": "Hammasi"
+      },
+      "legend": {
+        "loaded": "Yuklangan",
+        "empty": "Bo'sh yurish"
+      },
+      "kpi": {
+        "routes": "Yo'nalish",
+        "wagons": "Vagon",
+        "moving": "Yo'lda",
+        "arrived": "Manzilda",
+        "total": "Jami",
+        "abroad": "Chet elga"
+      },
+      "none": "Bu tanlovda oqim yo'q: vagonlarning manzili yo'q yoki turibdi.",
+      "inTrain": "poyezdda {n}",
+      "arrived": "manzilda {n}",
+      "cargo": "Yuk:",
+      "now": "Hozir:",
+      "more": "Yana {n} ta yo'nalish",
+      "fDest": "Manzil",
+      "any": "Hammasi",
+      "allOrigins": "Butun park",
+      "mtu": "{name} MTU",
+      "cty": {
+        "UZ": "O'zbekiston",
+        "KZ": "Qozog'iston",
+        "KG": "Qirg'iziston",
+        "TJ": "Tojikiston",
+        "TM": "Turkmaniston",
+        "AF": "Afg'oniston",
+        "RU": "Rossiya",
+        "X": "Aniqlanmagan"
+      },
+      "vag": "{n} vag",
+      "stations": "{n} stansiya",
+      "close": "yopish",
+      "otherSt": "boshqa {n} ta stansiya",
+      "wagonsTotal": "{n} vagon",
+      "arrivedHint": "manzilga yetib kelgan vagonlar",
+      "title": "Vagonlar oqimi",
+      "routes": "Yo'nalishlar: {n}",
+      "colRoute": "Yo'nalish",
+      "colGroup": "Manzil",
+      "colCargo": "Yuk",
+      "summary": "Jami <b1>{n}</b1> vagon: manzilda <b1>{a}</b1> · yo'lda <b1>{b}</b1> · chet elga <b1>{c}</b1>",
+      "originLoaded": "Qayerda yuklangan",
+      "originFrom": "Qayerdan jo'nagan",
+      "originMeta": "{st} stansiya · {n} vagon",
+      "showAll": "Hammasi ({n})",
+      "showLess": "Kamroq",
+      "loadedHere": "shu stansiyada yuklangan",
+      "parkCargo": "butun park yuklari",
+      "clearOrigin": "Butun parkka qaytish",
+      "flowHead": "Oqim: {from} → MTU / davlat",
+      "flowHint": "guruhni bosing, stansiyalar ochiladi",
+      "expandAll": "Hammasini ochish",
+      "collapseAll": "Hammasini yig'ish",
+      "fullscreen": "To'liq ekranda",
+      "exitFull": "Kichraytirish",
+      "allCargo": "Hammasi",
+      "vagShort": "vag",
+      "cards": "Vagon kartalari ({n})",
+      "cardsShort": "kartalar",
+      "cardsHint": "Bosing: shu manzilga ketayotgan vagonlarning to'liq kartalari",
+      "cardsTitle": "Manzil bo'yicha vagonlar",
+      "searchNo": "Vagon raqami",
+      "cf": {
+        "all": "Hammasi",
+        "moving": "Poyezdda",
+        "standing": "Turgan",
+        "arrived": "Yetib kelgan"
+      },
+      "rodRow": "Vagon rodi",
+      "cargoRow": "Yuk turi",
+      "allRods": "Barcha rodlar",
+      "otherDest": "Boshqa manzillar",
+      "moreSt": "Yana {n} ta stansiya (jami {all})",
+      "colRod": "Vagon rodi"
+    },
+    "rodAll": "Hammasi",
+    "rodLabel": "Rod:",
+    "card": {
+      "arrived": "Manzilga yetdi",
+      "moving": "Poyezdda",
+      "from": "Qayerdan",
+      "now": "Hozir",
+      "to": "Qayerga",
+      "cargo": "Yuk",
+      "loadDate": "Yuklangan sana",
+      "trip": "Yo'lda",
+      "days": "{n} sutka",
+      "train": "Poyezd indeksi"
+    },
+    "close": "Yopish",
+    "cardTitle": "Vagon kartasi",
+    "col": {
+      "no": "Vagon",
+      "rod": "Rod",
+      "state": "Holati",
+      "now": "Hozir",
+      "dest": "Manzil",
+      "cargo": "Yuk",
+      "op": "Oxirgi operatsiya",
+      "train": "Poyezd"
     }
   }
 }
