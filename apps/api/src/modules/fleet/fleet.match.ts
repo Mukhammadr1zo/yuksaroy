@@ -10,9 +10,9 @@
 import { stationKey, wagonTypeByNo } from '@yuksaroy/domain';
 
 /** id: Station jadvalidagi yozuv; kirill va lotin nomi bitta id ga tushadi. */
-export type Place = { id: string; rju: string | null };
+export type Place = { id: string; rju: string | null; lat?: number | null; lng?: number | null };
 export type Resolve = (name: string | null | undefined) => Place | null;
-export type MatchWagon = { no: string; station: string; mtu: string; loaded: boolean; cargo: string; dest: string; idleDays: number | null };
+export type MatchWagon = { no: string; station: string; mtu: string; loaded: boolean; cargo: string; dest: string; idleDays: number | null; rod?: string };
 export type MatchRequest = {
   id: string; no: string; title: string; direction: string | null; fromText: string | null; toText: string | null;
   cargoName: string | null; wagonType: string | null; wagonsCount: number | null; loadDate: Date | null; createdAt: Date; offersCount: number;
@@ -82,7 +82,7 @@ export function matchRequests(wagons: MatchWagon[], requests: MatchRequest[], re
 }
 
 export type DestRow = { dest: string; rju: string | null; wagons: number; cargo: string[]; requestsHere: number; requestsNear: number; nos: string[] };
-export type StationRow = { station: string; rju: string | null; empty: number; types: Record<string, number>; maxIdle: number | null; requestsHere: number; requestsNear: number; nos: string[] };
+export type StationRow = { station: string; rju: string | null; empty: number; types: Record<string, number>; rods: Record<string, number>; maxIdle: number | null; requestsHere: number; requestsNear: number; nos: string[] };
 
 /** Tushirishga ketayotgan vagonlar manzil bo'yicha, har manzilda teskari yuk so'rovlari soni. */
 export function destRows(wagons: MatchWagon[], requests: MatchRequest[], resolve: Resolve): DestRow[] {
@@ -107,10 +107,11 @@ export function stationRows(wagons: MatchWagon[], requests: MatchRequest[], reso
     if (w.loaded || !w.station) continue;
     const p = resolve(w.station);
     const k = p?.id ?? stationKey(w.station);
-    const row = by.get(k) ?? { station: w.station, rju: p?.rju ?? rjuOfMtu(w.mtu), empty: 0, types: {}, maxIdle: null, requestsHere: 0, requestsNear: 0, nos: [] };
+    const row = by.get(k) ?? { station: w.station, rju: p?.rju ?? rjuOfMtu(w.mtu), empty: 0, types: {}, rods: {}, maxIdle: null, requestsHere: 0, requestsNear: 0, nos: [] };
     row.empty++;
     const t = wagonTypeByNo(w.no) ?? 'OTHER';
     row.types[t] = (row.types[t] ?? 0) + 1;
+    if (w.rod) row.rods[w.rod] = (row.rods[w.rod] ?? 0) + 1;
     if (w.idleDays != null) row.maxIdle = Math.max(row.maxIdle ?? 0, w.idleDays);
     by.set(k, row);
   }
