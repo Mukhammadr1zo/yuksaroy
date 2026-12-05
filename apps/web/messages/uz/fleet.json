@@ -142,7 +142,6 @@
       }
     },
     "flow": {
-      "lead": "Vagonlaringiz qayerdan qayerga ketyapti. Filtrlar lenta, xarita va jadvalga birga qo'llanadi; guruhni bossangiz stansiyalari ochiladi.",
       "mode": {
         "loaded": "Yuklangan",
         "empty": "Bo'sh yurish",
@@ -157,8 +156,10 @@
       "kpi": {
         "routes": "Yo'nalish",
         "wagons": "Vagon",
-        "moving": "Poyezdda",
-        "arrived": "Manzilda"
+        "moving": "Yo'lda",
+        "arrived": "Manzilda",
+        "total": "Jami",
+        "abroad": "Chet elga"
       },
       "none": "Bu tanlovda oqim yo'q: vagonlarning manzili yo'q yoki turibdi.",
       "inTrain": "poyezdda {n}",
@@ -168,12 +169,9 @@
       "more": "Yana {n} ta yo'nalish",
       "mapLabel": "Vagonlar oqimi xaritasi",
       "mapTop": "Xaritada eng katta {n} ta yo'nalish, hammasi ro'yxatda.",
-      "fFrom": "Qayerdan",
-      "fCargo": "Yuk",
       "fDest": "Manzil",
       "any": "Hammasi",
       "allOrigins": "Butun park",
-      "clear": "Filtrlarni tozalash",
       "mtu": "{name} MTU",
       "cty": {
         "UZ": "O'zbekiston",
@@ -191,14 +189,30 @@
       "otherSt": "boshqa {n} ta stansiya",
       "wagonsTotal": "{n} vagon",
       "arrivedHint": "manzilga yetib kelgan vagonlar",
-      "fMode": "Holati",
       "title": "Vagonlar oqimi",
       "viewBand": "Lenta",
       "viewMap": "Xarita",
       "routes": "Yo'nalishlar: {n}",
       "colRoute": "Yo'nalish",
       "colGroup": "Manzil",
-      "colCargo": "Yuk"
+      "colCargo": "Yuk",
+      "summary": "Jami <b1>{n}</b1> vagon: manzilda <b1>{a}</b1> · yo'lda <b1>{b}</b1> · chet elga <b1>{c}</b1>",
+      "originLoaded": "Qayerda yuklangan",
+      "originFrom": "Qayerdan jo'nagan",
+      "originMeta": "{st} stansiya · {n} vagon",
+      "showAll": "Hammasi ({n})",
+      "showLess": "Kamroq",
+      "loadedHere": "shu stansiyada yuklangan",
+      "parkCargo": "butun park yuklari",
+      "clearOrigin": "Butun parkka qaytish",
+      "flowHead": "Oqim: {from} → MTU / davlat",
+      "flowHint": "guruhni bosing, stansiyalar ochiladi",
+      "expandAll": "Hammasini ochish",
+      "collapseAll": "Hammasini yig'ish",
+      "fullscreen": "To'liq ekranda",
+      "exitFull": "Kichraytirish",
+      "allCargo": "Hammasi",
+      "vagShort": "vag"
     },
     "rodAll": "Hammasi",
     "rodLabel": "Rod:"

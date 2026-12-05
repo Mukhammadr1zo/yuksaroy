@@ -142,7 +142,6 @@
       }
     },
     "flow": {
-      "lead": "Where your wagons go. Filters apply to the bands, the map and the table; tap a group to open its stations.",
       "mode": {
         "loaded": "Loaded",
         "empty": "Empty run",
@@ -157,8 +156,10 @@
       "kpi": {
         "routes": "Routes",
         "wagons": "Wagons",
-        "moving": "In a train",
-        "arrived": "Arrived"
+        "moving": "En route",
+        "arrived": "Arrived",
+        "total": "Total",
+        "abroad": "Abroad"
       },
       "none": "No flow in this selection: the wagons have no destination or are standing.",
       "inTrain": "in a train {n}",
@@ -168,12 +169,9 @@
       "more": "{n} more routes",
       "mapLabel": "Wagon flow map",
       "mapTop": "The map shows the {n} largest routes; all are in the list.",
-      "fFrom": "From",
-      "fCargo": "Cargo",
       "fDest": "To",
       "any": "All",
       "allOrigins": "Whole fleet",
-      "clear": "Clear filters",
       "mtu": "{name} MTU",
       "cty": {
         "UZ": "Uzbekistan",
@@ -191,14 +189,30 @@
       "otherSt": "{n} more stations",
       "wagonsTotal": "{n} wagons",
       "arrivedHint": "wagons that reached the destination",
-      "fMode": "State",
       "title": "Wagon flow",
       "viewBand": "Bands",
       "viewMap": "Map",
       "routes": "Routes: {n}",
       "colRoute": "Route",
       "colGroup": "To",
-      "colCargo": "Cargo"
+      "colCargo": "Cargo",
+      "summary": "<b1>{n}</b1> wagons: at destination <b1>{a}</b1> · en route <b1>{b}</b1> · abroad <b1>{c}</b1>",
+      "originLoaded": "Where loaded",
+      "originFrom": "Where departed",
+      "originMeta": "{st} stations · {n} wagons",
+      "showAll": "All ({n})",
+      "showLess": "Less",
+      "loadedHere": "loaded at this station",
+      "parkCargo": "whole park cargo",
+      "clearOrigin": "Whole park",
+      "flowHead": "Flow: {from} → MTU / country",
+      "flowHint": "click a group to open its stations",
+      "expandAll": "Expand all",
+      "collapseAll": "Collapse all",
+      "fullscreen": "Full screen",
+      "exitFull": "Exit full screen",
+      "allCargo": "All",
+      "vagShort": "wag"
     },
     "rodAll": "All",
     "rodLabel": "Kind:"

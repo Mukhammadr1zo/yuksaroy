@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fleetFlows, type FlowRow } from '@yuksaroy/domain';
+import { cargoGroupOf, fleetFlows, type FlowRow } from '@yuksaroy/domain';
 
 // Oqim (egasi 2026-12-05): vagonlar qayerdan qayerga; manzilsiz yoki o'sha stansiyada turgan vagon oqim emas.
 const w = (o: Partial<FlowRow>): FlowRow => ({ no: '1', station: '', from: '', dest: '', loaded: true, cargo: '', train: '', ...o });
@@ -22,5 +22,18 @@ describe('fleetFlows', () => {
   it("bo'sh yurish alohida; o'z stansiyasiga yoki manzilsiz vagon oqim emas", () => {
     expect(f).toHaveLength(2);
     expect(f[1]).toMatchObject({ from: 'Навои', to: 'Ангрен', loaded: false, wagons: 1, cargo: [] });
+  });
+});
+
+describe('yuk turi guruhi (Oqim kartalari)', () => {
+  it("spravka nomidan guruh: ko'mir, qurilish, benzin, o'g'it, oziq-ovqat", () => {
+    expect(cargoGroupOf('УГОЛЬ КАМЕННЫЙ')).toBe('COAL');
+    expect(cargoGroupOf('ПОРТЛАНДЦЕМЕНТ')).toBe('BUILDING');
+    expect(cargoGroupOf('ИЗДЕЛИЯ ЖЕЛЕЗОБЕТОННЫЕ')).toBe('BUILDING');
+    expect(cargoGroupOf('БЕНЗИН АВТОМОБИЛЬНЫЙ')).toBe('OIL');
+    expect(cargoGroupOf('МАСЛО МОТОРНОЕ')).toBe('OIL');
+    expect(cargoGroupOf('СЕЛИТРА АММИАЧНАЯ')).toBe('FERTILIZER');
+    expect(cargoGroupOf('САХАР-ПЕСОК')).toBe('FOOD');
+    expect(cargoGroupOf('')).toBe('GENERAL');
   });
 });
