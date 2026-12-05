@@ -114,7 +114,7 @@ export function FleetView({ orgHref, card, external }: { orgHref: string; card: 
       </div>
       {data.park.ref ? <p className="mt-1 text-xs text-muted">{t('asOf', { at: uzDateTime(new Date(data.park.ref).toISOString(), locale) })}</p> : null}
 
-      <div className="mt-4 grid grid-cols-4 gap-2 text-center" aria-live="polite">
+      <div className="mt-4 grid max-w-2xl grid-cols-4 gap-2 text-center" aria-live="polite">
         {(['total', 'loaded', 'empty', 'inTrain'] as const).map((k) => (
           <div key={k} className={`${card} px-1 py-2.5`}><p className="font-mono text-lg font-bold tabular-nums">{n[k]}</p><p className="text-[11px] text-muted">{t(`kpi.${k}`)}</p></div>
         ))}
@@ -132,7 +132,7 @@ export function FleetView({ orgHref, card, external }: { orgHref: string; card: 
         ))}
       </div>
 
-      <div className="mt-4">
+      <div className={`mt-4 ${tab === 'flow' ? '' : 'max-w-2xl'}`}>
         {tab === 'flow' ? <FleetFlowView wagons={ws} card={card} /> : tab === 'ctl' ? <Control key={rod ?? ''} data={view} card={card} external={external} /> : tab === 'list' ? <ParkList key={rod ?? ''} data={view} card={card} /> : m === 'err' ? (
           <p role="alert" className="text-sm text-red-700">{t('matchFailed')}</p>
         ) : !mm ? <p className="text-sm text-muted">{t('matchLoading')}</p> : tab === 'match' ? (

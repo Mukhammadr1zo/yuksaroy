@@ -142,7 +142,7 @@
       }
     },
     "flow": {
-      "lead": "Where your wagons go. Band width shows the number of wagons; tap a group to open its stations.",
+      "lead": "Where your wagons go. Filters apply to the bands, the map and the table; tap a group to open its stations.",
       "mode": {
         "loaded": "Loaded",
         "empty": "Empty run",
@@ -191,8 +191,14 @@
       "otherSt": "{n} more stations",
       "wagonsTotal": "{n} wagons",
       "arrivedHint": "wagons that reached the destination",
-      "showMap": "Show on the map",
-      "hideMap": "Hide the map"
+      "fMode": "State",
+      "title": "Wagon flow",
+      "viewBand": "Bands",
+      "viewMap": "Map",
+      "routes": "Routes: {n}",
+      "colRoute": "Route",
+      "colGroup": "To",
+      "colCargo": "Cargo"
     },
     "rodAll": "All",
     "rodLabel": "Kind:"

@@ -142,7 +142,7 @@
       }
     },
     "flow": {
-      "lead": "Vagonlaringiz qayerdan qayerga ketyapti. Lenta qalinligi vagon soniga qarab; guruhni bossangiz stansiyalari ochiladi.",
+      "lead": "Vagonlaringiz qayerdan qayerga ketyapti. Filtrlar lenta, xarita va jadvalga birga qo'llanadi; guruhni bossangiz stansiyalari ochiladi.",
       "mode": {
         "loaded": "Yuklangan",
         "empty": "Bo'sh yurish",
@@ -191,8 +191,14 @@
       "otherSt": "boshqa {n} ta stansiya",
       "wagonsTotal": "{n} vagon",
       "arrivedHint": "manzilga yetib kelgan vagonlar",
-      "showMap": "Xaritada ko'rish",
-      "hideMap": "Xaritani yopish"
+      "fMode": "Holati",
+      "title": "Vagonlar oqimi",
+      "viewBand": "Lenta",
+      "viewMap": "Xarita",
+      "routes": "Yo'nalishlar: {n}",
+      "colRoute": "Yo'nalish",
+      "colGroup": "Manzil",
+      "colCargo": "Yuk"
     },
     "rodAll": "Hammasi",
     "rodLabel": "Rod:"
