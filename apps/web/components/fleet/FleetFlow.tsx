@@ -712,7 +712,7 @@ function Sankey({ flows, rju, origin, total, gName, t, open, setOpen, onStation 
           const label = (
             <button type="button" onClick={() => toggle(g.g)} aria-expanded={g.isOpen} onMouseEnter={() => setHov(g.g)} onMouseLeave={() => setHov(null)}
               className="group flex w-full min-w-0 items-center gap-3 rounded-xl px-2 py-1 text-left transition-colors hover:bg-sand/70">
-              <Flag c={flagOf(g.g)} />
+              <Flag c={flagOf(g.g)} h={wide ? 18 : 14} />
               <span className="min-w-0">
                 <span className={`block truncate font-semibold ${wide ? 'text-base' : 'text-sm'}`} style={{ color: c }}>{gName(g.g)}</span>
                 <span className="flex flex-wrap items-baseline gap-x-2 text-xs text-muted">
@@ -735,7 +735,7 @@ function Sankey({ flows, rju, origin, total, gName, t, open, setOpen, onStation 
                 <div key={s.name} className="absolute right-0 flex items-center" style={{ top: s.y, height: s.h, left: SX - 6 }}>
                   {s.rest ? (
                     <span className={`flex min-w-0 items-center gap-2 ${wide ? 'text-[15px]' : 'text-xs'}`}>
-                      <span className="w-[18px] shrink-0" />
+                      <Flag c="" h={wide ? 14 : 12} />
                       <b className="w-12 shrink-0 text-right font-mono tabular-nums">{s.n}</b>
                       <button type="button" onClick={() => setLim((p) => ({ ...p, [g.g]: (p[g.g] ?? ST_TOP) + 20 }))}
                         className="min-h-9 shrink-0 rounded-full border border-navy/30 bg-white px-3 text-xs font-semibold text-navy hover:bg-navy hover:text-white">
@@ -746,7 +746,7 @@ function Sankey({ flows, rju, origin, total, gName, t, open, setOpen, onStation 
                   ) : (
                   <button type="button" onClick={() => onStation(g.g, s)} title={t('cardsHint')}
                     className={`group flex min-w-0 max-w-full items-center gap-2 rounded-lg px-1.5 py-1 text-left hover:bg-sand/80 ${wide ? 'text-[15px]' : 'text-xs'}`}>
-                    {s.country ? <Flag c={s.country} /> : <span className="w-[18px] shrink-0" />}
+                    <Flag c={s.country} h={wide ? 14 : 12} />
                     <b className="w-12 shrink-0 text-right font-mono tabular-nums">{s.n}</b>
                     <span className="truncate">{s.name}</span>
                     {s.arrived ? <b className="shrink-0 text-xs" style={{ color: AMBER }} title={t('arrivedHint')}>↓{s.arrived}</b> : null}
