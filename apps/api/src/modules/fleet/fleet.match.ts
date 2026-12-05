@@ -10,7 +10,7 @@
 import { stationKey, wagonTypeByNo } from '@yuksaroy/domain';
 
 /** id: Station jadvalidagi yozuv; kirill va lotin nomi bitta id ga tushadi. */
-export type Place = { id: string; rju: string | null };
+export type Place = { id: string; rju: string | null; lat?: number | null; lng?: number | null };
 export type Resolve = (name: string | null | undefined) => Place | null;
 export type MatchWagon = { no: string; station: string; mtu: string; loaded: boolean; cargo: string; dest: string; idleDays: number | null; rod?: string };
 export type MatchRequest = {

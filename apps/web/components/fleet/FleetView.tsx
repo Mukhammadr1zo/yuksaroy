@@ -9,7 +9,8 @@
  *  - Qaytish yuki: tushirishga ketayotgan vagonlar manzil bo'yicha, har manzilda nechta so'rov bor.
  *  - Bo'sh vagonlar: stansiya bo'yicha, turlari va eng uzoq turgani.
  * Ro'yxat avvalgidek: qaysi vagon qayerda, poyezd tarkibi bayroqlar bilan.
- * Rod filtri (ПВ, КР, ЦЕМ...) sonlar, Nazorat va Ro'yxatga birga qo'llanadi: operator bir rod bilan ishlaydi.
+ * Rod filtri (ПВ, КР, ЦЕМ...) sonlar, Nazorat, Oqim va Ro'yxatga birga qo'llanadi: operator bir rod bilan ishlaydi.
+ * Oqim: vagonlar qayerdan qayerga, xaritada (FleetFlow.tsx).
  */
 import { useEffect, useMemo, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
@@ -20,6 +21,8 @@ import { ApiError, api, post } from '@/lib/api';
 import { rjuLabel, uzDate, uzDateTime } from '@/lib/format';
 import { openOut } from '@/lib/open-out';
 import { useLang } from '@/components/kabinet/bits';
+import { FleetFlowView } from './FleetFlow';
+import { Flag } from './Flag';
 
 type Wagon = {
   no: string; station: string; mtu: string; op: string; loaded: boolean; cargo: string; dest: string; from: string; loadDate: string;
@@ -38,22 +41,7 @@ type DestRow = { dest: string; rju: Rju | null; wagons: number; cargo: string[];
 type StationRow = { station: string; rju: Rju | null; empty: number; types: Record<string, number>; rods?: Record<string, number>; maxIdle: number | null; requestsHere: number; requestsNear: number; nos: string[] };
 type Matches = { requests: Req[]; dests: DestRow[]; stations: StationRow[]; open: number };
 type Filter = 'all' | 'loaded' | 'empty' | 'inTrain' | 'idle';
-type Tab = 'ctl' | 'match' | 'back' | 'empty' | 'list';
-
-/** Davlat bayrog'i oddiy chiziqlar bilan: emoji bayroq Windows'da ikki harf bo'lib chiqadi. */
-const FLAG: Record<string, { bg: string; title: string }> = {
-  UZ: { bg: 'linear-gradient(#1eb5e6 0 33%,#fff 33% 38%,#c00 38% 40%,#fff 40% 60%,#c00 60% 62%,#fff 62% 67%,#1eb53a 67%)', title: "O'zbekiston" },
-  KZ: { bg: '#00afca', title: "Qozog'iston" },
-  RU: { bg: 'linear-gradient(#fff 0 33%,#0039a6 33% 66%,#d52b1e 66%)', title: 'Rossiya' },
-  TJ: { bg: 'linear-gradient(#cc0000 0 30%,#fff 30% 70%,#006600 70%)', title: 'Tojikiston' },
-  KG: { bg: '#e8112d', title: "Qirg'iziston" },
-  TM: { bg: '#00843d', title: 'Turkmaniston' },
-  AF: { bg: 'linear-gradient(90deg,#000 0 33%,#d32011 33% 66%,#007a36 66%)', title: "Afg'oniston" },
-};
-function Flag({ c }: { c: string }) {
-  const f = FLAG[c];
-  return <span title={f?.title ?? '-'} aria-label={f?.title ?? '-'} className="inline-block h-3 w-[18px] shrink-0 rounded-[2px] border border-line" style={{ background: f?.bg ?? 'var(--color-line, #ddd)' }} />;
-}
+type Tab = 'ctl' | 'flow' | 'match' | 'back' | 'empty' | 'list';
 
 const PAGE = 60;
 const key = (s: string) => s.toLowerCase().replace(/\s+/g, ' ').trim();
@@ -105,10 +93,11 @@ export function FleetView({ orgHref, card, external }: { orgHref: string; card: 
   const n = { total: ws.length, loaded: ws.filter((w) => w.loaded).length, empty: ws.filter((w) => !w.loaded).length, inTrain: ws.filter((w) => w.train).length };
   const mm = m && m !== 'err' ? m : null;
   const ref = data.park.ref || Date.now();
-  const rodOn = tab === 'ctl' || tab === 'list';
+  const rodOn = tab === 'ctl' || tab === 'list' || tab === 'flow';
   const issueN = ws.filter((w) => fleetIssuesOf(w, ref).length > 0).length;
   const TABS: { k: Tab; n: number | null }[] = [
     { k: 'ctl', n: issueN },
+    { k: 'flow', n: null },
     { k: 'match', n: mm ? mm.requests.length : null },
     { k: 'back', n: mm ? mm.dests.length : null },
     { k: 'empty', n: mm ? mm.stations.length : null },
@@ -143,7 +132,7 @@ export function FleetView({ orgHref, card, external }: { orgHref: string; card: 
       </div>
 
       <div className="mt-4">
-        {tab === 'ctl' ? <Control key={rod ?? ''} data={view} card={card} external={external} /> : tab === 'list' ? <ParkList key={rod ?? ''} data={view} card={card} /> : m === 'err' ? (
+        {tab === 'flow' ? <FleetFlowView wagons={ws} card={card} /> : tab === 'ctl' ? <Control key={rod ?? ''} data={view} card={card} external={external} /> : tab === 'list' ? <ParkList key={rod ?? ''} data={view} card={card} /> : m === 'err' ? (
           <p role="alert" className="text-sm text-red-700">{t('matchFailed')}</p>
         ) : !mm ? <p className="text-sm text-muted">{t('matchLoading')}</p> : tab === 'match' ? (
           <Requests m={mm} card={card} only={only} clear={() => setOnly(null)} />

@@ -107,3 +107,48 @@ export function opLabelUz(op: string): string {
   for (const [re, s] of OP_UZ) if (re.test(op)) return s;
   return op;
 }
+
+/** Oqim uchun vagon maydonlari: qayerdan (yuklangan stansiya), hozir qayerda, qayerga. */
+export type FlowRow = { no: string; station: string; from: string; dest: string; loaded: boolean; cargo: string; train: string; destCountry?: string };
+/**
+ * Bitta yo'nalish: from -> to, yuklangan yoki bo'sh (bo'sh yurish). arrived: manzilga yetgan (hozir to da),
+ * inTrain: poyezdda harakatda; now: hozir turgan stansiyalar (ko'pi oldinda), cargo: yuklar.
+ */
+export type FleetFlow = {
+  from: string; to: string; loaded: boolean; wagons: number; inTrain: number; arrived: number;
+  /** Manzil davlati (UZ, KZ...; d-railway bermasa bo'sh). */
+  country: string;
+  now: [string, number][]; cargo: [string, number][]; nos: string[];
+};
+
+/**
+ * Vagon oqimi (egasi 2026-12-05: "d-railway «Yuk turlari»dagi oqim kabi, mo'ljal olishga qulay"):
+ * yuklangan vagon yuklangan stansiyasidan (bo'lmasa turgan joyidan) manziliga; bo'sh vagon turgan joyidan
+ * bo'sh yurish manziliga. Manzili yo'q yoki o'sha stansiyaning o'zi bo'lgan vagon oqim emas (turibdi).
+ * Stansiyalar stationKey bo'yicha birlashadi, nom birinchi uchragan yozilishda.
+ */
+export function fleetFlows(ws: FlowRow[]): FleetFlow[] {
+  const by = new Map<string, FleetFlow & { _now: Map<string, number>; _cargo: Map<string, number> }>();
+  for (const w of ws) {
+    const from = w.loaded ? (w.from || w.station) : w.station;
+    const fk = stationKey(from);
+    const tk = stationKey(w.dest);
+    if (!fk || !tk || fk === tk) continue;
+    const k = `${w.loaded ? 1 : 0}|${fk}|${tk}`;
+    let f = by.get(k);
+    if (!f) {
+      f = { from, to: w.dest, loaded: w.loaded, country: w.destCountry ?? '', wagons: 0, inTrain: 0, arrived: 0, now: [], cargo: [], nos: [], _now: new Map(), _cargo: new Map() };
+      by.set(k, f);
+    }
+    f.wagons++;
+    f.nos.push(w.no);
+    if (stationKey(w.station) === tk) f.arrived++;
+    else if (w.train) f.inTrain++;
+    if (w.station) f._now.set(w.station, (f._now.get(w.station) ?? 0) + 1);
+    if (w.loaded && w.cargo) f._cargo.set(w.cargo, (f._cargo.get(w.cargo) ?? 0) + 1);
+  }
+  const top = (m: Map<string, number>) => [...m.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  return [...by.values()]
+    .map(({ _now, _cargo, ...f }) => ({ ...f, now: top(_now), cargo: top(_cargo) }))
+    .sort((a, b) => b.wagons - a.wagons || a.from.localeCompare(b.from));
+}

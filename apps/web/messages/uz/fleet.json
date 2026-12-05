@@ -62,7 +62,8 @@
       "back": "Qaytish yuki",
       "empty": "Bo'sh",
       "list": "Ro'yxat",
-      "ctl": "Nazorat"
+      "ctl": "Nazorat",
+      "flow": "Oqim"
     },
     "matchLoading": "So'rovlar solishtirilmoqda",
     "matchFailed": "So'rovlarni yuklab bo'lmadi.",
@@ -139,6 +140,59 @@
         "hint": "Spravkada nosoz deb belgilangan",
         "short": "nosoz"
       }
+    },
+    "flow": {
+      "lead": "Vagonlaringiz qayerdan qayerga ketyapti. Lenta qalinligi vagon soniga qarab; guruhni bossangiz stansiyalari ochiladi.",
+      "mode": {
+        "loaded": "Yuklangan",
+        "empty": "Bo'sh yurish",
+        "all": "Hammasi"
+      },
+      "legend": {
+        "loaded": "Yuklangan",
+        "empty": "Bo'sh yurish",
+        "now": "Hozir turgan joy"
+      },
+      "offMap": "{n} ta yo'nalish xaritada yo'q: stansiya koordinatasi topilmadi (ko'pincha xorij). Ro'yxatda bor.",
+      "kpi": {
+        "routes": "Yo'nalish",
+        "wagons": "Vagon",
+        "moving": "Poyezdda",
+        "arrived": "Manzilda"
+      },
+      "none": "Bu tanlovda oqim yo'q: vagonlarning manzili yo'q yoki turibdi.",
+      "inTrain": "poyezdda {n}",
+      "arrived": "manzilda {n}",
+      "cargo": "Yuk:",
+      "now": "Hozir:",
+      "more": "Yana {n} ta yo'nalish",
+      "mapLabel": "Vagonlar oqimi xaritasi",
+      "mapTop": "Xaritada eng katta {n} ta yo'nalish, hammasi ro'yxatda.",
+      "fFrom": "Qayerdan",
+      "fCargo": "Yuk",
+      "fDest": "Manzil",
+      "any": "Hammasi",
+      "allOrigins": "Butun park",
+      "clear": "Filtrlarni tozalash",
+      "mtu": "{name} MTU",
+      "cty": {
+        "UZ": "O'zbekiston",
+        "KZ": "Qozog'iston",
+        "KG": "Qirg'iziston",
+        "TJ": "Tojikiston",
+        "TM": "Turkmaniston",
+        "AF": "Afg'oniston",
+        "RU": "Rossiya",
+        "X": "Aniqlanmagan"
+      },
+      "vag": "{n} vag",
+      "stations": "{n} stansiya",
+      "close": "yopish",
+      "otherSt": "boshqa {n} ta stansiya",
+      "wagonsTotal": "{n} vagon",
+      "arrivedHint": "manzilga yetib kelgan vagonlar",
+      "showMap": "Xaritada ko'rish",
+      "hideMap": "Xaritani yopish"
     },
     "rodAll": "Hammasi",
     "rodLabel": "Rod:"

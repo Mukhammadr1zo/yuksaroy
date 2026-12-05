@@ -62,7 +62,8 @@
       "back": "Backhaul",
       "empty": "Empty",
       "list": "List",
-      "ctl": "Control"
+      "ctl": "Control",
+      "flow": "Flow"
     },
     "matchLoading": "Matching requests",
     "matchFailed": "Could not load requests.",
@@ -139,6 +140,59 @@
         "hint": "Marked faulty in the report",
         "short": "faulty"
       }
+    },
+    "flow": {
+      "lead": "Where your wagons go. Band width shows the number of wagons; tap a group to open its stations.",
+      "mode": {
+        "loaded": "Loaded",
+        "empty": "Empty run",
+        "all": "All"
+      },
+      "legend": {
+        "loaded": "Loaded",
+        "empty": "Empty run",
+        "now": "Where they are now"
+      },
+      "offMap": "{n} routes are not on the map: no station coordinates (mostly abroad). They are in the list.",
+      "kpi": {
+        "routes": "Routes",
+        "wagons": "Wagons",
+        "moving": "In a train",
+        "arrived": "Arrived"
+      },
+      "none": "No flow in this selection: the wagons have no destination or are standing.",
+      "inTrain": "in a train {n}",
+      "arrived": "arrived {n}",
+      "cargo": "Cargo:",
+      "now": "Now:",
+      "more": "{n} more routes",
+      "mapLabel": "Wagon flow map",
+      "mapTop": "The map shows the {n} largest routes; all are in the list.",
+      "fFrom": "From",
+      "fCargo": "Cargo",
+      "fDest": "To",
+      "any": "All",
+      "allOrigins": "Whole fleet",
+      "clear": "Clear filters",
+      "mtu": "{name} MTU",
+      "cty": {
+        "UZ": "Uzbekistan",
+        "KZ": "Kazakhstan",
+        "KG": "Kyrgyzstan",
+        "TJ": "Tajikistan",
+        "TM": "Turkmenistan",
+        "AF": "Afghanistan",
+        "RU": "Russia",
+        "X": "Unknown"
+      },
+      "vag": "{n} wag",
+      "stations": "{n} stations",
+      "close": "collapse",
+      "otherSt": "{n} more stations",
+      "wagonsTotal": "{n} wagons",
+      "arrivedHint": "wagons that reached the destination",
+      "showMap": "Show on the map",
+      "hideMap": "Hide the map"
     },
     "rodAll": "All",
     "rodLabel": "Kind:"
