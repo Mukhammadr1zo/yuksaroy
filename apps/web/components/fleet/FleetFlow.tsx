@@ -628,14 +628,20 @@ function Sankey({ flows, rju, origin, total, gName, t, open, setOpen, onStation 
   return (
     <div>
       {!wide ? <p className="text-sm"><b className="font-display text-base">{origin}</b> <span className="text-muted">· {t('wagonsTotal', { n: total })}</span></p> : null}
-      <div className="mt-1 flex flex-wrap items-center justify-end gap-x-4 gap-y-1 text-xs">
+      {/* Yuklangan / bo'sh ulushi (egasi: "necha foiz yukli, necha foiz bo'sh yurgani ko'rinsin") */}
+      <div className="mt-1 flex flex-wrap items-center justify-end gap-x-4 gap-y-2 text-xs">
         {([[TEAL, 'loaded', totL], [EMPTY, 'empty', total - totL]] as const).map(([c, k, v]) => (
           <span key={k} className={`inline-flex items-center gap-1.5 ${v ? '' : 'opacity-40'}`}>
             <span className="h-2.5 w-6 rounded-full" style={{ background: c }} />
             <span className="font-semibold">{t(`legend.${k}`)}</span>
             <span className="font-mono tabular-nums text-muted">{v.toLocaleString('ru-RU')}</span>
+            <b className="font-mono tabular-nums" style={{ color: c }}>{Math.round((v / sum) * 100)}%</b>
           </span>
         ))}
+        <span className="flex h-2.5 w-full max-w-[280px] overflow-hidden rounded-full bg-sand" aria-hidden="true">
+          <span style={{ width: `${(totL / sum) * 100}%`, background: TEAL }} />
+          <span style={{ width: `${((total - totL) / sum) * 100}%`, background: EMPTY }} />
+        </span>
       </div>
       <div ref={box} className="relative mt-2" style={{ height: H }}>
         <svg width={w} height={H} className="absolute inset-0" aria-hidden="true">
@@ -719,6 +725,17 @@ function Sankey({ flows, rju, origin, total, gName, t, open, setOpen, onStation 
                   <b className={`font-mono tabular-nums text-ink ${wide ? 'text-lg' : 'text-sm'}`}>{g.n.toLocaleString('ru-RU')}</b>
                   <span>{pct}%</span>
                   {g.arrived ? <b style={{ color: AMBER }} title={t('arrivedHint')}>↓{g.arrived}</b> : null}
+                  {/* Guruh ichida yuklangan / bo'sh: ikkalasi bo'lsa kichik chiziq va foizlar */}
+                  {g.nL && g.nL < g.n ? (
+                    <span className="inline-flex items-center gap-1.5" title={`${t('legend.loaded')} ${g.nL} · ${t('legend.empty')} ${g.n - g.nL}`}>
+                      <span className="flex h-1.5 w-12 overflow-hidden rounded-full">
+                        <span style={{ width: `${(g.nL / g.n) * 100}%`, background: TEAL }} />
+                        <span className="flex-1" style={{ background: EMPTY }} />
+                      </span>
+                      <b style={{ color: TEAL }}>{Math.round((g.nL / g.n) * 100)}%</b>
+                      <b style={{ color: EMPTY }}>{100 - Math.round((g.nL / g.n) * 100)}%</b>
+                    </span>
+                  ) : null}
                 </span>
               </span>
               <span className="ml-auto shrink-0 rounded-full border border-line bg-white px-2.5 py-1 text-xs font-semibold text-muted group-hover:border-navy/40 group-hover:text-ink">
