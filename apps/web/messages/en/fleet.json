@@ -61,7 +61,8 @@
       "match": "Requests",
       "back": "Backhaul",
       "empty": "Empty",
-      "list": "List"
+      "list": "List",
+      "ctl": "Control"
     },
     "matchLoading": "Matching requests",
     "matchFailed": "Could not load requests.",
@@ -100,6 +101,44 @@
     "link": {
       "title": "Your company is verified",
       "body": "An admin is linking your fleet to the company name in the report. Once linked, all your wagons appear here."
+    },
+    "daysAgo": "{n} days ago",
+    "xlsBot": "Send fleet as Excel to the bot",
+    "xlsDownload": "Download fleet as Excel",
+    "xlsSent": "Excel file sent to your Telegram chat",
+    "xlsFailed": "Could not send. Check that Telegram is linked.",
+    "digestNote": "Every day at 08:00 this summary arrives in Telegram.",
+    "issue": {
+      "thrown": {
+        "title": "In an abandoned train",
+        "hint": "Train left at a station: cargo is delayed",
+        "short": "abandoned"
+      },
+      "siding": {
+        "title": "Long on a client's siding",
+        "hint": "Loading or unloading {n}+ days: charge the client",
+        "short": "at client"
+      },
+      "loadedIdle": {
+        "title": "Loaded, not moving",
+        "hint": "Not in a train, not moved for {n}+ days",
+        "short": "not moving"
+      },
+      "emptyIdle": {
+        "title": "Empty and idle",
+        "hint": "Empty for {n}+ days: find cargo",
+        "short": "idle"
+      },
+      "longTrip": {
+        "title": "Long in transit",
+        "hint": "{n}+ days since loading, not unloaded yet",
+        "short": "long trip"
+      },
+      "faulty": {
+        "title": "Faulty or in repair",
+        "hint": "Marked faulty in the report",
+        "short": "faulty"
+      }
     }
   }
 }

@@ -8,7 +8,11 @@
  *
  * Kesh: park 10 daqiqa (spravka kuniga bir necha marta yangilanadi), bir kompaniya uchun bitta.
  */
-import { ForbiddenException, Injectable, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
+import { ForbiddenException, Injectable, Logger, NotFoundException, ServiceUnavailableException, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
+import { uzLocalDate, uzLocalToUtc } from '@yuksaroy/domain';
+import { env } from '../../common/env';
+import { lang, sendTelegram, telegramRecipients } from '../../common/telegram';
+import { digestButton, digestText, parkXlsx } from './fleet.report';
 import { PrismaService } from '../../common/prisma.service';
 import { stationKey } from '@yuksaroy/domain';
 import { DRailwayClient } from '../wagon/d-railway.client';
@@ -28,9 +32,15 @@ export const IDLE_DAYS = 3;
 const TTL = 10 * 60_000;
 const TRAIN_IX = /^\d{5} \d{3} \d{5}$/;
 
+/** Kunlik xabar vaqti (Toshkent): spravka 06:00 da yangilanadi, ish boshlanishidan oldin. */
+export const FLEET_DIGEST_AT = '08:00';
+const DIGEST_ACTION = 'fleet.digest';
+
 @Injectable()
-export class FleetService {
+export class FleetService implements OnModuleInit, OnModuleDestroy {
   private cache = new Map<string, { at: number; park: FleetPark }>();
+  private readonly log = new Logger('FleetDigest');
+  private timer: NodeJS.Timeout | null = null;
 
   constructor(private readonly prisma: PrismaService, private readonly upstream: DRailwayClient) {}
 
@@ -102,6 +112,55 @@ export class FleetService {
     }
     const map = this.stations.map;
     return (name: string | null | undefined) => map.get(stationKey(name)) ?? null;
+  }
+
+  /** Park Excel fayli (sayt kabinetidan yuklab olish). */
+  async exportXlsx(userId: string): Promise<{ name: string; buf: Buffer }> {
+    const { park } = await this.park(userId);
+    const day = park.ref ? uzLocalDate(new Date(park.ref)) : uzLocalDate(new Date());
+    return { name: `park-${day}.xlsx`, buf: parkXlsx(park) };
+  }
+
+  /** Mini App: Excel foydalanuvchining Telegram chatiga fayl bo'lib boradi (Mini App ichida yuklab olish ishlamaydi). */
+  async sendExport(userId: string): Promise<{ sent: boolean }> {
+    const { name, buf } = await this.exportXlsx(userId);
+    const [to] = await telegramRecipients(this.prisma, { userIds: [userId] });
+    if (!to || !env.BOT_TOKEN) return { sent: false };
+    const form = new FormData();
+    form.append('chat_id', String(to.chatId));
+    form.append('document', new Blob([new Uint8Array(buf)], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), name);
+    const r = await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/sendDocument`, { method: 'POST', body: form }).catch(() => null);
+    return { sent: !!r?.ok };
+  }
+
+  // Kunlik xabar: har tasdiqlangan va bog'langan operator tashkilotiga soat 08:00 dan keyin bir marta.
+  // Belgi audit jadvalida (admin xulosasi kabi): deploy xotirani tozalasa ham kun ichida qayta ketmaydi.
+  onModuleInit() {
+    if (process.env.NODE_ENV === 'test' || process.env.SWEEPER === 'off') return;
+    this.timer = setInterval(() => void this.digestTick(new Date()).catch((e) => this.log.warn((e as Error).message)), 10 * 60_000);
+  }
+  onModuleDestroy() { if (this.timer) clearInterval(this.timer); }
+
+  async digestTick(now: Date): Promise<number> {
+    if (!this.upstream.configured) return 0;
+    const day = uzLocalDate(now);
+    if (now < uzLocalToUtc(day, FLEET_DIGEST_AT)) return 0;
+    const done = await this.prisma.auditLog.findFirst({ where: { action: DIGEST_ACTION, createdAt: { gte: uzLocalToUtc(day, '00:00') } }, select: { id: true } });
+    if (done) return 0;
+    await this.prisma.auditLog.create({ data: { action: DIGEST_ACTION, entity: 'Fleet', entityId: day } });
+    const orgs = await this.prisma.organization.findMany({ where: { kycStatus: 'VERIFIED', isDemo: false, fleetName: { not: null } }, select: { id: true, name: true, fleetName: true } });
+    let sent = 0;
+    for (const o of orgs) {
+      const park = await this.fetchPark(o.fleetName!).catch(() => null);
+      if (!park?.wagons.length) continue;
+      const rows = await telegramRecipients(this.prisma, { orgIds: [o.id] });
+      for (const r of rows) {
+        const l = lang(r.locale);
+        sent += await sendTelegram([r.chatId], digestText(o.name, park, 0, l), env.WEB_ORIGIN.startsWith('https')
+          ? { inline_keyboard: [[{ text: digestButton(l), web_app: { url: `${env.WEB_ORIGIN}/tg/fleet` } }]] } : undefined, 'fleetDigest');
+      }
+    }
+    return sent;
   }
 
   /** Admin: spravkadagi kompaniya nomlari (bog'lash uchun). */

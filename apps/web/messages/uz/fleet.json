@@ -61,7 +61,8 @@
       "match": "So'rovlar",
       "back": "Qaytish yuki",
       "empty": "Bo'sh",
-      "list": "Ro'yxat"
+      "list": "Ro'yxat",
+      "ctl": "Nazorat"
     },
     "matchLoading": "So'rovlar solishtirilmoqda",
     "matchFailed": "So'rovlarni yuklab bo'lmadi.",
@@ -100,6 +101,44 @@
     "link": {
       "title": "Tashkilotingiz tasdiqlandi",
       "body": "Admin vagon parkingizni spravkadagi kompaniya nomiga ulamoqda. Ulangach shu yerda barcha vagonlaringiz ko'rinadi."
+    },
+    "daysAgo": "{n} sutka oldin",
+    "xlsBot": "Parkni Excel qilib botga yuborish",
+    "xlsDownload": "Parkni Excel qilib yuklab olish",
+    "xlsSent": "Excel fayl Telegram chatingizga yuborildi",
+    "xlsFailed": "Yuborib bo'lmadi. Telegram bog'langanini tekshiring.",
+    "digestNote": "Har kuni soat 08:00 da shu nazorat xulosasi Telegramga keladi.",
+    "issue": {
+      "thrown": {
+        "title": "Tashlab ketilgan poyezdda",
+        "hint": "Poyezd stansiyada tashlab ketilgan: yuk kechikadi",
+        "short": "tashlab ketilgan"
+      },
+      "siding": {
+        "title": "Mijoz yo'lida uzoq",
+        "hint": "Yuklash yoki tushirishda {n}+ sutka: mijozdan ijara so'rang",
+        "short": "mijoz yo'lida"
+      },
+      "loadedIdle": {
+        "title": "Yuklangan, harakatsiz",
+        "hint": "Poyezdda emas, {n}+ sutka joyidan qimirlamagan",
+        "short": "harakatsiz"
+      },
+      "emptyIdle": {
+        "title": "Bo'sh, turib qolgan",
+        "hint": "{n}+ sutka bo'sh turibdi: yuk toping",
+        "short": "bo'sh turibdi"
+      },
+      "longTrip": {
+        "title": "Yo'lda uzoq",
+        "hint": "Yuklanganiga {n}+ kun, hali tushirilmagan",
+        "short": "yo'lda uzoq"
+      },
+      "faulty": {
+        "title": "Nosoz yoki ta'mirda",
+        "hint": "Spravkada nosoz deb belgilangan",
+        "short": "nosoz"
+      }
     }
   }
 }

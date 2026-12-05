@@ -12,10 +12,10 @@
  */
 import { useEffect, useMemo, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
-import { ArrowRightIcon, CaretDownIcon, CaretUpIcon, MagnifyingGlassIcon, SealCheckIcon, TrainIcon, XIcon } from '@phosphor-icons/react';
-import { LISTING_LABELS, type Rju, type WagonType } from '@yuksaroy/domain';
+import { ArrowRightIcon, CaretDownIcon, CaretUpIcon, FileXlsIcon, MagnifyingGlassIcon, SealCheckIcon, TrainIcon, WarningIcon, XIcon } from '@phosphor-icons/react';
+import { FLEET_ISSUES, FLEET_LIMITS, LISTING_LABELS, fleetIssuesOf, opDays, opLabelUz, type FleetIssue, type Rju, type WagonType } from '@yuksaroy/domain';
 import { Link } from '@/i18n/navigation';
-import { ApiError, api } from '@/lib/api';
+import { ApiError, api, post } from '@/lib/api';
 import { rjuLabel, uzDate, uzDateTime } from '@/lib/format';
 import { openOut } from '@/lib/open-out';
 import { useLang } from '@/components/kabinet/bits';
@@ -37,7 +37,7 @@ type DestRow = { dest: string; rju: Rju | null; wagons: number; cargo: string[];
 type StationRow = { station: string; rju: Rju | null; empty: number; types: Record<string, number>; maxIdle: number | null; requestsHere: number; requestsNear: number; nos: string[] };
 type Matches = { requests: Req[]; dests: DestRow[]; stations: StationRow[]; open: number };
 type Filter = 'all' | 'loaded' | 'empty' | 'inTrain' | 'idle';
-type Tab = 'match' | 'back' | 'empty' | 'list';
+type Tab = 'ctl' | 'match' | 'back' | 'empty' | 'list';
 
 /** Davlat bayrog'i oddiy chiziqlar bilan: emoji bayroq Windows'da ikki harf bo'lib chiqadi. */
 const FLAG: Record<string, { bg: string; title: string }> = {
@@ -64,7 +64,7 @@ export function FleetView({ orgHref, card, external }: { orgHref: string; card: 
   const [data, setData] = useState<Park | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [m, setM] = useState<Matches | 'err' | null>(null);
-  const [tab, setTab] = useState<Tab>('match');
+  const [tab, setTab] = useState<Tab>('ctl');
   const [only, setOnly] = useState<{ label: string; nos: string[] } | null>(null);
 
   useEffect(() => {
@@ -100,7 +100,10 @@ export function FleetView({ orgHref, card, external }: { orgHref: string; card: 
   const ws = data.park.wagons;
   const n = { total: ws.length, loaded: ws.filter((w) => w.loaded).length, empty: ws.filter((w) => !w.loaded).length, inTrain: ws.filter((w) => w.train).length };
   const mm = m && m !== 'err' ? m : null;
+  const ref = data.park.ref || Date.now();
+  const issueN = ws.filter((w) => fleetIssuesOf(w, ref).length > 0).length;
   const TABS: { k: Tab; n: number | null }[] = [
+    { k: 'ctl', n: issueN },
     { k: 'match', n: mm ? mm.requests.length : null },
     { k: 'back', n: mm ? mm.dests.length : null },
     { k: 'empty', n: mm ? mm.stations.length : null },
@@ -133,7 +136,7 @@ export function FleetView({ orgHref, card, external }: { orgHref: string; card: 
       </div>
 
       <div className="mt-4">
-        {tab === 'list' ? <ParkList data={data} card={card} /> : m === 'err' ? (
+        {tab === 'ctl' ? <Control data={data} card={card} external={external} /> : tab === 'list' ? <ParkList data={data} card={card} /> : m === 'err' ? (
           <p role="alert" className="text-sm text-red-700">{t('matchFailed')}</p>
         ) : !mm ? <p className="text-sm text-muted">{t('matchLoading')}</p> : tab === 'match' ? (
           <Requests m={mm} card={card} only={only} clear={() => setOnly(null)} />
@@ -260,7 +263,7 @@ function Stations({ rows, card, show, idleDays }: { rows: StationRow[]; card: st
 }
 
 /** Park ro'yxati: har vagon qayerda, holati, poyezd tarkibi bayroqlar bilan. */
-function ParkList({ data, card }: { data: Park; card: string }) {
+function ParkList({ data, card, issue }: { data: Park; card: string; issue?: FleetIssue }) {
   const t = useTranslations('fleet');
   const [f, setF] = useState<Filter>('all');
   const [q, setQ] = useState('');
@@ -268,7 +271,10 @@ function ParkList({ data, card }: { data: Park; card: string }) {
   const [open, setOpen] = useState<string | null>(null);
   const [trains, setTrains] = useState<Record<string, Train | 'busy' | 'err'>>({});
 
-  const ws = data.park.wagons;
+  const ref = data.park.ref || Date.now();
+  const ws = useMemo(() => (issue
+    ? data.park.wagons.filter((w) => fleetIssuesOf(w, ref).includes(issue)).sort((a, b) => (opDays(b, ref) ?? 0) - (opDays(a, ref) ?? 0))
+    : data.park.wagons), [data, issue, ref]);
   const idleDays = data.idleDays;
   const list = useMemo(() => {
     const k = key(q);
@@ -294,7 +300,7 @@ function ParkList({ data, card }: { data: Park; card: string }) {
 
   return (
     <div>
-      {idleN ? (
+      {idleN && !issue ? (
         <button type="button" onClick={() => { setF('idle'); setShown(PAGE); }} className="w-full rounded-xl border border-amber/40 bg-amber-soft p-3 text-left text-sm text-amber-ink">
           {t('idleBanner', { n: idleN, days: idleDays })}
         </button>
@@ -306,7 +312,7 @@ function ParkList({ data, card }: { data: Park; card: string }) {
           className="min-h-11 w-full rounded-full border border-line bg-white pl-9 pr-4 text-sm" />
       </label>
 
-      <div className="no-scrollbar -mx-4 mt-3 flex gap-2 overflow-x-auto px-4">
+      <div className={`no-scrollbar -mx-4 mt-3 flex gap-2 overflow-x-auto px-4 ${issue ? 'hidden' : ''}`}>
         {FILTERS.map((x) => (
           <button key={x} type="button" onClick={() => { setF(x); setShown(PAGE); }} aria-pressed={f === x}
             className={`shrink-0 rounded-full border px-3 py-1.5 text-xs font-semibold ${f === x ? 'border-navy bg-navy text-white' : 'border-line bg-white'}`}>
@@ -329,6 +335,7 @@ function ParkList({ data, card }: { data: Park; card: string }) {
               </div>
               {/* Bo'sh vagonda spravka manzilni ko'pincha turgan stansiyasining o'zi deb yozadi: "Айритом → Айритом" shovqin */}
               <p className="mt-1 text-sm"><b>{w.station || '-'}</b>{w.dest && key(w.dest) !== key(w.station) ? <span className="text-muted"> → {w.dest}</span> : null}</p>
+              <OpLine w={w} refAt={ref} />
               {w.loaded && (w.cargo || w.from) ? (
                 <p className="text-xs text-muted">{[w.cargo, w.from ? t('from', { from: w.from }) : ''].filter(Boolean).join(' · ')}</p>
               ) : null}
@@ -370,6 +377,99 @@ function ParkList({ data, card }: { data: Park; card: string }) {
           {t('more', { n: list.length - shown })}
         </button>
       ) : null}
+    </div>
+  );
+}
+
+/** Oxirgi operatsiya o'zbekchada, vaqti va shundan beri necha sutka; nazorat belgilari. */
+function OpLine({ w, refAt }: { w: Wagon; refAt: number }) {
+  const t = useTranslations('fleet');
+  const locale = useLocale();
+  const d = opDays(w, refAt);
+  const issues = fleetIssuesOf(w, refAt);
+  return (
+    <>
+      <p className="mt-0.5 text-xs text-muted">
+        {[locale === 'uz' ? opLabelUz(w.op) : w.op, w.opAt ? uzDateTime(new Date(w.opAt).toISOString(), locale) : '', d != null && d >= 1 ? t('daysAgo', { n: Math.floor(d) }) : ''].filter(Boolean).join(' · ')}
+      </p>
+      {issues.length ? (
+        <div className="mt-1 flex flex-wrap gap-1">
+          {issues.map((k) => <span key={k} className="rounded-full bg-amber-soft px-2 py-0.5 text-[11px] font-semibold text-amber-ink">{t(`issue.${k}.short`)}</span>)}
+        </div>
+      ) : null}
+    </>
+  );
+}
+
+/**
+ * Nazorat: operator har kuni ko'radigan muammolar. Toifa bosilsa shu vagonlar ro'yxati (eng uzoq turgani oldinda).
+ * Excel: saytda yuklab olinadi, Mini App da Telegram chatga fayl bo'lib boradi.
+ */
+function Control({ data, card, external }: { data: Park; card: string; external?: boolean }) {
+  const t = useTranslations('fleet');
+  const [open, setOpen] = useState<FleetIssue | null>(null);
+  const [xls, setXls] = useState<'idle' | 'busy' | 'sent' | 'err'>('idle');
+  const ref = data.park.ref || Date.now();
+  const counts = useMemo(() => {
+    const c = Object.fromEntries(FLEET_ISSUES.map((k) => [k, 0])) as Record<FleetIssue, number>;
+    for (const w of data.park.wagons) for (const k of fleetIssuesOf(w, ref)) c[k]++;
+    return c;
+  }, [data, ref]);
+
+  async function excel() {
+    setXls('busy');
+    try {
+      if (external) {
+        const r = await post<{ sent: boolean }>('/fleet/export/telegram', {});
+        setXls(r.sent ? 'sent' : 'err');
+      } else {
+        const res = await fetch('/api/v1/fleet/export', { credentials: 'include' });
+        if (!res.ok) throw new Error(String(res.status));
+        const url = URL.createObjectURL(await res.blob());
+        const a = document.createElement('a');
+        a.href = url; a.download = (res.headers.get('content-disposition')?.match(/filename="([^"]+)"/)?.[1]) ?? 'park.xlsx';
+        a.click(); URL.revokeObjectURL(url);
+        setXls('idle');
+      }
+    } catch { setXls('err'); }
+  }
+
+  if (open) {
+    return (
+      <div>
+        <button type="button" onClick={() => setOpen(null)} className="mb-3 inline-flex min-h-9 items-center gap-1.5 rounded-full bg-sand px-3 text-xs font-semibold">
+          {t(`issue.${open}.title`)} · {counts[open]} <XIcon size={12} aria-hidden="true" />
+        </button>
+        <ParkList data={data} card={card} issue={open} />
+      </div>
+    );
+  }
+  return (
+    <div>
+      <button type="button" onClick={() => void excel()} disabled={xls === 'busy'}
+        className={`${card} flex min-h-12 w-full items-center gap-3 px-3 text-left text-sm font-semibold disabled:opacity-60`}>
+        <FileXlsIcon size={22} weight="duotone" className="shrink-0 text-teal" aria-hidden="true" />
+        <span className="flex-1">{xls === 'sent' ? t('xlsSent') : xls === 'err' ? t('xlsFailed') : t(external ? 'xlsBot' : 'xlsDownload')}</span>
+        <ArrowRightIcon size={16} aria-hidden="true" />
+      </button>
+      <ul className="mt-3 space-y-2">
+        {FLEET_ISSUES.map((k) => (
+          <li key={k}>
+            <button type="button" disabled={!counts[k]} onClick={() => setOpen(k)}
+              className={`${card} flex w-full items-center gap-3 p-3 text-left disabled:opacity-60`}>
+              <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${counts[k] ? 'bg-amber-soft text-amber-ink' : 'bg-teal-soft text-teal-ink'}`}>
+                {counts[k] ? <WarningIcon size={20} weight="duotone" aria-hidden="true" /> : <SealCheckIcon size={20} weight="duotone" aria-hidden="true" />}
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm font-semibold">{t(`issue.${k}.title`)}</span>
+                <span className="block text-xs text-muted">{t(`issue.${k}.hint`, { n: (FLEET_LIMITS as Record<string, number>)[k] ?? 0 })}</span>
+              </span>
+              <span className="shrink-0 font-mono text-lg font-bold tabular-nums">{counts[k]}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+      <p className="mt-3 text-xs text-muted">{t('digestNote')}</p>
     </div>
   );
 }

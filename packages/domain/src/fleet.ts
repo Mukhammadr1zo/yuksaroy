@@ -22,3 +22,67 @@ const NOISE = new RegExp(`[${APOS}'"().,\\-\\s\`]`, 'g');
 export function stationKey(name: string | null | undefined): string {
   return (name ?? '').toLowerCase().replace(/ё/g, 'е').replace(NOISE, '');
 }
+
+/** Park nazoratida kerak bo'lgan vagon maydonlari (spravka qatori). */
+export type FleetRow = {
+  no: string; station: string; op: string; loaded: boolean; dest: string; loadDate: string; train: string; opAt: number | null; idleDays: number | null;
+};
+
+/**
+ * Nazorat toifalari (egasi 2026-12-05: "vagon operatoriga parkni boshqarish uchun nima kerak bo'lsa"):
+ *  - thrown: poyezd stansiyada tashlab ketilgan (spravka operatsiyasi "Бросание п-да");
+ *  - siding: mijoz yo'lida (yuklash, tushirish, kirish yo'liga topshirish) 2 sutkadan ortiq: ijara puli;
+ *  - loadedIdle: yuklangan, poyezdda emas, oxirgi operatsiyadan 2 sutkadan ortiq;
+ *  - emptyIdle: bo'sh, 3 sutkadan ortiq (avvalgi qoida);
+ *  - longTrip: yuklanganiga 12 kundan ortiq, hali manzilda tushirilmagan;
+ *  - faulty: nosoz yoki ta'mirda.
+ * Bitta vagon bir nechta toifaga tushishi mumkin (masalan, tashlab ketilgan va uzoq yo'lda).
+ */
+export const FLEET_ISSUES = ['thrown', 'siding', 'loadedIdle', 'emptyIdle', 'longTrip', 'faulty'] as const;
+export type FleetIssue = (typeof FLEET_ISSUES)[number];
+export const FLEET_LIMITS = { siding: 2, loadedIdle: 2, emptyIdle: 3, longTrip: 12 } as const;
+
+const DAY = 86_400_000;
+/** Oxirgi operatsiyadan beri sutka (spravka vaqtiga nisbatan, kasr bilan). */
+export function opDays(w: Pick<FleetRow, 'opAt'>, ref: number): number | null {
+  return w.opAt ? Math.max(0, (ref - w.opAt) / DAY) : null;
+}
+const isThrown = (op: string) => /^Бросание/i.test(op);
+const isSiding = (op: string) => /Погрузка|Выгрузка|подъез|СПВ/i.test(op);
+const isFaulty = (op: string) => /в неиспр|ремонт|забрак|неисправ/i.test(op) && !/^Из неиспр/i.test(op);
+
+export function fleetIssuesOf(w: FleetRow, ref: number): FleetIssue[] {
+  const d = opDays(w, ref) ?? 0;
+  const out: FleetIssue[] = [];
+  if (isThrown(w.op)) out.push('thrown');
+  if (isSiding(w.op) && d >= FLEET_LIMITS.siding) out.push('siding');
+  if (w.loaded && !w.train && !isSiding(w.op) && d >= FLEET_LIMITS.loadedIdle) out.push('loadedIdle');
+  if (!w.loaded && !w.train && (w.idleDays ?? d) >= FLEET_LIMITS.emptyIdle) out.push('emptyIdle');
+  if (w.loaded && w.loadDate) {
+    const t = Date.parse(`${w.loadDate}T00:00:00Z`);
+    if (Number.isFinite(t) && (ref - t) / DAY >= FLEET_LIMITS.longTrip) out.push('longTrip');
+  }
+  if (isFaulty(w.op)) out.push('faulty');
+  return out;
+}
+
+/** Toifa bo'yicha soni; bosh sahifa va kunlik xabar uchun. */
+export function fleetIssueCounts(ws: FleetRow[], ref: number): Record<FleetIssue, number> {
+  const c = Object.fromEntries(FLEET_ISSUES.map((k) => [k, 0])) as Record<FleetIssue, number>;
+  for (const w of ws) for (const k of fleetIssuesOf(w, ref)) c[k]++;
+  return c;
+}
+
+/** Spravka operatsiyasi o'zbekchada (keng tarqalganlari); topilmasa asl matn. */
+const OP_UZ: [RegExp, string][] = [
+  [/^Искл\. из поезда/i, 'Poyezddan ajratildi'], [/^Отправ\. поезда/i, 'Poyezd jo\'nadi'], [/^Включ\. в поезд/i, 'Poyezdga qo\'shildi'],
+  [/^Бросание/i, 'Poyezd stansiyada tashlab ketildi'], [/^Кор-ка свед/i, 'Ma\'lumot tuzatildi'], [/^Прибытие/i, 'Stansiyaga keldi'],
+  [/^Выгрузка/i, 'Tushirilmoqda (mijoz yo\'lida)'], [/^Погрузка/i, 'Yuklanmoqda (mijoz yo\'lida)'], [/^Изменение индекса/i, 'Poyezd indeksi o\'zgardi'],
+  [/^Из неиспр/i, 'Nosozdan ishchi parkka'], [/^Сдача на подъез/i, 'Kirish yo\'liga topshirildi'], [/^Подг\.сдачи на СПВ/i, 'Topshirishga tayyorlanmoqda'],
+  [/^Подг\.приема на СПВ/i, 'Qabulga tayyorlanmoqda'], [/^Прием с подъез/i, 'Kirish yo\'lidan qabul qilindi'], [/^Из резерва/i, 'Zaxiradan ishchi parkka'],
+  [/^Прием ваг\.на гос/i, 'Davlatga qabul qilindi'], [/^Включ\. нов\.ваг/i, 'Yangi vagon kiritildi'],
+];
+export function opLabelUz(op: string): string {
+  for (const [re, s] of OP_UZ) if (re.test(op)) return s;
+  return op;
+}
