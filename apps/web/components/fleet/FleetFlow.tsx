@@ -31,6 +31,7 @@ const PICK = '#FD7B03';
 const NAVY = '#002352';
 const AMBER = '#B45309';
 const BLUE = '#1D4ED8';
+const GREEN = '#0E7C6B';
 const LIST = 25;
 const ORIGINS = 6;
 /** Xaritada koordinatasi bor eng katta yo'nalishlar: yuzlab chiziq bir-biriga o'ralib qoladi. Qolgani jadvalda. */
@@ -102,7 +103,10 @@ export function FleetFlowView({ wagons, card }: { wagons: FlowRow[]; card: strin
   // Vagon -> yuk guruhi bir marta (yuzlab nom, minglab vagon)
   const cgOf = useMemo(() => { const m = new Map<string, string>(); return (w: FlowRow) => { const k = w.cargo; let g = m.get(k); if (!g) { g = cargoGroupOf(k); m.set(k, g); } return g; }; }, []);
   const isOn = (w: FlowRow, skip: Skip) => {
-    if (!w.dest) return false;
+    // fleetFlows bilan bir xil to'plam: jo'natish va manzil ma'lum, bir xil emas (aks holda kartalar Jami bilan mos kelmaydi)
+    const fk = stationKey(originOf(w));
+    const tk = stationKey(w.dest);
+    if (!fk || !tk || fk === tk) return false;
     if (mode !== 'all' && w.loaded !== (mode === 'loaded')) return false;
     if (skip !== 'origin' && origin && stationKey(originOf(w)) !== origin) return false;
     if (skip !== 'cg' && cg && !(w.loaded && cgOf(w) === cg)) return false;
@@ -230,17 +234,27 @@ export function FleetFlowView({ wagons, card }: { wagons: FlowRow[]; card: strin
         </div>
         {cargoLine ? <p className="mt-0.5 text-xs text-muted">{t(origin ? 'loadedHere' : 'parkCargo')} · {cargoLine}</p> : null}
         <dl className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
-          {([['total', sum.wagons, ''], ['arrived', sum.arrived, ''], ['moving', sum.inTrain, BLUE], ['abroad', sum.abroad, AMBER]] as const).map(([k, v, c]) => (
-            <div key={k} className="rounded-xl bg-sand/70 px-3 py-2">
-              <dt className="text-xs text-muted">{t(`kpi.${k}`)}</dt>
-              <dd className="font-mono text-xl font-bold tabular-nums" style={{ color: c || undefined }}>{v}</dd>
-            </div>
-          ))}
+          {([['total', sum.wagons, NAVY], ['arrived', sum.arrived, GREEN], ['moving', sum.inTrain, BLUE], ['abroad', sum.abroad, AMBER]] as const).map(([k, v, c]) => {
+            const pct = Math.round((v / Math.max(1, sum.wagons)) * 100);
+            return (
+              <div key={k} className="relative overflow-hidden rounded-2xl border border-line bg-white px-4 pb-3 pt-3">
+                <span className="absolute inset-y-0 left-0 w-1" style={{ background: c }} />
+                <dt className="flex items-center justify-between text-xs font-semibold uppercase tracking-wide text-muted">
+                  {t(`kpi.${k}`)}{k !== 'total' ? <span className="font-mono normal-case tracking-normal">{pct}%</span> : null}
+                </dt>
+                <dd className="mt-1 font-mono text-[28px] font-bold leading-none tabular-nums" style={{ color: k === 'total' ? undefined : c }}>{v.toLocaleString('ru-RU')}</dd>
+                <span className="mt-2.5 block h-1 overflow-hidden rounded-full bg-sand"><span className="block h-full rounded-full" style={{ width: `${Math.max(v ? 2 : 0, pct)}%`, background: c }} /></span>
+              </div>
+            );
+          })}
         </dl>
 
-        <div className="mt-4 flex flex-wrap items-center gap-2 rounded-xl bg-sand/60 px-3 py-2">
-          <p className="min-w-0 flex-1 text-sm"><b>{t('flowHead', { from: originName })}</b> <span className="text-xs text-muted">({t('flowHint')})</span></p>
-          <div className="flex gap-1 rounded-full bg-white p-1">
+        <div className="mt-5 flex flex-wrap items-center gap-2 border-t border-line pt-4">
+          <div className="min-w-0 basis-full sm:flex-1 sm:basis-auto">
+            <p className="font-display text-base font-bold">{t('flowHead', { from: originName })}</p>
+            <p className="text-xs text-muted">{t('flowHint')}</p>
+          </div>
+          <div className="flex gap-1 rounded-full bg-sand p-1">
             {(['band', 'map'] as const).map((v) => (
               <button key={v} type="button" aria-pressed={view === v} onClick={() => setView(v)} className={`flex items-center gap-1 ${seg(view === v)}`}>
                 {v === 'map' ? <MapTrifoldIcon size={14} aria-hidden="true" /> : null}{t(v === 'map' ? 'viewMap' : 'viewBand')}
@@ -377,14 +391,13 @@ function FlowTr({ f, open, onClick, group, t }: { f: FleetFlow; open: boolean; o
 }
 
 type Tr = ReturnType<typeof useTranslations<'fleet.flow'>>;
-type Row =
-  | { kind: 'g'; g: string; n: number; arrived: number; stations: number; y: number; h: number }
-  | { kind: 's'; g: string; name: string; n: number; arrived: number; country: string; y: number; h: number };
+type St = { name: string; n: number; arrived: number; country: string };
+type Grp = { g: string; n: number; arrived: number; st: St[]; stations: number };
 
 /**
- * Lenta (d-railway oqimi uslubida). Yopiq guruh: lenta ustundan guruh tuguniga, tugun yonida tugma (MTU / davlat · vagon).
- * Ochiq guruh: tugma sarlavha bo'lib tepada, tugun stansiyalari o'rtasida, undan har stansiyaga lenta (soni, ↓ yetganlari).
- * Keng ekranda jo'natish nomi ustun chapida; tor ekranda tepada. Qatorlar HTML, lentalar SVG.
+ * Haqiqiy Sankey: lenta qalinligi vagon soniga teng (bitta masshtab k). Chapda jo'natish ustuni, o'rtada MTU / davlat
+ * tugunlari, guruh ochilsa tugundan stansiyalarga. Lentalar to'ldirilgan shakl (yo'g'on chiziq emas), chapdan o'ngga
+ * gradient; sichqoncha guruh ustida bo'lsa qolganlari xiralashadi. Yozuvlar HTML (tanlanadi, bosiladi), shakllar SVG.
  */
 function Sankey({ flows, rju, origin, total, gName, t, open, setOpen }: {
   flows: FleetFlow[]; rju: Record<string, string>; origin: string; total: number; gName: (g: string) => string; t: Tr;
@@ -392,6 +405,7 @@ function Sankey({ flows, rju, origin, total, gName, t, open, setOpen }: {
 }) {
   const box = useRef<HTMLDivElement>(null);
   const [w, setW] = useState(340);
+  const [hov, setHov] = useState<string | null>(null);
   useLayoutEffect(() => {
     const el = box.current;
     if (!el) return;
@@ -401,129 +415,165 @@ function Sankey({ flows, rju, origin, total, gName, t, open, setOpen }: {
     return () => ro.disconnect();
   }, []);
 
-  const groups = useMemo(() => {
-    const m = new Map<string, { n: number; arrived: number; st: Map<string, { name: string; n: number; arrived: number; country: string }> }>();
+  const groups = useMemo<Grp[]>(() => {
+    const m = new Map<string, { n: number; arrived: number; st: Map<string, St> }>();
     for (const f of flows) {
       const g = groupOf(f, rju);
       const r = m.get(g) ?? { n: 0, arrived: 0, st: new Map() };
       r.n += f.wagons;
       r.arrived += f.arrived;
       const k = stationKey(f.to);
-      const s = r.st.get(k) ?? { name: f.to, n: 0, arrived: 0, country: f.country || (g in RJU_LABELS || g === 'UZ' ? 'UZ' : g) };
+      const s = r.st.get(k) ?? { name: f.to, n: 0, arrived: 0, country: f.country || (g in RJU_LABELS || g === 'UZ' ? 'UZ' : g === '?' ? '' : g) };
       s.n += f.wagons;
       s.arrived += f.arrived;
       r.st.set(k, s);
       m.set(g, r);
     }
-    return [...m.entries()].sort((a, b) => b[1].n - a[1].n);
-  }, [flows, rju]);
+    return [...m.entries()].sort((a, b) => Number(a[0] === '?') - Number(b[0] === '?') || b[1].n - a[1].n).map(([g, r]) => {
+      const all = [...r.st.values()].sort((a, b) => b.n - a.n);
+      const st = all.slice(0, ST_TOP);
+      const rest = all.slice(ST_TOP);
+      if (rest.length) st.push({ name: t('otherSt', { n: rest.length }), n: rest.reduce((a, s) => a + s.n, 0), arrived: rest.reduce((a, s) => a + s.arrived, 0), country: '' });
+      return { g, n: r.n, arrived: r.arrived, st, stations: all.length };
+    });
+  }, [flows, rju, t]);
 
   const wide = w >= 640;
-  const GH = wide ? 58 : 46;
-  const SH = wide ? 46 : 36;
-  const rows: Row[] = [];
-  const nodeY = new Map<string, number>();
-  let y = 0;
-  for (const [g, r] of groups) {
-    rows.push({ kind: 'g', g, n: r.n, arrived: r.arrived, stations: r.st.size, y, h: GH });
-    y += GH;
-    if (!open.has(g)) { nodeY.set(g, y - GH / 2); continue; }
-    const st = [...r.st.values()].sort((a, b) => b.n - a.n);
+  const sum = Math.max(1, total);
+  // Guruh kam bo'lsa ustun past: bitta guruh 'devor' bo'lib ko'rinmasin
+  const k = Math.min(wide ? 360 : 200, (wide ? 70 : 50) + groups.length * (wide ? 36 : 24)) / sum;
+  const th = (n: number) => Math.max(2, n * k);
+  const GH = wide ? 62 : 52;
+  const HEAD = wide ? 50 : 44;
+  const SH = wide ? 40 : 34;
+  const GAP = wide ? 8 : 6;
+
+  // Joylashuv: har guruh qatori; ochiq guruhda sarlavha + stansiya qatorlari, tugun stansiyalar o'rtasida
+  type GL = Grp & { y: number; h: number; ny: number; nh: number; isOpen: boolean; sts: (St & { y: number; h: number })[] };
+  const lay: GL[] = [];
+  let y = 4;
+  for (const gr of groups) {
+    const nh = th(gr.n);
+    // Yagona guruh o'zi ochiq turadi (bosilsa yopiladi)
+    const isOpen = groups.length === 1 ? !open.has(gr.g) : open.has(gr.g);
+    if (!isOpen) {
+      const h = Math.max(GH, nh + 12);
+      lay.push({ ...gr, y, h, ny: y + (h - nh) / 2, nh, isOpen, sts: [] });
+      y += h + GAP;
+      continue;
+    }
     const y0 = y;
-    const add = (name: string, n: number, arrived: number, country: string) => { rows.push({ kind: 's', g, name, n, arrived, country, y, h: SH }); y += SH; };
-    for (const s of st.slice(0, ST_TOP)) add(s.name, s.n, s.arrived, s.country);
-    const rest = st.slice(ST_TOP);
-    if (rest.length) add(t('otherSt', { n: rest.length }), rest.reduce((a, s) => a + s.n, 0), rest.reduce((a, s) => a + s.arrived, 0), '');
-    nodeY.set(g, (y0 + y) / 2);
-    y += 10;
+    y += HEAD;
+    const sts = gr.st.map((s) => { const h = Math.max(SH, th(s.n) + 8); const r = { ...s, y, h }; y += h; return r; });
+    const mid = (y0 + HEAD + y) / 2;
+    lay.push({ ...gr, y: y0, h: y - y0, ny: mid - nh / 2, nh, isOpen, sts });
+    y += GAP + 10;
   }
-  const H = Math.max(y, wide ? 240 : 120);
-  const OX = wide ? Math.min(220, Math.round(w * 0.17)) : 4;
-  const BW = wide ? 18 : 8;
-  const NX = Math.round(w * (wide ? 0.4 : 0.28));
-  const SX = Math.round(w * (wide ? 0.66 : 0.5));
-  const NW = wide ? 18 : 10;
-  const band = Math.min(H * 0.7, wide ? 440 : 180);
-  const top = (H - band) / 2;
-  const sumN = Math.max(1, total);
-  let acc = top;
+  const oh = groups.reduce((a, g) => a + g.n * k, 0);
+  const H = Math.max(y + 4, oh + 24, wide ? 220 : 140);
+  const OX = wide ? Math.min(230, Math.round(w * 0.19)) : 2;
+  const BW = wide ? 14 : 8;
+  const NX = Math.round(w * (wide ? 0.42 : 0.3));
+  const NW = wide ? 10 : 7;
+  const SX = Math.round(w * (wide ? 0.66 : 0.56));
+  const oy = (H - oh) / 2;
   const toggle = (g: string) => setOpen((p) => { const n = new Set(p); if (n.has(g)) n.delete(g); else n.add(g); return n; });
-  const ribbon = (x1: number, y1: number, x2: number, y2: number) => `M${x1} ${y1} C ${x1 + (x2 - x1) * 0.5} ${y1}, ${x1 + (x2 - x1) * 0.5} ${y2}, ${x2} ${y2}`;
+  // To'ldirilgan lenta: chapda [a0,a1], o'ngda [b0,b1]
+  const band = (x0: number, a0: number, a1: number, x1: number, b0: number, b1: number) => {
+    const m = (x0 + x1) / 2;
+    return `M${x0} ${a0} C${m} ${a0} ${m} ${b0} ${x1} ${b0} L${x1} ${b1} C${m} ${b1} ${m} ${a1} ${x0} ${a1} Z`;
+  };
+  const dim = (g: string) => (hov && hov !== g ? 0.35 : 1);
+  let acc = oy;
 
   return (
     <div>
-      {!wide ? <p className="text-sm"><b className="font-display">{origin}</b> <span className="text-muted">· {t('wagonsTotal', { n: total })}</span></p> : null}
+      {!wide ? <p className="text-sm"><b className="font-display text-base">{origin}</b> <span className="text-muted">· {t('wagonsTotal', { n: total })}</span></p> : null}
       <div ref={box} className="relative mt-2" style={{ height: H }}>
         <svg width={w} height={H} className="absolute inset-0" aria-hidden="true">
-          <rect x={OX} y={top} width={BW} height={band} rx={4} fill={NAVY} />
-          {rows.map((r) => {
-            if (r.kind !== 'g') return null;
-            const share = r.n / sumN;
-            const th = Math.max(1.5, band * share);
-            const y0 = acc + th / 2;
-            acc += th;
-            const yc = nodeY.get(r.g) ?? r.y + r.h / 2;
-            const small = share < 0.03;
-            const c = colorOf(r.g);
-            const d = ribbon(OX + BW, y0, NX, yc);
-            const sw = small ? 1.5 : Math.min(th, wide ? 64 : 32);
-            const nh = small ? 6 : Math.max(10, Math.min(sw + 6, wide ? 56 : 30));
+          <defs>
+            {lay.map((g, i) => (
+              <linearGradient key={g.g} id={`sk-${i}`} gradientUnits="userSpaceOnUse" x1={OX + BW} x2={NX}>
+                <stop offset="0" stopColor={NAVY} stopOpacity={0.22} />
+                <stop offset="1" stopColor={colorOf(g.g)} stopOpacity={0.5} />
+              </linearGradient>
+            ))}
+          </defs>
+          <rect x={OX} y={oy} width={BW} height={oh} rx={3} fill={NAVY} />
+          {lay.map((g, i) => {
+            const seg = g.n * k;
+            const a0 = acc;
+            acc += seg;
+            const c = colorOf(g.g);
+            // Tugun lenta qalinligidan katta bo'lsa (min 2px), lenta tugun o'rtasiga keladi
+            const b0 = g.ny + (g.nh - seg) / 2;
+            let sacc = g.ny;
             return (
-              <g key={r.g}>
-                <path d={d} fill="none" stroke={c} strokeOpacity={small ? 0.75 : 0.3} strokeWidth={sw} strokeDasharray={small ? '7 5' : undefined} />
-                {!small && sw >= 6 ? <path d={d} fill="none" stroke="#fff" strokeOpacity={0.95} strokeWidth={Math.min(5, sw / 3)} strokeLinecap="round" strokeDasharray="0.1 14" className="ys-flow-dots" /> : null}
-                <rect x={NX} y={yc - nh / 2} width={NW} height={nh} rx={3} fill={c} />
-              </g>
-            );
-          })}
-          {rows.map((r) => {
-            if (r.kind !== 's') return null;
-            const gr = rows.find((x) => x.kind === 'g' && x.g === r.g);
-            const x1 = NX + NW;
-            const y1 = nodeY.get(r.g) ?? 0;
-            const y2 = r.y + r.h / 2;
-            const sw = Math.max(1.25, Math.min(wide ? 22 : 10, (r.n / Math.max(1, gr?.n ?? 1)) * (wide ? 56 : 24)));
-            return (
-              <g key={`${r.g}|${r.name}`}>
-                <path d={ribbon(x1, y1, SX - 12, y2)} fill="none" stroke={colorOf(r.g)} strokeOpacity={0.28} strokeWidth={sw} />
-                <rect x={SX - 12} y={y2 - Math.max(2, sw / 2)} width={6} height={Math.max(4, sw)} rx={1.5} fill={colorOf(r.g)} />
+              <g key={g.g} style={{ opacity: dim(g.g), transition: 'opacity .15s' }}>
+                <path d={band(OX + BW, a0, a0 + seg, NX, b0, b0 + seg)} fill={`url(#sk-${i})`} />
+                <rect x={NX} y={g.ny} width={NW} height={g.nh} rx={2} fill={c} />
+                {g.sts.map((s) => {
+                  const ss = (s.n / Math.max(1, g.n)) * g.nh;
+                  const s0 = sacc;
+                  sacc += ss;
+                  const ty = s.y + s.h / 2 - ss / 2;
+                  return (
+                    <g key={s.name}>
+                      <path d={band(NX + NW, s0, s0 + ss, SX - 14, ty, ty + ss)} fill={c} fillOpacity={0.28} />
+                      <rect x={SX - 14} y={ty} width={5} height={Math.max(2, ss)} rx={1} fill={c} />
+                    </g>
+                  );
+                })}
               </g>
             );
           })}
         </svg>
         {wide ? (
-          <div className="absolute flex flex-col items-end justify-center text-right" style={{ left: 0, width: OX - 12, top, height: band }}>
-            <p className="font-display text-xl font-bold leading-tight">{origin}</p>
-            <p className="mt-0.5 text-sm font-semibold text-muted">{t('wagonsTotal', { n: total })}</p>
+          <div className="pointer-events-none absolute flex flex-col items-end justify-center pr-4 text-right" style={{ left: 0, width: OX, top: 0, height: H }}>
+            <p className="font-display text-[22px] font-bold leading-tight">{origin}</p>
+            <p className="mt-1 font-mono text-sm font-semibold text-muted">{t('wagonsTotal', { n: total })}</p>
           </div>
         ) : null}
-        {rows.map((r) => {
-          const isOpen = r.kind === 'g' && open.has(r.g);
-          // Yopiq guruh tugmasi tugun yonida; ochiq guruh tugmasi sarlavha bo'lib tugundan chaproqda
-          const left = r.kind === 'g' ? (isOpen ? Math.max(OX + BW + 8, NX - (wide ? 140 : 40)) : NX + NW + 8) : SX;
+        {lay.map((g) => {
+          const c = colorOf(g.g);
+          const pct = Math.round((g.n / sum) * 100);
+          const label = (
+            <button type="button" onClick={() => toggle(g.g)} aria-expanded={g.isOpen} onMouseEnter={() => setHov(g.g)} onMouseLeave={() => setHov(null)}
+              className="group flex w-full min-w-0 items-center gap-3 rounded-xl px-2 py-1 text-left transition-colors hover:bg-sand/70">
+              <Flag c={g.g in RJU_LABELS || g.g === 'UZ' ? 'UZ' : g.g === '?' ? '' : g.g} />
+              <span className="min-w-0">
+                <span className={`block truncate font-semibold ${wide ? 'text-base' : 'text-sm'}`} style={{ color: c }}>{gName(g.g)}</span>
+                <span className="flex flex-wrap items-baseline gap-x-2 text-xs text-muted">
+                  <b className={`font-mono tabular-nums text-ink ${wide ? 'text-lg' : 'text-sm'}`}>{g.n.toLocaleString('ru-RU')}</b>
+                  <span>{pct}%</span>
+                  {g.arrived ? <b style={{ color: AMBER }} title={t('arrivedHint')}>↓{g.arrived}</b> : null}
+                </span>
+              </span>
+              <span className="ml-auto shrink-0 rounded-full border border-line bg-white px-2.5 py-1 text-xs font-semibold text-muted group-hover:border-navy/40 group-hover:text-ink">
+                {g.isOpen ? `▾ ${t('close')}` : `${t('stations', { n: g.stations })} ›`}
+              </span>
+            </button>
+          );
           return (
-            <div key={r.kind === 'g' ? r.g : `${r.g}|${r.name}`} className="absolute right-0 flex items-center" style={{ top: r.y, height: r.h, left }}>
-              {r.kind === 'g' ? (
-                <button type="button" onClick={() => toggle(r.g)} aria-expanded={isOpen}
-                  className={`flex max-w-full items-center gap-2 rounded-full border-2 bg-white text-left font-bold shadow-sm ${wide ? 'min-h-11 px-4 text-lg' : 'min-h-9 px-2.5 text-xs'}`}
-                  style={{ borderColor: colorOf(r.g), color: colorOf(r.g) }}>
-                  <Flag c={r.g in RJU_LABELS || r.g === 'UZ' ? 'UZ' : r.g} />
-                  <span className="truncate">{gName(r.g)} · {t('vag', { n: r.n })}</span>
-                  <span className={`shrink-0 font-semibold text-muted ${wide ? 'text-sm' : ''}`}>{isOpen ? `▾ ${t('close')}` : `▸ ${t('stations', { n: r.stations })}`}</span>
-                </button>
-              ) : (
-                <p className={`flex min-w-0 items-center gap-2 ${wide ? 'text-lg' : 'text-xs'}`}>
-                  {r.country ? <Flag c={r.country} /> : null}
-                  <b className="font-mono tabular-nums">{r.n}</b>
-                  <span className="truncate">{r.name}</span>
-                  {r.arrived ? <b className="shrink-0" style={{ color: AMBER }} title={t('arrivedHint')}>↓{r.arrived}</b> : null}
-                </p>
-              )}
+            <div key={g.g}>
+              <div className="absolute flex items-center" style={g.isOpen ? { top: g.y, height: HEAD, left: NX - (wide ? 8 : 4), right: 0 } : { top: g.y, height: g.h, left: NX + NW + 6, right: 0 }}>
+                {label}
+              </div>
+              {g.sts.map((s) => (
+                <div key={s.name} className="absolute right-0 flex items-center" style={{ top: s.y, height: s.h, left: SX }}>
+                  <p className={`flex min-w-0 items-center gap-2 ${wide ? 'text-[15px]' : 'text-xs'}`}>
+                    {s.country ? <Flag c={s.country} /> : null}
+                    <b className="w-12 shrink-0 text-right font-mono tabular-nums">{s.n}</b>
+                    <span className="truncate">{s.name}</span>
+                    {s.arrived ? <b className="shrink-0 text-xs" style={{ color: AMBER }} title={t('arrivedHint')}>↓{s.arrived}</b> : null}
+                  </p>
+                </div>
+              ))}
             </div>
           );
         })}
       </div>
-      <p className="mt-2 text-xs text-muted"><span style={{ color: AMBER }}>↓</span> {t('arrivedHint')}</p>
+      <p className="mt-3 text-xs text-muted"><b style={{ color: AMBER }}>↓</b> {t('arrivedHint')}</p>
     </div>
   );
 }
