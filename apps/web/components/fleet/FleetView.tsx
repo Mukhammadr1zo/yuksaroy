@@ -97,7 +97,8 @@ export function FleetView({ orgHref, card, external }: { orgHref: string; card: 
   const issueN = ws.filter((w) => fleetIssuesOf(w, ref).length > 0).length;
   const TABS: { k: Tab; n: number | null }[] = [
     { k: 'ctl', n: issueN },
-    { k: 'flow', n: null },
+    // Egasi (2026-12-05): Oqim diagrammasi Mini App da kerak emas, faqat saytda
+    ...(external ? [] : [{ k: 'flow' as const, n: null }]),
     { k: 'match', n: mm ? mm.requests.length : null },
     { k: 'back', n: mm ? mm.dests.length : null },
     { k: 'empty', n: mm ? mm.stations.length : null },
