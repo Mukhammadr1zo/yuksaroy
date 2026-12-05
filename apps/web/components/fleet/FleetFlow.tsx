@@ -177,7 +177,17 @@ export function FleetFlowView({ wagons, card, refAt, idleDays, company, rod, set
     for (const w of wagons) if (isOn(w, 'dest')) { const g = wagonGroup(w, rju); dm.set(g, (dm.get(g) ?? 0) + 1); }
     const dests = [...dm.entries()].sort((a, b) => b[1] - a[1]);
     const flows = fleetFlows(wagons.filter((w) => isOn(w, null)));
-    return { park: totals(parkFlows), origins, cargos, cAll, cArr, rods, rAll, rArr, dests, flows };
+    // Yo'nalish bo'yicha vagon rodlari (jadvalda "Rod" ustuni): kalit fleetFlows dagi bilan bir xil
+    const rb = new Map<string, Map<string, number>>();
+    for (const w of wagons) {
+      if (!w.rod || !isOn(w, null)) continue;
+      const k = `${w.loaded ? 1 : 0}|${stationKey(originOf(w))}|${stationKey(w.dest)}`;
+      const m = rb.get(k) ?? new Map<string, number>();
+      m.set(w.rod, (m.get(w.rod) ?? 0) + 1);
+      rb.set(k, m);
+    }
+    const rodsOf = (f: FleetFlow): [string, number][] => [...(rb.get(`${f.loaded ? 1 : 0}|${stationKey(f.from)}|${stationKey(f.to)}`) ?? new Map<string, number>()).entries()].sort((a, b) => b[1] - a[1]);
+    return { park: totals(parkFlows), origins, cargos, cAll, cArr, rods, rAll, rArr, dests, flows, rodsOf };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, deps);
 
@@ -417,6 +427,7 @@ export function FleetFlowView({ wagons, card, refAt, idleDays, company, rod, set
               <tr>
                 <th className="px-4 py-2 font-semibold">{t('colRoute')}</th>
                 <th className="px-2 py-2 font-semibold">{t('colGroup')}</th>
+                <th className="px-2 py-2 font-semibold">{t('colRod')}</th>
                 <th className="px-2 py-2 font-semibold">{t('colCargo')}</th>
                 <th className="px-2 py-2 text-right font-semibold">{t('kpi.wagons')}</th>
                 <th className="whitespace-nowrap px-2 py-2 text-right font-semibold">{t('kpi.moving')}</th>
@@ -425,7 +436,7 @@ export function FleetFlowView({ wagons, card, refAt, idleDays, company, rod, set
             </thead>
             <tbody>
               {flows.slice(0, shown).map((f, i) => (
-                <FlowTr key={`${f.loaded}|${f.from}|${f.to}`} f={f} open={sel === i} onClick={() => pick(i)} group={groupOf(f, rju) === '?' ? '' : gName(groupOf(f, rju))} flag={destFlag(f)} t={t} onCards={() => routeCards(f)} />
+                <FlowTr key={`${f.loaded}|${f.from}|${f.to}`} f={f} open={sel === i} onClick={() => pick(i)} group={groupOf(f, rju) === '?' ? '' : gName(groupOf(f, rju))} flag={destFlag(f)} rods={data.rodsOf(f)} lang={lang} t={t} onCards={() => routeCards(f)} />
               ))}
             </tbody>
           </table>
@@ -436,7 +447,7 @@ export function FleetFlowView({ wagons, card, refAt, idleDays, company, rod, set
                   <span className="h-9 w-1.5 shrink-0 rounded-full" style={{ background: sel === i ? PICK : f.loaded ? TEAL : EMPTY }} />
                   <span className="min-w-0 flex-1">
                     <span className="flex min-w-0 items-center gap-1.5 text-sm font-semibold"><span className="truncate">{f.from}</span> <span className="text-muted">→</span> {destFlag(f) ? <Flag c={destFlag(f)} /> : null} <span className="truncate">{f.to}</span></span>
-                    <span className="block text-xs text-muted">{[groupOf(f, rju) === '?' ? '' : gName(groupOf(f, rju)), f.inTrain ? t('inTrain', { n: f.inTrain }) : '', f.arrived ? t('arrived', { n: f.arrived }) : ''].filter(Boolean).join(' · ')}</span>
+                    <span className="block text-xs text-muted">{[groupOf(f, rju) === '?' ? '' : gName(groupOf(f, rju)), data.rodsOf(f).map(([r, n]) => `${r} ${n}`).join(', '), f.inTrain ? t('inTrain', { n: f.inTrain }) : '', f.arrived ? t('arrived', { n: f.arrived }) : ''].filter(Boolean).join(' · ')}</span>
                   </span>
                   <span className="shrink-0 font-mono text-sm font-bold tabular-nums">{tf('wagonsN', { n: f.wagons })}</span>
                 </button>
@@ -467,7 +478,9 @@ function FlowDetail({ f, t, onCards }: { f: FleetFlow; t: Tr; onCards: () => voi
   );
 }
 
-function FlowTr({ f, open, onClick, group, flag, t, onCards }: { f: FleetFlow; open: boolean; onClick: () => void; group: string; flag: string; t: Tr; onCards: () => void }) {
+function FlowTr({ f, open, onClick, group, flag, rods, lang, t, onCards }: {
+  f: FleetFlow; open: boolean; onClick: () => void; group: string; flag: string; rods: [string, number][]; lang: 'uz' | 'ru' | 'en'; t: Tr; onCards: () => void;
+}) {
   return (
     <>
       <tr onClick={onClick} className={`cursor-pointer border-b border-line hover:bg-sand/50 ${open ? 'bg-sand/50' : ''}`}>
@@ -478,12 +491,22 @@ function FlowTr({ f, open, onClick, group, flag, t, onCards }: { f: FleetFlow; o
           </button>
         </td>
         <td className="whitespace-nowrap px-2 py-2.5 text-muted">{group ? <span className="inline-flex items-center gap-1.5">{flag ? <Flag c={flag} /> : null}{group}</span> : '-'}</td>
+        <td className="px-2 py-2.5">
+          {rods.length ? (
+            <span className="flex flex-wrap gap-1">
+              {rods.slice(0, 3).map(([r, n]) => (
+                <span key={r} title={ROD_NAMES[r]?.[lang] ?? r} className="whitespace-nowrap rounded-md bg-sand px-1.5 py-0.5 font-mono text-[11px] font-semibold">{r} <span className="text-muted">{n}</span></span>
+              ))}
+              {rods.length > 3 ? <span className="text-[11px] text-muted">+{rods.length - 3}</span> : null}
+            </span>
+          ) : <span className="text-muted">-</span>}
+        </td>
         <td className="max-w-[220px] truncate px-2 py-2.5 text-muted">{f.cargo.map(([c]) => c).slice(0, 2).join(', ') || '-'}</td>
         <td className="px-2 py-2.5 text-right font-mono font-bold tabular-nums">{f.wagons}</td>
         <td className="px-2 py-2.5 text-right font-mono tabular-nums">{f.inTrain || '-'}</td>
         <td className="px-4 py-2.5 text-right font-mono tabular-nums" style={{ color: f.arrived ? AMBER : undefined }}>{f.arrived ? `↓${f.arrived}` : '-'}</td>
       </tr>
-      {open ? <tr><td colSpan={6} className="p-0"><FlowDetail f={f} t={t} onCards={onCards} /></td></tr> : null}
+      {open ? <tr><td colSpan={7} className="p-0"><FlowDetail f={f} t={t} onCards={onCards} /></td></tr> : null}
     </>
   );
 }

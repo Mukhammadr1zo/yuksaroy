@@ -228,7 +228,8 @@
       "cargoRow": "Cargo type",
       "allRods": "All types",
       "otherDest": "Other destinations",
-      "moreSt": "{n} more stations (of {all})"
+      "moreSt": "{n} more stations (of {all})",
+      "colRod": "Wagon type"
     },
     "rodAll": "All",
     "rodLabel": "Kind:",

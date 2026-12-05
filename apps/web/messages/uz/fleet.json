@@ -228,7 +228,8 @@
       "cargoRow": "Yuk turi",
       "allRods": "Barcha rodlar",
       "otherDest": "Boshqa manzillar",
-      "moreSt": "Yana {n} ta stansiya (jami {all})"
+      "moreSt": "Yana {n} ta stansiya (jami {all})",
+      "colRod": "Vagon rodi"
     },
     "rodAll": "Hammasi",
     "rodLabel": "Rod:",
