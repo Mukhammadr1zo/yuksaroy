@@ -1,5 +1,4 @@
-import { Body, Controller, Get, HttpCode, NotFoundException, Param, Patch, Post, Query, Res, UseGuards } from '@nestjs/common';
-import type { FastifyReply } from 'fastify';
+import { Body, Controller, Get, HttpCode, NotFoundException, Param, Patch, Query, UseGuards } from '@nestjs/common';
 import { ApiCookieAuth, ApiTags } from '@nestjs/swagger';
 import { IsOptional, IsString, MaxLength } from 'class-validator';
 import { AuditService } from '../../common/audit.service';
@@ -31,28 +30,6 @@ export class FleetController {
   @Get('fleet/matches')
   matches(@CurrentUserId() userId: string) {
     return this.fleet.matches(userId);
-  }
-
-  /** Oqim: parkdagi stansiyalar koordinatasi va MTU (kalit stationKey). */
-  @Get('fleet/places')
-  places(@CurrentUserId() userId: string) {
-    return this.fleet.places(userId);
-  }
-
-  /** Park Excel: saytda yuklab olinadi. */
-  @Get('fleet/export')
-  async export(@CurrentUserId() userId: string, @Res() res: FastifyReply) {
-    const { name, buf } = await this.fleet.exportXlsx(userId);
-    return res
-      .header('content-type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
-      .header('content-disposition', `attachment; filename="${name}"`)
-      .send(buf);
-  }
-
-  /** Mini App: Excel Telegram chatga fayl bo'lib boradi. */
-  @Post('fleet/export/telegram') @HttpCode(200)
-  sendExport(@CurrentUserId() userId: string) {
-    return this.fleet.sendExport(userId);
   }
 
   /** Poyezd tarkibi: faqat operatorning o'z vagoni turgan poyezd. */

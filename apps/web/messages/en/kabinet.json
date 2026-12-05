@@ -409,9 +409,7 @@
       "documents": "Documents",
       "org": "Organization",
       "subscription": "Subscription",
-      "market": "Requests and offers",
-      "collapse": "Collapse menu",
-      "expand": "Expand menu"
+      "market": "Requests and offers"
     },
     "objects": {
       "title": "My objects",
