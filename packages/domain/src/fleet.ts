@@ -23,6 +23,27 @@ export function stationKey(name: string | null | undefined): string {
   return (name ?? '').toLowerCase().replace(/ё/g, 'е').replace(NOISE, '');
 }
 
+/**
+ * Vagon rodi (egasi 2026-12-05: "operatorda o'z vagonining rodi ham bo'lsin, filtr ПВ, КР, ЦЕМ"): spravkadagi qisqa kod,
+ * temiryo'lchilar shu kod bilan aytadi. To'liq nomi faqat izoh (title) uchun; ro'yxatda yo'q kod o'zicha qoladi.
+ */
+export const ROD_NAMES: Record<string, { uz: string; ru: string; en: string }> = {
+  'ПВ': { uz: 'Yarim vagon', ru: 'Полувагон', en: 'Gondola' }, 'КР': { uz: 'Yopiq vagon', ru: 'Крытый', en: 'Covered wagon' },
+  'ЦИС': { uz: 'Sisterna', ru: 'Цистерна', en: 'Tank' }, 'ПЛ': { uz: 'Platforma', ru: 'Платформа', en: 'Flat wagon' },
+  'ФИТ': { uz: 'Fitingli platforma', ru: 'Фитинговая платформа', en: 'Container flat' }, 'ЦЕМ': { uz: 'Sementovoz', ru: 'Цементовоз', en: 'Cement hopper' },
+  'ЗЕР': { uz: 'Donovoz', ru: 'Зерновоз', en: 'Grain hopper' }, 'ХОП': { uz: 'Xopper', ru: 'Хоппер', en: 'Hopper' },
+  'МВЗ': { uz: 'Mineralovoz', ru: 'Минераловоз', en: 'Mineral hopper' }, 'ДУМ': { uz: 'Dumpkar', ru: 'Думпкар', en: 'Dump wagon' },
+  'РЕФ': { uz: 'Refrijerator', ru: 'Рефрижератор', en: 'Refrigerated' }, 'АВТ': { uz: 'Avtomobilevoz', ru: 'Автомобилевоз', en: 'Car carrier' },
+  'ТР': { uz: 'Transportyor', ru: 'Транспортёр', en: 'Heavy-load wagon' }, 'ПР': { uz: 'Boshqa', ru: 'Прочие', en: 'Other' },
+};
+
+/** Park rodlari soni bo'yicha (ko'pi oldinda); rodi noma'lum vagon sanalmaydi. */
+export function rodCounts(ws: { rod?: string }[]): [string, number][] {
+  const c = new Map<string, number>();
+  for (const w of ws) if (w.rod) c.set(w.rod, (c.get(w.rod) ?? 0) + 1);
+  return [...c.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+}
+
 /** Park nazoratida kerak bo'lgan vagon maydonlari (spravka qatori). */
 export type FleetRow = {
   no: string; station: string; op: string; loaded: boolean; dest: string; loadDate: string; train: string; opAt: number | null; idleDays: number | null;

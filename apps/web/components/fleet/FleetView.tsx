@@ -9,11 +9,12 @@
  *  - Qaytish yuki: tushirishga ketayotgan vagonlar manzil bo'yicha, har manzilda nechta so'rov bor.
  *  - Bo'sh vagonlar: stansiya bo'yicha, turlari va eng uzoq turgani.
  * Ro'yxat avvalgidek: qaysi vagon qayerda, poyezd tarkibi bayroqlar bilan.
+ * Rod filtri (ПВ, КР, ЦЕМ...) sonlar, Nazorat va Ro'yxatga birga qo'llanadi: operator bir rod bilan ishlaydi.
  */
 import { useEffect, useMemo, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { ArrowRightIcon, CaretDownIcon, CaretUpIcon, FileXlsIcon, MagnifyingGlassIcon, SealCheckIcon, TrainIcon, WarningIcon, XIcon } from '@phosphor-icons/react';
-import { FLEET_ISSUES, FLEET_LIMITS, LISTING_LABELS, fleetIssuesOf, opDays, opLabelUz, type FleetIssue, type Rju, type WagonType } from '@yuksaroy/domain';
+import { FLEET_ISSUES, FLEET_LIMITS, LISTING_LABELS, ROD_NAMES, fleetIssuesOf, opDays, opLabelUz, rodCounts, type FleetIssue, type Rju, type WagonType } from '@yuksaroy/domain';
 import { Link } from '@/i18n/navigation';
 import { ApiError, api, post } from '@/lib/api';
 import { rjuLabel, uzDate, uzDateTime } from '@/lib/format';
@@ -22,7 +23,7 @@ import { useLang } from '@/components/kabinet/bits';
 
 type Wagon = {
   no: string; station: string; mtu: string; op: string; loaded: boolean; cargo: string; dest: string; from: string; loadDate: string;
-  train: string; trainSize: number; idleDays: number | null; opAt: number | null;
+  train: string; trainSize: number; idleDays: number | null; opAt: number | null; rod?: string;
 };
 type Park = { org: { id: string; name: string }; park: { company: string; ref: number; count: number; wagons: Wagon[] }; idleDays: number };
 type TrainWagon = { no: string; owner: string; company: string; country: string; loaded: boolean; cargo: string };
@@ -34,7 +35,7 @@ type Req = {
   empty: Count; coming: Count; fromRju: Rju | null; offered: boolean;
 };
 type DestRow = { dest: string; rju: Rju | null; wagons: number; cargo: string[]; requestsHere: number; requestsNear: number; nos: string[] };
-type StationRow = { station: string; rju: Rju | null; empty: number; types: Record<string, number>; maxIdle: number | null; requestsHere: number; requestsNear: number; nos: string[] };
+type StationRow = { station: string; rju: Rju | null; empty: number; types: Record<string, number>; rods?: Record<string, number>; maxIdle: number | null; requestsHere: number; requestsNear: number; nos: string[] };
 type Matches = { requests: Req[]; dests: DestRow[]; stations: StationRow[]; open: number };
 type Filter = 'all' | 'loaded' | 'empty' | 'inTrain' | 'idle';
 type Tab = 'ctl' | 'match' | 'back' | 'empty' | 'list';
@@ -66,6 +67,7 @@ export function FleetView({ orgHref, card, external }: { orgHref: string; card: 
   const [m, setM] = useState<Matches | 'err' | null>(null);
   const [tab, setTab] = useState<Tab>('ctl');
   const [only, setOnly] = useState<{ label: string; nos: string[] } | null>(null);
+  const [rod, setRod] = useState<string | null>(null);
 
   useEffect(() => {
     api<Park>('/fleet/me')
@@ -97,10 +99,13 @@ export function FleetView({ orgHref, card, external }: { orgHref: string; card: 
   if (err) return <p role="alert" className="rounded-card border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{t(`errors.${['FLEET_NOT_CONFIGURED', 'FLEET_UPSTREAM'].includes(err) ? err : 'generic'}`)}</p>;
   if (!data) return <p className="text-sm text-muted">{t('title')}</p>;
 
-  const ws = data.park.wagons;
+  const rods = rodCounts(data.park.wagons);
+  const view: Park = rod ? { ...data, park: { ...data.park, wagons: data.park.wagons.filter((w) => w.rod === rod) } } : data;
+  const ws = view.park.wagons;
   const n = { total: ws.length, loaded: ws.filter((w) => w.loaded).length, empty: ws.filter((w) => !w.loaded).length, inTrain: ws.filter((w) => w.train).length };
   const mm = m && m !== 'err' ? m : null;
   const ref = data.park.ref || Date.now();
+  const rodOn = tab === 'ctl' || tab === 'list';
   const issueN = ws.filter((w) => fleetIssuesOf(w, ref).length > 0).length;
   const TABS: { k: Tab; n: number | null }[] = [
     { k: 'ctl', n: issueN },
@@ -119,11 +124,13 @@ export function FleetView({ orgHref, card, external }: { orgHref: string; card: 
       </div>
       {data.park.ref ? <p className="mt-1 text-xs text-muted">{t('asOf', { at: uzDateTime(new Date(data.park.ref).toISOString(), locale) })}</p> : null}
 
-      <div className="mt-4 grid grid-cols-4 gap-2 text-center">
+      <div className="mt-4 grid grid-cols-4 gap-2 text-center" aria-live="polite">
         {(['total', 'loaded', 'empty', 'inTrain'] as const).map((k) => (
           <div key={k} className={`${card} px-1 py-2.5`}><p className="font-mono text-lg font-bold tabular-nums">{n[k]}</p><p className="text-[11px] text-muted">{t(`kpi.${k}`)}</p></div>
         ))}
       </div>
+
+      {rods.length > 1 && rodOn ? <RodChips rods={rods} total={data.park.wagons.length} rod={rod} set={setRod} /> : null}
 
       <div role="tablist" aria-label={t('title')} className="no-scrollbar -mx-4 mt-4 flex gap-1.5 overflow-x-auto px-4">
         {TABS.map(({ k, n: c }) => (
@@ -136,7 +143,7 @@ export function FleetView({ orgHref, card, external }: { orgHref: string; card: 
       </div>
 
       <div className="mt-4">
-        {tab === 'ctl' ? <Control data={data} card={card} external={external} /> : tab === 'list' ? <ParkList data={data} card={card} /> : m === 'err' ? (
+        {tab === 'ctl' ? <Control key={rod ?? ''} data={view} card={card} external={external} /> : tab === 'list' ? <ParkList key={rod ?? ''} data={view} card={card} /> : m === 'err' ? (
           <p role="alert" className="text-sm text-red-700">{t('matchFailed')}</p>
         ) : !mm ? <p className="text-sm text-muted">{t('matchLoading')}</p> : tab === 'match' ? (
           <Requests m={mm} card={card} only={only} clear={() => setOnly(null)} />
@@ -146,6 +153,24 @@ export function FleetView({ orgHref, card, external }: { orgHref: string; card: 
           <Stations rows={mm.stations} card={card} show={showReqs} idleDays={data.idleDays} />
         )}
       </div>
+    </div>
+  );
+}
+
+/** Rod filtri: kod va soni; to'liq nomi izohda. "Hammasi" filtrni oladi. */
+function RodChips({ rods, total, rod, set }: { rods: [string, number][]; total: number; rod: string | null; set: (r: string | null) => void }) {
+  const t = useTranslations('fleet');
+  const lang = useLang();
+  const chip = (on: boolean) => `flex min-h-9 shrink-0 items-center gap-1 rounded-full border px-3 text-xs font-semibold ${on ? 'border-teal bg-teal text-white' : 'border-line bg-white'}`;
+  return (
+    <div role="group" aria-label={t('rodLabel')} className="no-scrollbar -mx-4 mt-3 flex items-center gap-1.5 overflow-x-auto px-4">
+      <span className="shrink-0 text-xs font-semibold text-muted">{t('rodLabel')}</span>
+      <button type="button" aria-pressed={!rod} onClick={() => set(null)} className={chip(!rod)}>{t('rodAll')} <span className="font-mono tabular-nums opacity-80">{total}</span></button>
+      {rods.map(([r, c]) => (
+        <button key={r} type="button" aria-pressed={rod === r} title={ROD_NAMES[r]?.[lang] ?? r} onClick={() => set(rod === r ? null : r)} className={chip(rod === r)}>
+          {r} <span className="font-mono tabular-nums opacity-80">{c}</span>
+        </button>
+      ))}
     </div>
   );
 }
@@ -251,7 +276,9 @@ function Stations({ rows, card, show, idleDays }: { rows: StationRow[]; card: st
             </div>
             <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs">
               {s.rju ? <span className="text-muted">{t('mtu', { name: rjuLabel(s.rju) })}</span> : null}
-              {Object.entries(s.types).map(([k, c]) => <span key={k} className="rounded-full bg-sand px-2 py-0.5">{typeName(k)} {c}</span>)}
+              {s.rods && Object.keys(s.rods).length
+                ? Object.entries(s.rods).sort((a, b) => b[1] - a[1]).map(([k, c]) => <span key={k} title={ROD_NAMES[k]?.[lang] ?? k} className="rounded-full bg-sand px-2 py-0.5">{k} {c}</span>)
+                : Object.entries(s.types).map(([k, c]) => <span key={k} className="rounded-full bg-sand px-2 py-0.5">{typeName(k)} {c}</span>)}
               {s.maxIdle != null && s.maxIdle >= idleDays ? <span className="rounded-full bg-amber-soft px-2 py-0.5 font-semibold text-amber-ink">{t('maxIdle', { n: Math.floor(s.maxIdle) })}</span> : null}
             </div>
             <ReqButton here={s.requestsHere} near={s.requestsNear} nos={s.nos} label={s.station} show={show} />
@@ -331,6 +358,7 @@ function ParkList({ data, card, issue }: { data: Park; card: string; issue?: Fle
               <div className="flex flex-wrap items-center gap-2">
                 <span className="font-mono text-sm font-bold tabular-nums">{w.no}</span>
                 <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${w.loaded ? 'bg-teal text-white' : 'bg-line text-ink'}`}>{t(`state.${w.loaded ? 'loaded' : 'empty'}`)}</span>
+                {w.rod ? <span className="rounded-full bg-sand px-2 py-0.5 text-[11px] font-semibold">{w.rod}</span> : null}
                 {isIdle(w) ? <span className="ml-auto rounded-full bg-amber-soft px-2 py-0.5 text-[11px] font-semibold text-amber-ink">{t('idle', { n: Math.floor(w.idleDays ?? 0) })}</span> : null}
               </div>
               {/* Bo'sh vagonda spravka manzilni ko'pincha turgan stansiyasining o'zi deb yozadi: "Айритом → Айритом" shovqin */}

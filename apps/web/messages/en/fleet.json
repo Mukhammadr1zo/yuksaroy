@@ -140,5 +140,7 @@
         "short": "faulty"
       }
     }
-  }
+  },
+  "rodAll": "All",
+  "rodLabel": "Kind:"
 }

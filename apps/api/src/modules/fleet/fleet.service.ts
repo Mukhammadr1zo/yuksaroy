@@ -22,6 +22,8 @@ import { destRows, matchRequests, stationRows, type MatchRequest, type Place } f
 export type FleetWagon = {
   no: string; station: string; mtu: string; op: string; loaded: boolean; cargo: string; dest: string; from: string; loadDate: string;
   train: string; trainSize: number; idleDays: number | null; opAt: number | null;
+  /** Vagon rodi (ПВ, КР, ЦЕМ...): d-railway eski versiyasi bermasa yo'q. */
+  rod?: string;
 };
 export type FleetPark = { company: string; ref: number; count: number; wagons: FleetWagon[] };
 export type TrainWagon = { no: string; owner: string; company: string; country: string; loaded: boolean; cargo: string; station: string; dest: string };
