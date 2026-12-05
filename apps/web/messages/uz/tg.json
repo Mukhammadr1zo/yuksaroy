@@ -392,7 +392,8 @@
       "my": "Ishlarim",
       "profile": "Profil",
       "aria": "Asosiy bo'limlar",
-      "wagon": "Vagon"
+      "wagon": "Vagon",
+      "fleet": "Vagonlarim"
     },
     "state": {
       "title": "Sahifa ochilmadi",
@@ -565,7 +566,7 @@
     },
     "audience": {
       "title": "Siz kimsiz?",
-      "lead": "Ilovani siz uchun qulay qilib sozlaymiz. Keyin Profil bo'limida o'zgartirish mumkin.",
+      "lead": "Ilovani siz uchun sozlaymiz. Profil turi keyin o'zgarmaydi: yuk jo'natsangiz Mijoz, xizmat ko'rsatsangiz Biznes.",
       "client": "Mijoz",
       "clientHint": "Yuk jo'nataman yoki qabul qilaman",
       "clientItems": "Vagon qidirish, vagon va ekspeditor topish, Hamroh, maslahat",
@@ -647,7 +648,8 @@
           "hint": "Ekspeditor yoki deklarant sifatida",
           "cta": "Profil ochish"
         }
-      }
+      },
+      "save": "Saqlash"
     },
     "company": {
       "title": "Kompaniya",

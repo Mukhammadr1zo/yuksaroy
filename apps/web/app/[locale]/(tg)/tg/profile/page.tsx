@@ -7,7 +7,7 @@ import { ArrowRightIcon, ArrowSquareOutIcon } from '@phosphor-icons/react';
 import { Link } from '@/i18n/navigation';
 import { routing, type Locale } from '@/i18n/routing';
 import { useSetLang } from '@/components/tg/lang';
-import { saveAudience } from '@/components/tg/audience';
+import { KindsEdit } from '@/components/tg/audience';
 import { haptic, useTg } from '@/components/tg/TgProvider';
 import { BTN_GHOST, CARD, CHIP, PhoneCard } from '@/components/tg/bits';
 
@@ -49,15 +49,17 @@ export default function TgProfilePage() {
       </section>
       {needsPhone ? <div className="mt-3"><PhoneCard /></div> : null}
 
-      {/* Profil turi: mijoz yoki biznes (bosh sahifa shunga moslanadi). Biznes turlarini o'zgartirish uchun Biznes qayta bosiladi */}
-      <section className="mt-5">
-        <h2 className="text-sm font-bold">{ta('profileType')}</h2>
-        <div className="mt-2 grid grid-cols-2 gap-2">
-          {(['CLIENT', 'BUSINESS'] as const).map((a) => (
-            <button key={a} type="button" aria-pressed={me.audience === a} onClick={() => { haptic(); if (a === 'BUSINESS' && me.audience === 'BUSINESS') { setMe({ ...me, audience: null }); return; } void saveAudience(a, a === 'BUSINESS' ? ((me.bizKinds ?? []) as never) : [], me, setMe); }} className={CHIP(me.audience === a)}>{ta(a === 'CLIENT' ? 'client' : 'business')}</button>
-          ))}
-        </div>
-      </section>
+      {/* Profil turi (egasi 2026-12-05): kirishda tanlanadi va almashtirilmaydi, biznesdan mijozga o'tish mantiqsiz.
+          Biznes faqat xizmat turlarini o'zgartiradi. */}
+      {me.audience ? (
+        <section className="mt-5">
+          <h2 className="text-sm font-bold">{ta('profileType')}</h2>
+          <div className={`${CARD} mt-2 p-4`}>
+            <p className="font-semibold">{ta(me.audience === 'BUSINESS' ? 'business' : 'client')}</p>
+            {me.audience === 'BUSINESS' ? <KindsEdit me={me} setMe={setMe} /> : null}
+          </div>
+        </section>
+      ) : null}
 
       <section className="mt-5">
         <h2 className="text-sm font-bold">{t('locale')}</h2>

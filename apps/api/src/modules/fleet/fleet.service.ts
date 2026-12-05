@@ -46,7 +46,11 @@ export class FleetService {
 
   async park(userId: string): Promise<{ org: { id: string; name: string }; park: FleetPark; idleDays: number }> {
     const org = await this.orgOf(userId);
-    if (!org?.fleetName) throw new ForbiddenException({ code: 'FLEET_NONE' });
+    if (!org?.fleetName) {
+      // Tashkilot tasdiqlangan, lekin admin hali spravkadagi nomga ulamagan: foydalanuvchiga "kutilmoqda" deyiladi
+      const verified = await this.prisma.membership.count({ where: { userId, org: { kycStatus: 'VERIFIED', fleetName: null } } });
+      throw new ForbiddenException({ code: verified ? 'FLEET_LINK' : 'FLEET_NONE' });
+    }
     return { org: { id: org.id, name: org.name }, park: await this.fetchPark(org.fleetName), idleDays: IDLE_DAYS };
   }
 

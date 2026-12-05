@@ -4,7 +4,7 @@
  *
  * Ikki profil: Mijoz (yuk jo'natadi yoki qabul qiladi, fuqaro ham) va Biznes (xizmat ko'rsatadi). Biznes
  * tanlansa xizmat turlari so'raladi (o'tkazib yuborsa ham bo'ladi). Tanlov profilda (PATCH /auth/me) saqlanadi:
- * boshqa qurilmada qayta so'ralmaydi va Profil bo'limida almashtiriladi. Bosh sahifa shunga moslanadi.
+ * boshqa qurilmada qayta so'ralmaydi. Turi keyin almashtirilmaydi (egasi: biznesdan mijozga o'tish mantiqsiz), biznes faqat xizmat turlarini o'zgartiradi. Bosh sahifa shunga moslanadi.
  */
 import { useEffect, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
@@ -13,7 +13,7 @@ import {
 } from '@phosphor-icons/react';
 import { BIZ_KINDS, type Audience, type BizKind } from '@yuksaroy/domain';
 import { Link } from '@/i18n/navigation';
-import { api } from '@/lib/api';
+import { ApiError, api } from '@/lib/api';
 import { openOut } from '@/lib/open-out';
 import type { Me } from '@/lib/types-auth';
 import { haptic, useTg } from './TgProvider';
@@ -88,6 +88,33 @@ export function AudienceGate({ me, setMe }: { me: Me | null; setMe: (m: Me) => v
   );
 }
 
+/** Profil: biznes xizmat turlarini o'zgartirish (profil turi o'zgarmaydi). */
+export function KindsEdit({ me, setMe }: { me: Me; setMe: (m: Me) => void }) {
+  const t = useTranslations('tg.audience');
+  const saved = (me.bizKinds ?? []) as BizKind[];
+  const [kinds, setKinds] = useState<BizKind[]>(saved);
+  const [busy, setBusy] = useState(false);
+  const changed = kinds.length !== saved.length || kinds.some((k) => !saved.includes(k));
+  return (
+    <div className="mt-3">
+      <p className="text-xs text-muted">{t('kindsTitle')}</p>
+      <div className="mt-2 flex flex-wrap gap-1.5">
+        {BIZ_KINDS.map((k) => {
+          const on = kinds.includes(k);
+          return (
+            <button key={k} type="button" role="checkbox" aria-checked={on} onClick={() => { haptic(); setKinds((x) => (on ? x.filter((y) => y !== k) : [...x, k])); }}
+              className={`min-h-9 rounded-full px-3 text-xs font-semibold ${on ? 'bg-navy text-white' : 'border border-line bg-white'}`}>{t(`kind.${k}`)}</button>
+          );
+        })}
+      </div>
+      {changed ? (
+        <button type="button" disabled={busy || !kinds.length} onClick={async () => { setBusy(true); haptic('medium'); try { await saveAudience('BUSINESS', kinds, me, setMe); } finally { setBusy(false); } }}
+          className="mt-3 min-h-10 rounded-full bg-teal px-5 text-sm font-semibold text-white disabled:opacity-60">{t('save')}</button>
+      ) : null}
+    </div>
+  );
+}
+
 /** Biznes ish joyi: bosh sahifa tepasida, tanlangan xizmat turlariga mos amallar. */
 export function BusinessPanel({ me }: { me: Me }) {
   const t = useTranslations('tg.audience');
@@ -142,7 +169,7 @@ export function BusinessSteps({ me }: { me: Me }) {
     api<OrgRow[]>('/orgs/mine').then((r) => setOrg(r.find((m) => m.org.stir)?.org ?? r[0]?.org ?? null)).catch(() => setOrg(null));
     const ok = (k: BizKind, p: Promise<boolean | 'wait'>) => p.then((v) => setHave((h) => ({ ...h, [k]: v }))).catch(() => setHave((h) => ({ ...h, [k]: false })));
     if (kinds.includes('TERMINAL')) ok('TERMINAL', api<unknown[]>('/terminals/mine').then((r) => Array.isArray(r) && r.length > 0));
-    if (kinds.includes('ASSET_OWNER')) ok('ASSET_OWNER', api('/fleet/me').then(() => true));
+    if (kinds.includes('ASSET_OWNER')) ok('ASSET_OWNER', api('/fleet/me').then(() => true as const).catch((e) => (e instanceof ApiError && e.body?.code === 'FLEET_LINK' ? 'wait' as const : false)));
     if (kinds.includes('CARRIER')) ok('CARRIER', api<{ kind: string }[]>('/listings/mine').then((r) => r.some((l) => l.kind === 'TRUCK')));
     const svc = kinds.includes('FORWARDER') || kinds.includes('DECLARANT');
     // Tasdiqlangan profil = bajarildi, tekshiruvdagi = kutilmoqda
@@ -156,7 +183,7 @@ export function BusinessSteps({ me }: { me: Me }) {
     // Rekvizitlar va admin tasdig'i bitta qadam: Mini App'dagi bitta ekranli forma saqlab, darhol tasdiqqa yuboradi
     { key: 'company', state: kyc === 'VERIFIED' ? 'done' : kyc === 'PENDING' ? 'wait' : 'todo', href: '/tg/company' },
     ...(kinds.includes('TERMINAL') ? [{ key: 'terminal', state: have.TERMINAL ? 'done' : 'todo', href: '/dashboard/terminals', site: true } as Step] : []),
-    ...(kinds.includes('ASSET_OWNER') ? [{ key: 'fleet', state: have.ASSET_OWNER ? 'done' : 'todo', href: '/tg/fleet' } as Step] : []),
+    ...(kinds.includes('ASSET_OWNER') ? [{ key: 'fleet', state: have.ASSET_OWNER === true ? 'done' : have.ASSET_OWNER === 'wait' ? 'wait' : 'todo', href: '/tg/fleet' } as Step] : []),
     ...(kinds.includes('CARRIER') ? [{ key: 'truck', state: have.CARRIER ? 'done' : 'todo', href: '/tg/listings/new' } as Step] : []),
     ...(kinds.includes('FORWARDER') || kinds.includes('DECLARANT') ? [{ key: 'service', state: have.FORWARDER === true ? 'done' : have.FORWARDER === 'wait' ? 'wait' : 'todo', href: '/tg/service' } as Step] : []),
   ];
