@@ -78,7 +78,21 @@
       "hamroh": "Hamroh: hammasini biz olib boramiz",
       "hamrohHint": "Vagon, yuklash, tarif to'lovi, hujjat, tushirish. Bitta menejer",
       "consult": "Mutaxassis maslahati",
-      "consultHint": "Savolingizni yozing, bot 2-3 daqiqada hammasini so'rab oladi"
+      "consultHint": "Savolingizni yozing, bot 2-3 daqiqada hammasini so'rab oladi",
+      "park": {
+        "head": "{n} ta vagonga e'tibor kerak",
+        "ok": "Hammasi joyida",
+        "sub": "{total} tadan · {at} holatiga",
+        "subNoTime": "{total} ta vagon",
+        "top": "ko'pi {station} ({n})",
+        "more": "Nazoratda yana {n} toifa",
+        "open": "Parkni ochish",
+        "match": "Parkingizga mos so'rovlar",
+        "matchEmpty": "Yangisi kelsa Telegramga xabar keladi",
+        "otherWagon": "Boshqa vagon raqami",
+        "trialPill": "{days} kun bepul",
+        "trialRow": "Telefonlar va qidiruv to'liq"
+      }
     },
     "phone": {
       "title": "Telefonni tasdiqlang",

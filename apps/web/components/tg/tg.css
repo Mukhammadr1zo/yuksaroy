@@ -177,3 +177,6 @@
 /* Ochilgan raqam, nusxalash, "noto'g'ri raqam" va kirish/obuna havolalari: 44 px teginish joyi */
 .tg-phone [data-reveal]:is(a, button):not([data-phone-btn]) { display: inline-flex; align-items: center; min-height: 44px; }
 .tg-phone [data-reveal]:is(button):not([data-phone-btn]) { padding-inline: 12px; font-size: 14px; }
+
+/* Bosh sahifa asosiy bloki qorong'i temada fon bilan qo'shilib ketmasin (2026-12-07) */
+[data-tg-scheme="dark"] .tg-hero { box-shadow: none; outline: 1px solid rgb(255 255 255 / 0.1); }

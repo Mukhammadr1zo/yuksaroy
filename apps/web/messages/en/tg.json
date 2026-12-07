@@ -78,7 +78,21 @@
       "hamroh": "Hamroh: we handle it all",
       "hamrohHint": "Wagons, loading, tariff payment, documents, unloading. One manager",
       "consult": "Expert advice",
-      "consultHint": "Describe your question, the bot gathers the details in 2-3 minutes"
+      "consultHint": "Describe your question, the bot gathers the details in 2-3 minutes",
+      "park": {
+        "head": "{n} wagons need attention",
+        "ok": "All clear",
+        "sub": "of {total} · as of {at}",
+        "subNoTime": "{total} wagons",
+        "top": "mostly {station} ({n})",
+        "more": "{n} more in Control",
+        "open": "Open park",
+        "match": "Requests matching your park",
+        "matchEmpty": "You'll get a Telegram message when one arrives",
+        "otherWagon": "Other wagon number",
+        "trialPill": "{days} days free",
+        "trialRow": "Full phones and search"
+      }
     },
     "phone": {
       "title": "Confirm your phone",

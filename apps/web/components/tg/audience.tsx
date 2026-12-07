@@ -116,41 +116,29 @@ export function KindsEdit({ me, setMe }: { me: Me; setMe: (m: Me) => void }) {
 }
 
 /** Biznes ish joyi: bosh sahifa tepasida, tanlangan xizmat turlariga mos amallar. */
+export type BizAction = { key: string; href: string; site?: boolean; Icon: typeof TrainIcon };
 /**
- * open: to'liq profil qadamlari ochiqmi (sarlavhadagi galochka bosilganda); onComplete: hammasi bajarilsa
- * karta o'rniga sarlavhada faqat galochka qoladi (egasi 2026-12-07). hideFleet: bosh sahifada katta
- * "Mening vagonlarim" kartasi bor bo'lsa kichik plitka takrorlanmaydi.
+ * Biznes amallari tanlangan xizmat turlariga mos (turlar tanlanmagan bo'lsa hammasi). Bosh sahifa qator qilib chizadi
+ * (qayta dizayn 2026-12-07). linked: operator parki ulangan, unda "Kelgan so'rovlar" va "Vagonlarim" o'rniga
+ * bosh sahifadagi park bloki va "Parkingizga mos so'rovlar" turadi (takror yo'q).
  */
-export function BusinessPanel({ me, open = false, onComplete, hideFleet = false }: { me: Me; open?: boolean; onComplete?: (done: boolean) => void; hideFleet?: boolean }) {
-  const t = useTranslations('tg.audience');
-  const locale = useLocale();
+export function bizActions(me: Me, linked: boolean): BizAction[] {
   const kinds = (me.bizKinds ?? []) as BizKind[];
-  const all = !kinds.length; // turlar tanlanmagan: hammasi ko'rsatiladi
+  const all = !kinds.length;
   const has = (k: BizKind) => all || kinds.includes(k);
-  // Ichki sahifa (Link) yoki saytdagi kabinet (Telegram brauzerida)
-  const actions: { key: string; href: string; site?: boolean; Icon: typeof TrainIcon; show: boolean }[] = [
-    { key: 'incoming', href: '/tg/rail', Icon: TrayArrowDownIcon, show: has('ASSET_OWNER') || has('FORWARDER') || has('DECLARANT') },
+  const list: (BizAction & { show: boolean })[] = [
+    { key: 'incoming', href: '/tg/rail', Icon: TrayArrowDownIcon, show: !linked && (has('ASSET_OWNER') || has('FORWARDER') || has('DECLARANT')) },
     { key: 'terminal', href: '/dashboard/terminals', site: true, Icon: WarehouseIcon, show: has('TERMINAL') },
-    { key: 'fleet', href: '/tg/fleet', Icon: TrainIcon, show: has('ASSET_OWNER') && !hideFleet },
+    { key: 'fleet', href: '/tg/fleet', Icon: TrainIcon, show: !linked && has('ASSET_OWNER') },
     { key: 'truck', href: '/tg/listings/new', Icon: TruckIcon, show: has('CARRIER') },
     { key: 'service', href: '/tg/service', Icon: StampIcon, show: has('FORWARDER') || has('DECLARANT') },
   ];
-  // Toq sonli bo'lsa oxirgisi butun qatorga cho'ziladi (yarim bo'sh joy qolmasin)
-  const shown = actions.filter((a) => a.show);
-  return (
-    <section className="mt-4">
-      <BusinessSteps me={me} open={open} onComplete={onComplete} />
-      <div className="mt-3 grid grid-cols-2 gap-2">
-        {shown.map((a, i) => (
-          <Link key={a.key} href={a.href} onClick={(e) => { haptic(); if (a.site) openOut(locale, a.href)(e); }}
-            className={`${CARD} flex p-3 transition active:scale-[0.97] active:bg-sand ${i === shown.length - 1 && shown.length % 2 ? 'col-span-2 items-center gap-3' : 'min-h-[96px] flex-col justify-between'}`}>
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-teal-soft text-teal-ink"><a.Icon size={20} weight="duotone" aria-hidden="true" /></span>
-            <span><span className="block text-[13px] font-semibold leading-tight">{t(`act.${a.key}`)}</span><span className="mt-0.5 block text-[11px] leading-tight text-muted">{t(`actHint.${a.key}`)}</span></span>
-          </Link>
-        ))}
-      </div>
-    </section>
-  );
+  return list.filter((a) => a.show);
+}
+/** Saytdagi kabinet sahifasi Telegram brauzerida ochiladi. */
+export function useOpenSite() {
+  const locale = useLocale();
+  return (href: string) => (e: React.MouseEvent) => openOut(locale, href)(e);
 }
 
 type StepState = 'done' | 'wait' | 'todo';
