@@ -90,8 +90,7 @@
         "match": "Parkingizga mos so'rovlar",
         "matchEmpty": "Yangisi kelsa Telegramga xabar keladi",
         "otherWagon": "Boshqa vagon raqami",
-        "trialPill": "{days} kun bepul",
-        "trialRow": "Telefonlar va qidiruv to'liq"
+        "trialRow": "Telefonlar va vagon qidiruvi cheklovsiz. Karta kerak emas"
       }
     },
     "phone": {

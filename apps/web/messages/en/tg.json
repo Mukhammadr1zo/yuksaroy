@@ -90,8 +90,7 @@
         "match": "Requests matching your park",
         "matchEmpty": "You'll get a Telegram message when one arrives",
         "otherWagon": "Other wagon number",
-        "trialPill": "{days} days free",
-        "trialRow": "Full phones and search"
+        "trialRow": "Phone numbers and wagon search without limits. No card needed"
       }
     },
     "phone": {

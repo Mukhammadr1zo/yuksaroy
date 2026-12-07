@@ -123,7 +123,7 @@ export default function TgHome() {
   const tail = (
     <>
       <Row icon={LightningIcon} iconWeight="fill" chip="bg-amber-soft text-amber-ink" title={t('urgent')} hint={t('urgentHint')} href="/tg/urgent" strong />
-      {trialDays ? <Row icon={GiftIcon} title={t('park.trialRow')} hint={t('trialHint')} pill={t('park.trialPill', { days: trialDays })} href="/tg/subscription" /> : null}
+      {trialDays ? <Row icon={GiftIcon} title={t('trial', { days: trialDays })} hint={t('park.trialRow')} href="/tg/subscription" /> : null}
     </>
   );
 
