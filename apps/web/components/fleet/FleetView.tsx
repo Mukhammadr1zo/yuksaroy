@@ -11,21 +11,23 @@
  * Ro'yxat avvalgidek: qaysi vagon qayerda, poyezd tarkibi bayroqlar bilan.
  * Rod filtri (ПВ, КР, ЦЕМ...) sonlar, Nazorat, Oqim va Ro'yxatga birga qo'llanadi: operator bir rod bilan ishlaydi.
  * Oqim: vagonlar qayerdan qayerga, xaritada (FleetFlow.tsx).
+ * Zarar, Prognoz, E'lonlar (2026-12-07): FleetPlus.tsx.
  */
 import { useEffect, useMemo, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { ArrowRightIcon, FileXlsIcon, MagnifyingGlassIcon, SealCheckIcon, WarningIcon, XIcon } from '@phosphor-icons/react';
-import { FLEET_ISSUES, FLEET_LIMITS, LISTING_LABELS, ROD_NAMES, fleetIssuesOf, opDays, opLabelUz, rodCounts, type FleetIssue, type Rju, type WagonType } from '@yuksaroy/domain';
+import { FLEET_ISSUES, FLEET_LIMITS, LISTING_LABELS, ROD_NAMES, fleetIssuesOf, fleetLoss, type FleetRates, opDays, opLabelUz, rodCounts, type FleetIssue, type Rju, type WagonType } from '@yuksaroy/domain';
 import { Link } from '@/i18n/navigation';
 import { ApiError, api, post } from '@/lib/api';
 import { rjuLabel, uzDate, uzDateTime } from '@/lib/format';
 import { openOut } from '@/lib/open-out';
 import { useLang } from '@/components/kabinet/bits';
 import { FleetFlowView } from './FleetFlow';
+import { FreeView, LossView, OfferBtn, OfferDrawer, OffersView, type OfferDraft } from './FleetPlus';
 import { Flag } from './Flag';
 import { WagonCard, WagonDrawer, type Wagon } from './WagonCard';
 
-type Park = { org: { id: string; name: string }; park: { company: string; ref: number; count: number; wagons: Wagon[] }; idleDays: number };
+type Park = { org: { id: string; name: string }; park: { company: string; ref: number; count: number; wagons: Wagon[] }; idleDays: number; rates: FleetRates; ratesSet: boolean };
 type Count = { here: number; near: number };
 type Req = {
   id: string; no: string; title: string; direction: string | null; fromText: string | null; toText: string | null; cargoName: string | null;
@@ -36,7 +38,7 @@ type DestRow = { dest: string; rju: Rju | null; wagons: number; cargo: string[];
 type StationRow = { station: string; rju: Rju | null; empty: number; types: Record<string, number>; rods?: Record<string, number>; maxIdle: number | null; requestsHere: number; requestsNear: number; nos: string[] };
 type Matches = { requests: Req[]; dests: DestRow[]; stations: StationRow[]; open: number };
 type Filter = 'all' | 'loaded' | 'empty' | 'inTrain' | 'idle';
-type Tab = 'ctl' | 'flow' | 'match' | 'back' | 'empty' | 'list';
+type Tab = 'ctl' | 'flow' | 'loss' | 'free' | 'offers' | 'match' | 'back' | 'empty' | 'list';
 
 const PAGE = 60;
 /** Saytdagi KPI plitkalari ranglari (Oqim plitkalari bilan bir xil uslub). */
@@ -58,6 +60,9 @@ export function FleetView({ orgHref, card, external }: { orgHref: string; card: 
   // KPI plitkasi bosilganda Ro'yxat shu holat bilan ochiladi
   const [listF, setListF] = useState<Filter>('all');
   const site = !external;
+  // E'lon formasi (prognoz, bo'sh stansiya yoki E'lonlar bo'limidan); offRev: ro'yxatni qayta yuklash
+  const [draft, setDraft] = useState<OfferDraft | null>(null);
+  const [offRev, setOffRev] = useState(0);
 
   useEffect(() => {
     api<Park>('/fleet/me')
@@ -96,12 +101,15 @@ export function FleetView({ orgHref, card, external }: { orgHref: string; card: 
   const mm = m && m !== 'err' ? m : null;
   const ref = data.park.ref || Date.now();
   // Oqimda rod tugmalari o'rniga Oqim ichidagi rod kartalari (bir xil filtr)
-  const rodOn = tab === 'ctl' || tab === 'list';
+  const rodOn = tab === 'ctl' || tab === 'list' || tab === 'loss' || tab === 'free';
   const issueN = ws.filter((w) => fleetIssuesOf(w, ref).length > 0).length;
   const TABS: { k: Tab; n: number | null }[] = [
     { k: 'ctl', n: issueN },
     // Egasi (2026-12-05): Oqim diagrammasi Mini App da kerak emas, faqat saytda
     ...(external ? [] : [{ k: 'flow' as const, n: null }]),
+    { k: 'loss', n: fleetLoss(ws, ref, data.rates).wagons.length },
+    { k: 'free', n: null },
+    { k: 'offers', n: null },
     { k: 'match', n: mm ? mm.requests.length : null },
     { k: 'back', n: mm ? mm.dests.length : null },
     { k: 'empty', n: mm ? mm.stations.length : null },
@@ -168,16 +176,24 @@ export function FleetView({ orgHref, card, external }: { orgHref: string; card: 
       </div>
 
       <div className={site ? 'mt-5' : 'mt-4 max-w-2xl'}>
-        {tab === 'flow' ? <FleetFlowView wagons={data.park.wagons} card={card} refAt={ref} idleDays={data.idleDays} company={data.park.company} rod={rod} setRod={setRod} /> : tab === 'ctl' ? <Control key={rod ?? ''} data={view} card={card} external={external} site={site} /> : tab === 'list' ? <ParkList key={`${rod ?? ''}|${listF}`} data={view} card={card} site={site} initial={listF} /> : m === 'err' ? (
+        {tab === 'loss' ? <LossView key={rod ?? ''} wagons={ws} refAt={ref} rates={data.rates} ratesSet={data.ratesSet} card={card} site={site} onRates={(rates, ratesSet) => setData({ ...data, rates, ratesSet })} />
+          : tab === 'free' ? <FreeView card={card} site={site} rod={rod} offer={setDraft} />
+          : tab === 'offers' ? <OffersView card={card} site={site} offer={setDraft} rev={offRev} />
+          : tab === 'flow' ? <FleetFlowView wagons={data.park.wagons} card={card} refAt={ref} idleDays={data.idleDays} company={data.park.company} rod={rod} setRod={setRod} /> : tab === 'ctl' ? <Control key={rod ?? ''} data={view} card={card} external={external} site={site} /> : tab === 'list' ? <ParkList key={`${rod ?? ''}|${listF}`} data={view} card={card} site={site} initial={listF} /> : m === 'err' ? (
           <p role="alert" className="text-sm text-red-700">{t('matchFailed')}</p>
         ) : !mm ? <p className="text-sm text-muted">{t('matchLoading')}</p> : tab === 'match' ? (
           <Requests m={mm} card={card} only={only} clear={() => setOnly(null)} site={site} />
         ) : tab === 'back' ? (
           <Dests rows={mm.dests} card={card} show={showReqs} site={site} />
         ) : (
-          <Stations rows={mm.stations} card={card} show={showReqs} idleDays={data.idleDays} site={site} />
+          <Stations rows={mm.stations} card={card} show={showReqs} idleDays={data.idleDays} site={site} offer={setDraft} />
         )}
       </div>
+      {draft ? (
+        <OfferDrawer init={draft} onClose={() => setDraft(null)} onDone={() => { setDraft(null); setOffRev((n) => n + 1); setTab('offers'); }}
+          stations={[...new Set(data.park.wagons.flatMap((w) => (w.loaded ? [w.dest] : [w.station])).filter(Boolean))].sort()}
+          rods={rods.map(([r]) => r)} />
+      ) : null}
     </div>
   );
 }
@@ -284,7 +300,7 @@ function Dests({ rows, card, show, site }: { rows: DestRow[]; card: string; show
 }
 
 /** Bo'sh vagonlar stansiya bo'yicha: eng uzoq turganlari oldinda. */
-function Stations({ rows, card, show, idleDays, site }: { rows: StationRow[]; card: string; show: (label: string, nos: string[]) => void; idleDays: number; site?: boolean }) {
+function Stations({ rows, card, show, idleDays, site, offer }: { rows: StationRow[]; card: string; show: (label: string, nos: string[]) => void; idleDays: number; site?: boolean; offer: (d: OfferDraft) => void }) {
   const t = useTranslations('fleet');
   const lang = useLang();
   if (!rows.length) return <p className="rounded-xl bg-sand p-3 text-sm text-muted">{t('emptyNone')}</p>;
@@ -307,6 +323,7 @@ function Stations({ rows, card, show, idleDays, site }: { rows: StationRow[]; ca
               {s.maxIdle != null && s.maxIdle >= idleDays ? <span className="rounded-full bg-amber-soft px-2 py-0.5 font-semibold text-amber-ink">{t('maxIdle', { n: Math.floor(s.maxIdle) })}</span> : null}
             </div>
             <ReqButton here={s.requestsHere} near={s.requestsNear} nos={s.nos} label={s.station} show={show} />
+            <div className="mt-2"><OfferBtn wide onClick={() => offer({ station: s.station, count: s.empty, rod: s.rods ? (Object.entries(s.rods).sort((a, b) => b[1] - a[1])[0]?.[0] ?? null) : null })} /></div>
           </li>
         ))}
       </ul>

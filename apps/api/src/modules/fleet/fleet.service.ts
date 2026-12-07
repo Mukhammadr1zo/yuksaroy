@@ -8,8 +8,9 @@
  *
  * Kesh: park 10 daqiqa (spravka kuniga bir necha marta yangilanadi), bir kompaniya uchun bitta.
  */
-import { ForbiddenException, Injectable, Logger, NotFoundException, ServiceUnavailableException, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
-import { uzLocalDate, uzLocalToUtc } from '@yuksaroy/domain';
+import { Prisma } from '@prisma/client';
+import { BadRequestException, ForbiddenException, Injectable, Logger, NotFoundException, ServiceUnavailableException, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
+import { DEFAULT_RATE_SOM, FREE_MODEL, freeForecast, parseRates, uzLocalDate, uzLocalToUtc, type FleetRates } from '@yuksaroy/domain';
 import { env } from '../../common/env';
 import { lang, sendTelegram, telegramRecipients } from '../../common/telegram';
 import { digestButton, digestText, parkXlsx } from './fleet.report';
@@ -53,19 +54,20 @@ export class FleetService implements OnModuleInit, OnModuleDestroy {
     const m = await this.prisma.membership.findFirst({
       where: { userId, org: { kycStatus: 'VERIFIED', fleetName: { not: null } } },
       orderBy: { createdAt: 'asc' },
-      select: { org: { select: { id: true, name: true, fleetName: true } } },
+      select: { org: { select: { id: true, name: true, fleetName: true, fleetRates: true } } },
     });
     return m?.org ?? null;
   }
 
-  async park(userId: string): Promise<{ org: { id: string; name: string }; park: FleetPark; idleDays: number }> {
+  async park(userId: string): Promise<{ org: { id: string; name: string }; park: FleetPark; idleDays: number; rates: FleetRates; ratesSet: boolean }> {
     const org = await this.orgOf(userId);
     if (!org?.fleetName) {
       // Tashkilot tasdiqlangan, lekin admin hali spravkadagi nomga ulamagan: foydalanuvchiga "kutilmoqda" deyiladi
       const verified = await this.prisma.membership.count({ where: { userId, org: { kycStatus: 'VERIFIED', fleetName: null } } });
       throw new ForbiddenException({ code: verified ? 'FLEET_LINK' : 'FLEET_NONE' });
     }
-    return { org: { id: org.id, name: org.name }, park: await this.fetchPark(org.fleetName), idleDays: IDLE_DAYS };
+    const rates = parseRates(org.fleetRates);
+    return { org: { id: org.id, name: org.name }, park: await this.fetchPark(org.fleetName), idleDays: IDLE_DAYS, rates: rates ?? { def: DEFAULT_RATE_SOM, rods: {} }, ratesSet: !!rates };
   }
 
   /** Poyezd tarkibi faqat operatorning o'z vagoni turgan poyezd uchun: begona poyezdni so'rab bo'lmaydi. */
@@ -107,7 +109,7 @@ export class FleetService implements OnModuleInit, OnModuleDestroy {
 
   /** Stansiya nomi (lotin yoki kirill) -> MTU. Jadval 1 soat keshda: stansiyalar kam o'zgaradi. */
   private stations: { at: number; map: Map<string, Place> } | null = null;
-  private async resolver() {
+  async resolver() {
     if (!this.stations || Date.now() - this.stations.at > 3_600_000) {
       const list = await this.prisma.station.findMany({ select: { id: true, nameUz: true, nameRu: true, rju: true, lat: true, lng: true } });
       const map = new Map<string, Place>();
@@ -138,6 +140,29 @@ export class FleetService implements OnModuleInit, OnModuleDestroy {
       }
     }
     return { ll, rju };
+  }
+
+  /**
+   * Bo'shash prognozi: yuklangan vagonlar qachon va qayerda bo'shaydi (taxmin, domain freeForecast).
+   * Vagon raqamlari javobga kirmaydi: park katta, ekranga sonlar yetadi.
+   */
+  async forecast(userId: string, now = Date.now()) {
+    const [{ park }, resolve] = await Promise.all([this.park(userId), this.resolver()]);
+    const f = freeForecast(park.wagons, (n) => {
+      const p = resolve(n);
+      return p ? { id: p.id, rju: p.rju, ll: p.lat != null && p.lng != null ? [p.lat, p.lng] : null } : null;
+    }, park.ref || now, now);
+    return { ...f, rows: f.rows.map(({ nos: _n, ...r }) => r), model: FREE_MODEL, ref: park.ref };
+  }
+
+  /** Sutkalik stavka (turib qolish zarari uchun): tashkilot a'zosi kiritadi. null = bozor o'rtachasiga qaytish. */
+  async setRates(userId: string, v: unknown) {
+    const org = await this.orgOf(userId);
+    if (!org) throw new ForbiddenException({ code: 'FLEET_NONE' });
+    const rates = v == null ? null : parseRates(v);
+    if (v != null && !rates) throw new BadRequestException({ code: 'RATES_INVALID' });
+    await this.prisma.organization.update({ where: { id: org.id }, data: { fleetRates: rates ?? Prisma.DbNull } });
+    return { rates: rates ?? { def: DEFAULT_RATE_SOM, rods: {} }, ratesSet: !!rates };
   }
 
   /** Park Excel fayli (sayt kabinetidan yuklab olish). */
