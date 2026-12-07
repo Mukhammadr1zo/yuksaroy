@@ -140,9 +140,12 @@ model Organization {
   fleetName      String?
   /// Bank rekvizitlari va rahbar (ixtiyoriy, egasi kiritadi): { director, bankName, mfo, account }
   requisites     Json?
+  /// Vagon operatori: bir sutkalik vagon stavkasi (turib qolish zarari uchun), so'm: { def, rods: { "ПВ": 200000 } }
+  fleetRates     Json?
   createdAt      DateTime     @default(now()) @db.Timestamptz(3)
   updatedAt      DateTime     @updatedAt @db.Timestamptz(3)
   members        Membership[]
+  fleetOffers    FleetOffer[]
   terminals      Terminal[]
   orders         Order[]      @relation("OrderShipper")
   documents      Document[]
@@ -1404,4 +1407,37 @@ model Consent {
 
   @@index([userId, version])
   @@index([chatId, version])
+}
+
+/// Vagon operatorining bo'sh vagon e'loni (2026-12-07): "shu stansiyada, shu kundan N ta bo'sh vagon".
+/// Yaratilganda shu stansiya yoki MTU dan ochiq temir yo'l so'rovi bor yuk egalariga xabar ketadi; ochiq ro'yxat /empty-wagons.
+model FleetOffer {
+  id          String       @id @default(cuid())
+  orgId       String
+  org         Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  createdById String
+  /// Stansiya spravkadagi nomi (kirill) va Station jadvalidagi yozuv (topilsa)
+  station     String
+  stationId   String?
+  rju         String?
+  /// Vagon rodi (ПВ, КР...); bo'sh = har xil
+  rod         String?
+  count       Int
+  readyOn     DateTime     @db.Date
+  /// Afzal yo'nalish (ixtiyoriy, erkin matn)
+  toText      String?
+  /// Sutkalik narx, so'm (ixtiyoriy; bo'sh = kelishiladi)
+  priceSom    Int?
+  note        String?
+  phone       String?
+  /// OPEN | CLOSED
+  status      String       @default("OPEN")
+  expiresAt   DateTime     @db.Timestamptz(3)
+  notified    Int          @default(0)
+  views       Int          @default(0)
+  createdAt   DateTime     @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime     @updatedAt @db.Timestamptz(3)
+
+  @@index([status, expiresAt])
+  @@index([orgId, createdAt])
 }

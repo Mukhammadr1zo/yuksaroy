@@ -9,6 +9,8 @@ import { AuthArea } from './AuthArea';
 const NAV = [
   // Vagon qidiruvi birinchi: odam saytga ko'pincha aynan shu savol bilan keladi
   { href: '/wagon', ns: 'nav2', key: 'wagon' },
+  // Bo'sh vagon e'lonlari (2026-12-07): yuk egasi vagon qidirib keladi
+  { href: '/empty-wagons', ns: 'nav2', key: 'emptyWagons' },
   { href: '/terminals', ns: 'nav', key: 'terminals' },
   { href: '/equipment', ns: 'nav2', key: 'equipment' },
   { href: '/carriers', ns: 'nav2', key: 'carriers' },
