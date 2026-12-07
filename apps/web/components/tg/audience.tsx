@@ -116,7 +116,12 @@ export function KindsEdit({ me, setMe }: { me: Me; setMe: (m: Me) => void }) {
 }
 
 /** Biznes ish joyi: bosh sahifa tepasida, tanlangan xizmat turlariga mos amallar. */
-export function BusinessPanel({ me }: { me: Me }) {
+/**
+ * open: to'liq profil qadamlari ochiqmi (sarlavhadagi galochka bosilganda); onComplete: hammasi bajarilsa
+ * karta o'rniga sarlavhada faqat galochka qoladi (egasi 2026-12-07). hideFleet: bosh sahifada katta
+ * "Mening vagonlarim" kartasi bor bo'lsa kichik plitka takrorlanmaydi.
+ */
+export function BusinessPanel({ me, open = false, onComplete, hideFleet = false }: { me: Me; open?: boolean; onComplete?: (done: boolean) => void; hideFleet?: boolean }) {
   const t = useTranslations('tg.audience');
   const locale = useLocale();
   const kinds = (me.bizKinds ?? []) as BizKind[];
@@ -126,17 +131,19 @@ export function BusinessPanel({ me }: { me: Me }) {
   const actions: { key: string; href: string; site?: boolean; Icon: typeof TrainIcon; show: boolean }[] = [
     { key: 'incoming', href: '/tg/rail', Icon: TrayArrowDownIcon, show: has('ASSET_OWNER') || has('FORWARDER') || has('DECLARANT') },
     { key: 'terminal', href: '/dashboard/terminals', site: true, Icon: WarehouseIcon, show: has('TERMINAL') },
-    { key: 'fleet', href: '/tg/fleet', Icon: TrainIcon, show: has('ASSET_OWNER') },
+    { key: 'fleet', href: '/tg/fleet', Icon: TrainIcon, show: has('ASSET_OWNER') && !hideFleet },
     { key: 'truck', href: '/tg/listings/new', Icon: TruckIcon, show: has('CARRIER') },
     { key: 'service', href: '/tg/service', Icon: StampIcon, show: has('FORWARDER') || has('DECLARANT') },
   ];
+  // Toq sonli bo'lsa oxirgisi butun qatorga cho'ziladi (yarim bo'sh joy qolmasin)
+  const shown = actions.filter((a) => a.show);
   return (
     <section className="mt-4">
-      <BusinessSteps me={me} />
+      <BusinessSteps me={me} open={open} onComplete={onComplete} />
       <div className="mt-3 grid grid-cols-2 gap-2">
-        {actions.filter((a) => a.show).map((a) => (
+        {shown.map((a, i) => (
           <Link key={a.key} href={a.href} onClick={(e) => { haptic(); if (a.site) openOut(locale, a.href)(e); }}
-            className={`${CARD} flex min-h-[96px] flex-col justify-between p-3 transition active:scale-[0.97] active:bg-sand`}>
+            className={`${CARD} flex p-3 transition active:scale-[0.97] active:bg-sand ${i === shown.length - 1 && shown.length % 2 ? 'col-span-2 items-center gap-3' : 'min-h-[96px] flex-col justify-between'}`}>
             <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-teal-soft text-teal-ink"><a.Icon size={20} weight="duotone" aria-hidden="true" /></span>
             <span><span className="block text-[13px] font-semibold leading-tight">{t(`act.${a.key}`)}</span><span className="mt-0.5 block text-[11px] leading-tight text-muted">{t(`actHint.${a.key}`)}</span></span>
           </Link>
@@ -156,14 +163,13 @@ type OrgRow = { org: { stir: string | null; kycStatus: string; kycNote?: string 
  * Qadamlar: xizmat turlari, telefon, rekvizitlar (STIR), admin tasdig'i, keyin har tanlangan turga birinchi ish
  * (terminal, vagon parki, mashina e'loni, xizmat profili). So'rov yiqilsa qadam "bajarilmagan" ko'rinadi.
  */
-export function BusinessSteps({ me }: { me: Me }) {
+export function BusinessSteps({ me, open = false, onComplete }: { me: Me; open?: boolean; onComplete?: (done: boolean) => void }) {
   const t = useTranslations('tg.audience.steps');
   const locale = useLocale();
   const { setMe } = useTg();
   const kinds = (me.bizKinds ?? []) as BizKind[];
   const [org, setOrg] = useState<OrgRow['org'] | null | undefined>(undefined);
   const [have, setHave] = useState<Partial<Record<BizKind, boolean | 'wait'>>>({});
-  const [open, setOpen] = useState(false);
 
   useEffect(() => {
     api<OrgRow[]>('/orgs/mine').then((r) => setOrg(r.find((m) => m.org.stir)?.org ?? r[0]?.org ?? null)).catch(() => setOrg(null));
@@ -187,20 +193,14 @@ export function BusinessSteps({ me }: { me: Me }) {
     ...(kinds.includes('CARRIER') ? [{ key: 'truck', state: have.CARRIER ? 'done' : 'todo', href: '/tg/listings/new' } as Step] : []),
     ...(kinds.includes('FORWARDER') || kinds.includes('DECLARANT') ? [{ key: 'service', state: have.FORWARDER === true ? 'done' : have.FORWARDER === 'wait' ? 'wait' : 'todo', href: '/tg/service' } as Step] : []),
   ];
-  if (org === undefined) return <div className="h-24 animate-pulse rounded-card bg-line/60" />;
   const doneN = steps.filter((s) => s.state === 'done').length;
-  const all = doneN === steps.length;
+  const all = org !== undefined && doneN === steps.length;
+  useEffect(() => { onComplete?.(all); }, [all]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (org === undefined) return <div className="h-24 animate-pulse rounded-card bg-line/60" />;
   // Birinchi bajarilmagan (kutilayotgan emas) qadam: tugma faqat shunda
   const current = steps.find((s) => s.state === 'todo')?.key;
 
-  if (all && !open) {
-    return (
-      <button type="button" onClick={() => setOpen(true)} className="flex w-full items-center gap-3 rounded-card border border-teal/40 bg-teal-soft/50 p-3 text-left">
-        <SealCheckIcon size={24} weight="fill" className="shrink-0 text-teal" aria-hidden="true" />
-        <span className="min-w-0"><span className="block text-sm font-bold">{t('complete')}</span><span className="block text-xs text-muted">{t('completeHint')}</span></span>
-      </button>
-    );
-  }
+  if (all && !open) return null; // to'liq profil: sarlavhada galochka (ProfileCheck)
   return (
     <section className={`${CARD} p-4`}>
       <div className="flex items-baseline justify-between gap-2">
@@ -234,5 +234,16 @@ export function BusinessSteps({ me }: { me: Me }) {
         })}
       </ol>
     </section>
+  );
+}
+
+/** Profil to'liq: salomlashish yonida faqat galochka; bosilsa qadamlar ochiladi/yopiladi (egasi 2026-12-07). */
+export function ProfileCheck({ open, onToggle }: { open: boolean; onToggle: () => void }) {
+  const t = useTranslations('tg.audience.steps');
+  return (
+    <button type="button" onClick={() => { haptic(); onToggle(); }} aria-expanded={open} aria-label={t('complete')} title={t('complete')}
+      className="-m-2 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-teal active:bg-teal-soft">
+      <SealCheckIcon size={20} weight="fill" aria-hidden="true" />
+    </button>
   );
 }

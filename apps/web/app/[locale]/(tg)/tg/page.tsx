@@ -21,7 +21,7 @@ import type { OrderCard, Page, TerminalCard } from '@/lib/types';
 import { StatusPill } from '@/components/order/bits';
 import { BOT, haptic, useTg } from '@/components/tg/TgProvider';
 import { CARD, PhoneCard, TerminalRow, useLang } from '@/components/tg/bits';
-import { BusinessPanel } from '@/components/tg/audience';
+import { BusinessPanel, ProfileCheck } from '@/components/tg/audience';
 import { LangSwitch } from '@/components/tg/lang';
 import { RailTiles } from '@/components/tg/rail';
 
@@ -50,6 +50,9 @@ export default function TgHome() {
   const [trialDays, setTrialDays] = useState<number | null>(null);
   const [bookable, setBookable] = useState<TerminalCard[] | null>(null);
   const [orders, setOrders] = useState<OrderCard[] | null>(null);
+  // Biznes profili to'liq: karta o'rniga salomlashish yonida galochka; bosilsa qadamlar ochiladi
+  const [profileOk, setProfileOk] = useState(false);
+  const [stepsOpen, setStepsOpen] = useState(false);
 
   useEffect(() => {
     // Ikkalasi ham jim: operator bo'lmasa 403, obuna yuklanmasa karta shunchaki chiqmaydi
@@ -94,7 +97,7 @@ export default function TgHome() {
       {/* Sarlavha: salomlashish va til (chet ellik ham bir bosishda o'z tiliga o'tadi) */}
       <header className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="truncate text-sm text-muted">{name ? t('hello', { name }) : t('helloNoName')}</p>
+          <p className="flex min-w-0 items-center gap-1 text-sm text-muted"><span className="truncate">{name ? t('hello', { name }) : t('helloNoName')}</span>{profileOk ? <ProfileCheck open={stepsOpen} onToggle={() => setStepsOpen((v) => !v)} /> : null}</p>
           <h1 className="font-display text-[22px] font-bold leading-tight">{t('lead')}</h1>
         </div>
         <LangSwitch setMe={setMe} />
@@ -128,7 +131,7 @@ export default function TgHome() {
       <div className="mt-3"><PhoneCard /></div>
 
       {/* Biznes profili: xizmat ko'rsatuvchining ish joyi; mijozga temir yo'l yuki, Hamroh va maslahat (2026-12-05) */}
-      {me?.audience === 'BUSINESS' ? <BusinessPanel me={me} /> : (
+      {me?.audience === 'BUSINESS' ? <BusinessPanel me={me} open={stepsOpen} onComplete={setProfileOk} hideFleet={fleet !== null} /> : (
         <>
         {/* 2. Temir yo'l yuki */}
         <Head title={t('rail')} href="/tg/rail" link={t('railAll')} />
