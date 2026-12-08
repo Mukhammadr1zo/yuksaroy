@@ -129,7 +129,7 @@ export function bizActions(me: Me, linked: boolean): BizAction[] {
   const list: (BizAction & { show: boolean })[] = [
     { key: 'incoming', href: '/tg/rail', Icon: TrayArrowDownIcon, show: !linked && (has('ASSET_OWNER') || has('FORWARDER') || has('DECLARANT')) },
     { key: 'terminal', href: '/dashboard/terminals', site: true, Icon: WarehouseIcon, show: has('TERMINAL') },
-    { key: 'fleet', href: '/tg/fleet', Icon: TrainIcon, show: !linked && has('ASSET_OWNER') },
+    // "Mening vagonlarim" qatori yo'q: pastki menyuda "Vagonlarim" bor, ulanmagan bo'lsa profil qadamida "Ulash"
     { key: 'truck', href: '/tg/listings/new', Icon: TruckIcon, show: has('CARRIER') },
     { key: 'service', href: '/tg/service', Icon: StampIcon, show: has('FORWARDER') || has('DECLARANT') },
   ];
@@ -158,6 +158,8 @@ export function BusinessSteps({ me, open = false, onComplete }: { me: Me; open?:
   const kinds = (me.bizKinds ?? []) as BizKind[];
   const [org, setOrg] = useState<OrgRow['org'] | null | undefined>(undefined);
   const [have, setHave] = useState<Partial<Record<BizKind, boolean | 'wait'>>>({});
+  // To'liq bo'lmagan profil ixcham: faqat keyingi qadam; "Barcha qadamlar" bosilsa to'liq ro'yxat
+  const [more, setMore] = useState(false);
 
   useEffect(() => {
     api<OrgRow[]>('/orgs/mine').then((r) => setOrg(r.find((m) => m.org.stir)?.org ?? r[0]?.org ?? null)).catch(() => setOrg(null));
@@ -181,19 +183,75 @@ export function BusinessSteps({ me, open = false, onComplete }: { me: Me; open?:
     ...(kinds.includes('CARRIER') ? [{ key: 'truck', state: have.CARRIER ? 'done' : 'todo', href: '/tg/listings/new' } as Step] : []),
     ...(kinds.includes('FORWARDER') || kinds.includes('DECLARANT') ? [{ key: 'service', state: have.FORWARDER === true ? 'done' : have.FORWARDER === 'wait' ? 'wait' : 'todo', href: '/tg/service' } as Step] : []),
   ];
+  // Har tur tekshiruvi kelmaguncha holat noma'lum: aks holda "Ulash" bir lahza chiqib, keyin yo'qolardi
+  const checking = org === undefined
+    || (kinds.includes('TERMINAL') && have.TERMINAL === undefined) || (kinds.includes('ASSET_OWNER') && have.ASSET_OWNER === undefined)
+    || (kinds.includes('CARRIER') && have.CARRIER === undefined) || ((kinds.includes('FORWARDER') || kinds.includes('DECLARANT')) && have.FORWARDER === undefined);
   const doneN = steps.filter((s) => s.state === 'done').length;
-  const all = org !== undefined && doneN === steps.length;
+  const all = !checking && doneN === steps.length;
   useEffect(() => { onComplete?.(all); }, [all]); // eslint-disable-line react-hooks/exhaustive-deps
-  if (org === undefined) return <div className="h-24 animate-pulse rounded-card bg-line/60" />;
+  if (checking) return null; // jim: sahifa sakramasin, park bloki o'z skeletini ko'rsatadi
   // Birinchi bajarilmagan (kutilayotgan emas) qadam: tugma faqat shunda
-  const current = steps.find((s) => s.state === 'todo')?.key;
+  // Tekshiruvdagi qadamdan keyingilari unga bog'liq (masalan, park kompaniya tasdiqlangach ulanadi): unda tugma yo'q
+  const firstOpen = steps.find((s) => s.state !== 'done');
+  const current = firstOpen?.state === 'todo' ? firstOpen.key : undefined;
 
   if (all && !open) return null; // to'liq profil: sarlavhada galochka (ProfileCheck)
+
+  /*
+   * Ixcham holatlar (dizayn 2026-12-07):
+   *  - bajarilmagan qadam bor: progress va faqat keyingi qadam, bitta asosiy tugma;
+   *  - faqat tekshiruvdagilar qoldi: ingichka ma'lumot qatori, tugmasiz (foydalanuvchi hech narsa qilmaydi).
+   */
+  const next = firstOpen?.state === 'todo' ? firstOpen : undefined;
+  const waiting = steps.filter((s) => s.state === 'wait');
+  const after = steps.filter((s) => s.state === 'todo');
+  const pct = Math.round((doneN / steps.length) * 100);
+  if (!all && !more) {
+    if (!next) {
+      return (
+        <button type="button" onClick={() => { haptic(); setMore(true); }} aria-expanded={false}
+          className="flex w-full items-center gap-3 rounded-card border border-amber/40 bg-amber-soft px-4 py-3 text-left active:opacity-90">
+          <HourglassIcon size={20} weight="duotone" className="shrink-0 text-amber-ink" aria-hidden="true" />
+          <span className="min-w-0 flex-1">
+            <span className="block text-sm font-semibold text-amber-ink">{t('waitTitle', { what: waiting.map((s) => t(`${s.key}.title`)).join(', ') })}</span>
+            <span className="block text-xs text-amber-ink/80">{t('waitHint')}{after.length ? `. ${t('thenNext', { what: t(`${after[0]!.key}.title`) })}` : ''}</span>
+          </span>
+          <span className="shrink-0 font-mono text-xs tabular-nums text-amber-ink/80">{doneN}/{steps.length}</span>
+        </button>
+      );
+    }
+    const cta = t(`${next.key}.cta`);
+    const go = next.onClick
+      ? <button type="button" onClick={() => { haptic(); next.onClick!(); }} className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl bg-teal px-4 text-sm font-semibold text-white active:scale-[0.98]">{cta}<ArrowRightIcon size={16} weight="bold" aria-hidden="true" /></button>
+      : <Link href={next.href!} onClick={(e) => { haptic(); if (next.site) openOut(locale, next.href!)(e); }} className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl bg-teal px-4 text-sm font-semibold text-white active:scale-[0.98]">{cta}<ArrowRightIcon size={16} weight="bold" aria-hidden="true" /></Link>;
+    return (
+      <section aria-labelledby="steps-h" className={`${CARD} p-4`}>
+        <div className="flex items-center gap-3">
+          {/* Progress halqasi: necha qadam bajarilgani bir qarashda */}
+          <span className="relative h-11 w-11 shrink-0" aria-hidden="true">
+            <svg viewBox="0 0 44 44" className="h-11 w-11 -rotate-90"><circle cx="22" cy="22" r="19" fill="none" strokeWidth="4" className="stroke-sand" /><circle cx="22" cy="22" r="19" fill="none" strokeWidth="4" strokeLinecap="round" className="stroke-teal" strokeDasharray={`${(pct / 100) * 119.4} 119.4`} /></svg>
+            <span className="absolute inset-0 flex items-center justify-center font-mono text-[11px] font-bold tabular-nums">{doneN}/{steps.length}</span>
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-[11px] font-semibold uppercase tracking-wide text-muted">{t('next')}</span>
+            <span id="steps-h" className="block text-[15px] font-bold leading-snug">{t(`${next.key}.title`)}</span>
+            <span className="block text-xs text-muted">{next.key === 'company' && kyc === 'REJECTED' ? `${t('rejected')}${org?.kycNote ? `: ${org.kycNote}` : ''}` : t(`${next.key}.hint`)}</span>
+          </span>
+        </div>
+        <div className="mt-3">{go}</div>
+        <button type="button" onClick={() => { haptic(); setMore(true); }} aria-expanded={false} className="mt-1 inline-flex min-h-11 w-full items-center justify-center text-xs font-semibold text-teal-ink">
+          {t('showAll', { n: steps.length })}
+        </button>
+      </section>
+    );
+  }
   return (
     <section className={`${CARD} p-4`}>
       <div className="flex items-baseline justify-between gap-2">
         <h2 className="text-sm font-bold">{t('title')}</h2>
-        <span className="font-mono text-xs tabular-nums text-muted">{doneN}/{steps.length}</span>
+        {!all ? <button type="button" onClick={() => { haptic(); setMore(false); }} aria-expanded className="-my-2 -mr-2 inline-flex min-h-11 items-center px-2 text-xs font-semibold text-teal-ink">{t('hide')}</button>
+          : <span className="font-mono text-xs tabular-nums text-muted">{doneN}/{steps.length}</span>}
       </div>
       <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-sand" aria-hidden="true">
         <div className="h-full rounded-full bg-teal transition-all" style={{ width: `${Math.round((doneN / steps.length) * 100)}%` }} />

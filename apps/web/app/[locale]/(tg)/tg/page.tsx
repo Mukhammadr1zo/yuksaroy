@@ -140,6 +140,10 @@ export default function TgHome() {
 
       <div className="mt-3 empty:hidden"><PhoneCard /></div>
 
+      {/* Biznes profili: to'liq bo'lmasa asosiy blokdan oldin keyingi qadam (bitta tugma), tekshiruvda bo'lsa ingichka qator,
+          to'liq bo'lsa karta yo'q, sarlavhada galochka (bosilsa ro'yxat shu yerda ochiladi) */}
+      {biz && me ? <div className="mt-3 empty:hidden"><BusinessSteps me={me} open={stepsOpen} onComplete={setProfileOk} /></div> : null}
+
       {/* Asosiy blok: operatorga park holati, boshqalarga vagon qidiruvi (ikkalasi birga hech qachon) */}
       {maybeOp && park === undefined ? <ParkSkeleton /> : linked ? <ParkHero data={park} /> : (
         <>
@@ -169,9 +173,6 @@ export default function TgHome() {
           </form>
         </>
       )}
-
-      {/* Biznes profili qadamlari: to'liq bo'lmaguncha shu yerda, to'liq bo'lsa sarlavhadagi galochkadan ochiladi */}
-      {biz && me ? <div className="mt-3 empty:hidden"><BusinessSteps me={me} open={stepsOpen} onComplete={setProfileOk} /></div> : null}
 
       {linked ? (
         <SearchRow value={no} onChange={setNo} onBlur={() => { if (no.trim()) setChecked(true); }} onSubmit={findWagon}

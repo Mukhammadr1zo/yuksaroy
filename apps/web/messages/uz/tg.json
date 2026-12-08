@@ -660,7 +660,12 @@
           "title": "Xizmat profilingiz",
           "hint": "Ekspeditor yoki deklarant sifatida",
           "cta": "Profil ochish"
-        }
+        },
+        "next": "Keyingi qadam",
+        "showAll": "Barcha qadamlar ({n})",
+        "hide": "Yig'ish",
+        "waitTitle": "Tekshiruvda: {what}",
+        "thenNext": "Keyin: {what}"
       },
       "save": "Saqlash"
     },

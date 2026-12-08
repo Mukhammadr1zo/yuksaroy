@@ -660,7 +660,12 @@
           "title": "Service profile",
           "hint": "As a forwarder or customs broker",
           "cta": "Open profile"
-        }
+        },
+        "next": "Next step",
+        "showAll": "All steps ({n})",
+        "hide": "Collapse",
+        "waitTitle": "Under review: {what}",
+        "thenNext": "Then: {what}"
       },
       "save": "Save"
     },
