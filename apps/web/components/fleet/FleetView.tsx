@@ -36,7 +36,8 @@ type DestRow = { dest: string; rju: Rju | null; wagons: number; cargo: string[];
 type StationRow = { station: string; rju: Rju | null; empty: number; types: Record<string, number>; rods?: Record<string, number>; maxIdle: number | null; requestsHere: number; requestsNear: number; nos: string[] };
 type Matches = { requests: Req[]; dests: DestRow[]; stations: StationRow[]; open: number };
 type Filter = 'all' | 'loaded' | 'empty' | 'inTrain' | 'idle';
-type Tab = 'ctl' | 'flow' | 'match' | 'back' | 'empty' | 'list';
+export type Tab = 'ctl' | 'flow' | 'match' | 'back' | 'empty' | 'list';
+export const FLEET_TABS: readonly Tab[] = ['ctl', 'flow', 'match', 'back', 'empty', 'list'];
 
 const PAGE = 60;
 /** Saytdagi KPI plitkalari ranglari (Oqim plitkalari bilan bir xil uslub). */
@@ -46,13 +47,14 @@ const GRID = 'mt-4 grid gap-3 lg:grid-cols-2 xl:grid-cols-3';
 const key = (s: string) => s.toLowerCase().replace(/\s+/g, ' ').trim();
 
 /** external: Mini App ichida tashkilot sahifasi (sayt) Telegram brauzerida ochilsin, web view almashmasin. */
-export function FleetView({ orgHref, card, external }: { orgHref: string; card: string; external?: boolean }) {
+/** initialTab / initialIssue: Mini App bosh sahifasidan chuqur havola (?tab=match, ?issue=siding), 2026-12-07. */
+export function FleetView({ orgHref, card, external, initialTab, initialIssue }: { orgHref: string; card: string; external?: boolean; initialTab?: Tab; initialIssue?: FleetIssue }) {
   const t = useTranslations('fleet');
   const locale = useLocale();
   const [data, setData] = useState<Park | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [m, setM] = useState<Matches | 'err' | null>(null);
-  const [tab, setTab] = useState<Tab>('ctl');
+  const [tab, setTab] = useState<Tab>(initialIssue ? 'ctl' : initialTab ?? 'ctl');
   const [only, setOnly] = useState<{ label: string; nos: string[] } | null>(null);
   const [rod, setRod] = useState<string | null>(null);
   // KPI plitkasi bosilganda Ro'yxat shu holat bilan ochiladi
@@ -168,7 +170,7 @@ export function FleetView({ orgHref, card, external }: { orgHref: string; card: 
       </div>
 
       <div className={site ? 'mt-5' : 'mt-4 max-w-2xl'}>
-        {tab === 'flow' ? <FleetFlowView wagons={data.park.wagons} card={card} refAt={ref} idleDays={data.idleDays} company={data.park.company} rod={rod} setRod={setRod} /> : tab === 'ctl' ? <Control key={rod ?? ''} data={view} card={card} external={external} site={site} /> : tab === 'list' ? <ParkList key={`${rod ?? ''}|${listF}`} data={view} card={card} site={site} initial={listF} /> : m === 'err' ? (
+        {tab === 'flow' ? <FleetFlowView wagons={data.park.wagons} card={card} refAt={ref} idleDays={data.idleDays} company={data.park.company} rod={rod} setRod={setRod} /> : tab === 'ctl' ? <Control key={rod ?? ''} data={view} card={card} external={external} site={site} initial={rod ? undefined : initialIssue} /> : tab === 'list' ? <ParkList key={`${rod ?? ''}|${listF}`} data={view} card={card} site={site} initial={listF} /> : m === 'err' ? (
           <p role="alert" className="text-sm text-red-700">{t('matchFailed')}</p>
         ) : !mm ? <p className="text-sm text-muted">{t('matchLoading')}</p> : tab === 'match' ? (
           <Requests m={mm} card={card} only={only} clear={() => setOnly(null)} site={site} />
@@ -436,9 +438,11 @@ function ParkList({ data, card, issue, site, initial }: { data: Park; card: stri
  * Nazorat: operator har kuni ko'radigan muammolar. Toifa bosilsa shu vagonlar ro'yxati (eng uzoq turgani oldinda).
  * Excel: saytda yuklab olinadi, Mini App da Telegram chatga fayl bo'lib boradi.
  */
-function Control({ data, card, external, site }: { data: Park; card: string; external?: boolean; site?: boolean }) {
+function Control({ data, card, external, site, initial }: { data: Park; card: string; external?: boolean; site?: boolean; initial?: FleetIssue }) {
   const t = useTranslations('fleet');
-  const [open, setOpen] = useState<FleetIssue | null>(null);
+  const [open, setOpenRaw] = useState<FleetIssue | null>(initial ?? null);
+  // Yopilganda chuqur havola tozalanadi: qayta yuklashda toifa yana ochilmasin
+  const setOpen = (k: FleetIssue | null) => { setOpenRaw(k); if (!k && typeof window !== 'undefined' && window.location.search) window.history.replaceState(null, '', window.location.pathname); };
   const ref = data.park.ref || Date.now();
   const counts = useMemo(() => {
     const c = Object.fromEntries(FLEET_ISSUES.map((k) => [k, 0])) as Record<FleetIssue, number>;

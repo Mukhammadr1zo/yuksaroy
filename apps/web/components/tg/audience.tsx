@@ -116,34 +116,29 @@ export function KindsEdit({ me, setMe }: { me: Me; setMe: (m: Me) => void }) {
 }
 
 /** Biznes ish joyi: bosh sahifa tepasida, tanlangan xizmat turlariga mos amallar. */
-export function BusinessPanel({ me }: { me: Me }) {
-  const t = useTranslations('tg.audience');
-  const locale = useLocale();
+export type BizAction = { key: string; href: string; site?: boolean; Icon: typeof TrainIcon };
+/**
+ * Biznes amallari tanlangan xizmat turlariga mos (turlar tanlanmagan bo'lsa hammasi). Bosh sahifa qator qilib chizadi
+ * (qayta dizayn 2026-12-07). linked: operator parki ulangan, unda "Kelgan so'rovlar" va "Vagonlarim" o'rniga
+ * bosh sahifadagi park bloki va "Parkingizga mos so'rovlar" turadi (takror yo'q).
+ */
+export function bizActions(me: Me, linked: boolean): BizAction[] {
   const kinds = (me.bizKinds ?? []) as BizKind[];
-  const all = !kinds.length; // turlar tanlanmagan: hammasi ko'rsatiladi
+  const all = !kinds.length;
   const has = (k: BizKind) => all || kinds.includes(k);
-  // Ichki sahifa (Link) yoki saytdagi kabinet (Telegram brauzerida)
-  const actions: { key: string; href: string; site?: boolean; Icon: typeof TrainIcon; show: boolean }[] = [
-    { key: 'incoming', href: '/tg/rail', Icon: TrayArrowDownIcon, show: has('ASSET_OWNER') || has('FORWARDER') || has('DECLARANT') },
+  const list: (BizAction & { show: boolean })[] = [
+    { key: 'incoming', href: '/tg/rail', Icon: TrayArrowDownIcon, show: !linked && (has('ASSET_OWNER') || has('FORWARDER') || has('DECLARANT')) },
     { key: 'terminal', href: '/dashboard/terminals', site: true, Icon: WarehouseIcon, show: has('TERMINAL') },
-    { key: 'fleet', href: '/tg/fleet', Icon: TrainIcon, show: has('ASSET_OWNER') },
+    // "Mening vagonlarim" qatori yo'q: pastki menyuda "Vagonlarim" bor, ulanmagan bo'lsa profil qadamida "Ulash"
     { key: 'truck', href: '/tg/listings/new', Icon: TruckIcon, show: has('CARRIER') },
     { key: 'service', href: '/tg/service', Icon: StampIcon, show: has('FORWARDER') || has('DECLARANT') },
   ];
-  return (
-    <section className="mt-4">
-      <BusinessSteps me={me} />
-      <div className="mt-3 grid grid-cols-2 gap-2">
-        {actions.filter((a) => a.show).map((a) => (
-          <Link key={a.key} href={a.href} onClick={(e) => { haptic(); if (a.site) openOut(locale, a.href)(e); }}
-            className={`${CARD} flex min-h-[96px] flex-col justify-between p-3 transition active:scale-[0.97] active:bg-sand`}>
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-teal-soft text-teal-ink"><a.Icon size={20} weight="duotone" aria-hidden="true" /></span>
-            <span><span className="block text-[13px] font-semibold leading-tight">{t(`act.${a.key}`)}</span><span className="mt-0.5 block text-[11px] leading-tight text-muted">{t(`actHint.${a.key}`)}</span></span>
-          </Link>
-        ))}
-      </div>
-    </section>
-  );
+  return list.filter((a) => a.show);
+}
+/** Saytdagi kabinet sahifasi Telegram brauzerida ochiladi. */
+export function useOpenSite() {
+  const locale = useLocale();
+  return (href: string) => (e: React.MouseEvent) => openOut(locale, href)(e);
 }
 
 type StepState = 'done' | 'wait' | 'todo';
@@ -156,14 +151,15 @@ type OrgRow = { org: { stir: string | null; kycStatus: string; kycNote?: string 
  * Qadamlar: xizmat turlari, telefon, rekvizitlar (STIR), admin tasdig'i, keyin har tanlangan turga birinchi ish
  * (terminal, vagon parki, mashina e'loni, xizmat profili). So'rov yiqilsa qadam "bajarilmagan" ko'rinadi.
  */
-export function BusinessSteps({ me }: { me: Me }) {
+export function BusinessSteps({ me, open = false, onComplete }: { me: Me; open?: boolean; onComplete?: (done: boolean) => void }) {
   const t = useTranslations('tg.audience.steps');
   const locale = useLocale();
   const { setMe } = useTg();
   const kinds = (me.bizKinds ?? []) as BizKind[];
   const [org, setOrg] = useState<OrgRow['org'] | null | undefined>(undefined);
   const [have, setHave] = useState<Partial<Record<BizKind, boolean | 'wait'>>>({});
-  const [open, setOpen] = useState(false);
+  // To'liq bo'lmagan profil ixcham: faqat keyingi qadam; "Barcha qadamlar" bosilsa to'liq ro'yxat
+  const [more, setMore] = useState(false);
 
   useEffect(() => {
     api<OrgRow[]>('/orgs/mine').then((r) => setOrg(r.find((m) => m.org.stir)?.org ?? r[0]?.org ?? null)).catch(() => setOrg(null));
@@ -187,25 +183,75 @@ export function BusinessSteps({ me }: { me: Me }) {
     ...(kinds.includes('CARRIER') ? [{ key: 'truck', state: have.CARRIER ? 'done' : 'todo', href: '/tg/listings/new' } as Step] : []),
     ...(kinds.includes('FORWARDER') || kinds.includes('DECLARANT') ? [{ key: 'service', state: have.FORWARDER === true ? 'done' : have.FORWARDER === 'wait' ? 'wait' : 'todo', href: '/tg/service' } as Step] : []),
   ];
-  if (org === undefined) return <div className="h-24 animate-pulse rounded-card bg-line/60" />;
+  // Har tur tekshiruvi kelmaguncha holat noma'lum: aks holda "Ulash" bir lahza chiqib, keyin yo'qolardi
+  const checking = org === undefined
+    || (kinds.includes('TERMINAL') && have.TERMINAL === undefined) || (kinds.includes('ASSET_OWNER') && have.ASSET_OWNER === undefined)
+    || (kinds.includes('CARRIER') && have.CARRIER === undefined) || ((kinds.includes('FORWARDER') || kinds.includes('DECLARANT')) && have.FORWARDER === undefined);
   const doneN = steps.filter((s) => s.state === 'done').length;
-  const all = doneN === steps.length;
+  const all = !checking && doneN === steps.length;
+  useEffect(() => { onComplete?.(all); }, [all]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (checking) return null; // jim: sahifa sakramasin, park bloki o'z skeletini ko'rsatadi
   // Birinchi bajarilmagan (kutilayotgan emas) qadam: tugma faqat shunda
-  const current = steps.find((s) => s.state === 'todo')?.key;
+  // Tekshiruvdagi qadamdan keyingilari unga bog'liq (masalan, park kompaniya tasdiqlangach ulanadi): unda tugma yo'q
+  const firstOpen = steps.find((s) => s.state !== 'done');
+  const current = firstOpen?.state === 'todo' ? firstOpen.key : undefined;
 
-  if (all && !open) {
+  if (all && !open) return null; // to'liq profil: sarlavhada galochka (ProfileCheck)
+
+  /*
+   * Ixcham holatlar (dizayn 2026-12-07):
+   *  - bajarilmagan qadam bor: progress va faqat keyingi qadam, bitta asosiy tugma;
+   *  - faqat tekshiruvdagilar qoldi: ingichka ma'lumot qatori, tugmasiz (foydalanuvchi hech narsa qilmaydi).
+   */
+  const next = firstOpen?.state === 'todo' ? firstOpen : undefined;
+  const waiting = steps.filter((s) => s.state === 'wait');
+  const after = steps.filter((s) => s.state === 'todo');
+  const pct = Math.round((doneN / steps.length) * 100);
+  if (!all && !more) {
+    if (!next) {
+      return (
+        <button type="button" onClick={() => { haptic(); setMore(true); }} aria-expanded={false}
+          className="flex w-full items-center gap-3 rounded-card border border-amber/40 bg-amber-soft px-4 py-3 text-left active:opacity-90">
+          <HourglassIcon size={20} weight="duotone" className="shrink-0 text-amber-ink" aria-hidden="true" />
+          <span className="min-w-0 flex-1">
+            <span className="block text-sm font-semibold text-amber-ink">{t('waitTitle', { what: waiting.map((s) => t(`${s.key}.title`)).join(', ') })}</span>
+            <span className="block text-xs text-amber-ink/80">{t('waitHint')}{after.length ? `. ${t('thenNext', { what: t(`${after[0]!.key}.title`) })}` : ''}</span>
+          </span>
+          <span className="shrink-0 font-mono text-xs tabular-nums text-amber-ink/80">{doneN}/{steps.length}</span>
+        </button>
+      );
+    }
+    const cta = t(`${next.key}.cta`);
+    const go = next.onClick
+      ? <button type="button" onClick={() => { haptic(); next.onClick!(); }} className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl bg-teal px-4 text-sm font-semibold text-white active:scale-[0.98]">{cta}<ArrowRightIcon size={16} weight="bold" aria-hidden="true" /></button>
+      : <Link href={next.href!} onClick={(e) => { haptic(); if (next.site) openOut(locale, next.href!)(e); }} className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl bg-teal px-4 text-sm font-semibold text-white active:scale-[0.98]">{cta}<ArrowRightIcon size={16} weight="bold" aria-hidden="true" /></Link>;
     return (
-      <button type="button" onClick={() => setOpen(true)} className="flex w-full items-center gap-3 rounded-card border border-teal/40 bg-teal-soft/50 p-3 text-left">
-        <SealCheckIcon size={24} weight="fill" className="shrink-0 text-teal" aria-hidden="true" />
-        <span className="min-w-0"><span className="block text-sm font-bold">{t('complete')}</span><span className="block text-xs text-muted">{t('completeHint')}</span></span>
-      </button>
+      <section aria-labelledby="steps-h" className={`${CARD} p-4`}>
+        <div className="flex items-center gap-3">
+          {/* Progress halqasi: necha qadam bajarilgani bir qarashda */}
+          <span className="relative h-11 w-11 shrink-0" aria-hidden="true">
+            <svg viewBox="0 0 44 44" className="h-11 w-11 -rotate-90"><circle cx="22" cy="22" r="19" fill="none" strokeWidth="4" className="stroke-sand" /><circle cx="22" cy="22" r="19" fill="none" strokeWidth="4" strokeLinecap="round" className="stroke-teal" strokeDasharray={`${(pct / 100) * 119.4} 119.4`} /></svg>
+            <span className="absolute inset-0 flex items-center justify-center font-mono text-[11px] font-bold tabular-nums">{doneN}/{steps.length}</span>
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-[11px] font-semibold uppercase tracking-wide text-muted">{t('next')}</span>
+            <span id="steps-h" className="block text-[15px] font-bold leading-snug">{t(`${next.key}.title`)}</span>
+            <span className="block text-xs text-muted">{next.key === 'company' && kyc === 'REJECTED' ? `${t('rejected')}${org?.kycNote ? `: ${org.kycNote}` : ''}` : t(`${next.key}.hint`)}</span>
+          </span>
+        </div>
+        <div className="mt-3">{go}</div>
+        <button type="button" onClick={() => { haptic(); setMore(true); }} aria-expanded={false} className="mt-1 inline-flex min-h-11 w-full items-center justify-center text-xs font-semibold text-teal-ink">
+          {t('showAll', { n: steps.length })}
+        </button>
+      </section>
     );
   }
   return (
     <section className={`${CARD} p-4`}>
       <div className="flex items-baseline justify-between gap-2">
         <h2 className="text-sm font-bold">{t('title')}</h2>
-        <span className="font-mono text-xs tabular-nums text-muted">{doneN}/{steps.length}</span>
+        {!all ? <button type="button" onClick={() => { haptic(); setMore(false); }} aria-expanded className="-my-2 -mr-2 inline-flex min-h-11 items-center px-2 text-xs font-semibold text-teal-ink">{t('hide')}</button>
+          : <span className="font-mono text-xs tabular-nums text-muted">{doneN}/{steps.length}</span>}
       </div>
       <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-sand" aria-hidden="true">
         <div className="h-full rounded-full bg-teal transition-all" style={{ width: `${Math.round((doneN / steps.length) * 100)}%` }} />
@@ -234,5 +280,16 @@ export function BusinessSteps({ me }: { me: Me }) {
         })}
       </ol>
     </section>
+  );
+}
+
+/** Profil to'liq: salomlashish yonida faqat galochka; bosilsa qadamlar ochiladi/yopiladi (egasi 2026-12-07). */
+export function ProfileCheck({ open, onToggle }: { open: boolean; onToggle: () => void }) {
+  const t = useTranslations('tg.audience.steps');
+  return (
+    <button type="button" onClick={() => { haptic(); onToggle(); }} aria-expanded={open} aria-label={t('complete')} title={t('complete')}
+      className="-m-2 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-teal active:bg-teal-soft">
+      <SealCheckIcon size={20} weight="fill" aria-hidden="true" />
+    </button>
   );
 }
