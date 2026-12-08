@@ -121,18 +121,18 @@
     }
   },
   "wagonGate": {
-    "title": "YukSaroy oilasiga xush kelibsiz!",
-    "lead": "Vagon qidiruvi — oilamiz a'zolari uchun. Ikki qisqa qadam bilan qo'shiling va yangiliklardan birinchilardan bo'lib xabardor bo'ling.",
-    "bot": "Botimiz bilan tanishing",
-    "botHint": "Telefon raqamingizni yuboring: akkauntingiz o'zi ulanadi, muhim xabarlar to'g'ridan-to'g'ri Telegramga keladi",
+    "title": "Bepul vagon qidiruviga bir qadam qoldi",
+    "lead": "Vagon holati, bo'sh vagonlar va yangi yuk so'rovlari — hammasi bepul va bitta Telegramda. Boshlash uchun ikki qisqa qadam.",
+    "bot": "Telegram orqali kiring",
+    "botHint": "Raqamingizni yuboring, 10 soniyada tayyor. Vagon holati va javoblar shu yerga keladi",
     "botCta": "Botni ochish",
-    "channel": "Kanalimizga qo'shiling",
-    "channelHint": "Bo'sh vagonlar, yangi so'rovlar va bozor yangiliklari har kuni",
-    "channelCta": "Kanalga qo'shilish",
-    "check": "Tayyor, davom etish",
+    "channel": "Bozordan bir qadam oldinda bo'ling",
+    "channelHint": "Kanalda har kuni: bo'sh vagonlar, yangi so'rovlar, tarif va bozor yangiliklari",
+    "channelCta": "Kanalni ochish",
+    "check": "Qidiruvni boshlash",
     "checking": "Tekshirilmoqda",
     "done": "Bajarildi",
-    "missBot": "Botda sizni hali ko'rmadik. Telefon raqamingizni yuboring, sizni kutyapmiz.",
-    "missChannel": "Kanalda sizni hali ko'rmadik. Qo'shiling, yangiliklar sizni kutyapti."
+    "missBot": "Raqamingiz hali kelmadi. Botda «Telefon raqamimni yuborish» tugmasini bosing, bir zumda tayyor.",
+    "missChannel": "Kanalda sizni topa olmadik. Qo'shiling va qidiruvni boshlang."
   }
 }
