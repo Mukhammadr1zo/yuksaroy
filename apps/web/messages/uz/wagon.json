@@ -121,18 +121,18 @@
     }
   },
   "wagonGate": {
-    "title": "Vagon qidirish uchun ikki qadam",
-    "lead": "Qidiruv botga ulangan va kanalga obuna bo'lganlarga ochiq.",
-    "bot": "Telegram botga ulaning",
-    "botHint": "Botni oching va telefon raqamingizni yuboring: akkauntingiz avtomatik ulanadi",
+    "title": "YukSaroy oilasiga xush kelibsiz!",
+    "lead": "Vagon qidiruvi — oilamiz a'zolari uchun. Ikki qisqa qadam bilan qo'shiling va yangiliklardan birinchilardan bo'lib xabardor bo'ling.",
+    "bot": "Botimiz bilan tanishing",
+    "botHint": "Telefon raqamingizni yuboring: akkauntingiz o'zi ulanadi, muhim xabarlar to'g'ridan-to'g'ri Telegramga keladi",
     "botCta": "Botni ochish",
-    "channel": "Kanalga obuna bo'ling",
-    "channelHint": "Bo'sh vagonlar va yangi so'rovlar har kuni",
-    "channelCta": "Obuna bo'lish",
-    "check": "Tekshirish",
+    "channel": "Kanalimizga qo'shiling",
+    "channelHint": "Bo'sh vagonlar, yangi so'rovlar va bozor yangiliklari har kuni",
+    "channelCta": "Kanalga qo'shilish",
+    "check": "Tayyor, davom etish",
     "checking": "Tekshirilmoqda",
     "done": "Bajarildi",
-    "missBot": "Bot hali ulanmagan. Botda telefon raqamingizni yuboring, keyin qayta tekshiring.",
-    "missChannel": "Kanalda hali ko'rinmayapsiz. Obuna bo'ling, keyin qayta tekshiring."
+    "missBot": "Botda sizni hali ko'rmadik. Telefon raqamingizni yuboring, sizni kutyapmiz.",
+    "missChannel": "Kanalda sizni hali ko'rmadik. Qo'shiling, yangiliklar sizni kutyapti."
   }
 }

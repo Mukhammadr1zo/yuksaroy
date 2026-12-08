@@ -8,7 +8,7 @@
  */
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { ArrowClockwiseIcon, CheckCircleIcon, LockSimpleIcon, TelegramLogoIcon } from '@phosphor-icons/react';
+import { ArrowClockwiseIcon, CheckCircleIcon, HandWavingIcon, TelegramLogoIcon } from '@phosphor-icons/react';
 import { ApiError, api } from '@/lib/api';
 
 const BOT = process.env.NEXT_PUBLIC_BOT_USERNAME ?? 'yuksaroy_bot';
@@ -90,7 +90,7 @@ export function WagonGate({ gate, check, open, card }: {
   return (
     <section aria-labelledby="wagon-gate-h" className={`${card} p-5`}>
       <div className="flex items-center gap-2">
-        <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-navy text-white"><LockSimpleIcon size={20} weight="bold" aria-hidden="true" /></span>
+        <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-navy text-white"><HandWavingIcon size={20} weight="bold" aria-hidden="true" /></span>
         <h2 id="wagon-gate-h" className="text-lg font-bold leading-tight">{t('title')}</h2>
       </div>
       <p className="mt-2 text-sm text-muted">{t('lead')}</p>

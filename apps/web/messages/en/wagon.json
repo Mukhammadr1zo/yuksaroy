@@ -121,18 +121,18 @@
     }
   },
   "wagonGate": {
-    "title": "Two steps to search wagons",
-    "lead": "Search is open to users who connected the bot and joined the channel.",
-    "bot": "Connect the Telegram bot",
-    "botHint": "Open the bot and send your phone number: your account connects automatically",
+    "title": "Welcome to the YukSaroy family!",
+    "lead": "Wagon search is for our family members. Join in two quick steps and be the first to hear the news.",
+    "bot": "Meet our bot",
+    "botHint": "Send your phone number: your account connects by itself and key updates come straight to Telegram",
     "botCta": "Open bot",
-    "channel": "Join the channel",
-    "channelHint": "Free wagons and new requests every day",
-    "channelCta": "Join",
-    "check": "Check",
+    "channel": "Join our channel",
+    "channelHint": "Free wagons, new requests and market news every day",
+    "channelCta": "Join the channel",
+    "check": "Done, continue",
     "checking": "Checking",
     "done": "Done",
-    "missBot": "The bot is not connected yet. Send your phone number in the bot, then check again.",
-    "missChannel": "You are not in the channel yet. Join, then check again."
+    "missBot": "We don't see you in the bot yet. Send your phone number, we're waiting for you.",
+    "missChannel": "We don't see you in the channel yet. Join, the news is waiting for you."
   }
 }
