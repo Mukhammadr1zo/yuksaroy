@@ -24,6 +24,7 @@ import type { WagonEvent, WagonMe, WagonResult, WagonRow } from '@/lib/types-wag
 import { TripView } from '@/components/wagon/TripView';
 import { haptic, useTg } from './TgProvider';
 import { BTN, CARD, Empty, Err, INPUT, LoadError, Row } from './bits';
+import { WagonGate, gateOf, useWagonGate } from '@/components/wagon/WagonGate';
 
 type Code = 'WAGON_NO_INVALID' | 'WAGON_NOT_CONFIGURED' | 'WAGON_UPSTREAM' | 'RATE_LIMITED' | 'WAGON_DAILY_LIMIT' | 'generic';
 type St =
@@ -44,7 +45,9 @@ export function WagonBox() {
   const t = useTranslations('tg.wagon');
   const tb = useTranslations('tg.boot');
   const locale = useLocale();
-  const { relogin } = useTg();
+  const { relogin, tg } = useTg();
+  // Botga ulanish va kanal obunasi majburiy (2026-12-08): Mini App odatda botga ulangan, kanal tekshiriladi
+  const gate = useWagonGate(true);
   const router = useRouter();
   const sp = useSearchParams();
   // Qidiruvdan kelgan ?no= faqat bir marta ishlaydi: strict mode, qayta chizish va Orqaga pullik so'rovni takrorlamasin
@@ -97,7 +100,8 @@ export function WagonBox() {
         if (list.length > 1) setRows((p) => p.map((x, j) => (j === i ? { no, s: 'done', r } : x)));
       } catch (err) {
         // Birinchi xatoda to'xtaydi (402 obuna, 429 chegara, 502 manba): qolganlari "qidirilmadi"
-        setSt(errState(err));
+        const g = gateOf(err);
+        if (g) { gate.hit(g); setSt({ s: 'idle' }); } else setSt(errState(err));
         setRows((p) => p.map((x) => (x.s === 'wait' || x.s === 'busy' ? { no: x.no, s: 'skipped' } : x)));
         api<WagonMe>('/wagon/me').then(setMe).catch(() => {});
         return;
@@ -130,6 +134,10 @@ export function WagonBox() {
   }, [sp]);
 
   const done = rows.filter((r) => r.s === 'done').length;
+
+  if (gate.gate) {
+    return <WagonGate gate={gate.gate} check={gate.check} card={CARD} open={(u) => { haptic(); if (tg) tg.openTelegramLink(u); else window.open(u, '_blank'); }} />;
+  }
 
   return (
     <div>

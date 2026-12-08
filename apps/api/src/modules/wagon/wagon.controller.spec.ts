@@ -5,6 +5,7 @@ import type { PlatformConfigService } from '../../common/platform-config.service
 import type { PrismaService } from '../../common/prisma.service';
 import type { SubscriptionService } from '../subscription/subscription.service';
 import type { ImpressionsService } from '../impressions/impressions.service';
+import type { ChannelService } from '../subscription/channel.service';
 import type { DRailwayClient } from './d-railway.client';
 import { WagonController } from './wagon.controller';
 
@@ -68,6 +69,7 @@ function setup(opts: {
   walls?: Record<string, unknown>[];
   /** Sanoq yiqilgan holat: devor baribir 402 qaytarishi kerak. */
   wallFails?: boolean;
+  gate?: string;
 } = {}) {
   const db = fakePrisma();
   const upstreamCalls: string[] = [];
@@ -104,6 +106,8 @@ function setup(opts: {
         return { accepted: items.length };
       },
     } as unknown as ImpressionsService,
+    // Kanal devori: odatda o'tadi; gate berilsa shu kod bilan 403
+    { require: async () => { if (opts.gate) throw new HttpException({ code: opts.gate }, 403); } } as unknown as ChannelService,
   );
   return { c, rows: db.rows, upstreamCalls };
 }
@@ -359,4 +363,18 @@ describe("vagon devorining sanog'i", () => {
     expect(await status(c.search('w-wall-5', { no: '5500002' }))).toBe(402);
     expect(walls).toHaveLength(2);
   });
+});
+
+describe('Vagon qidiruvi: botga ulanish va kanal obunasi majburiy (2026-12-08)', () => {
+  for (const code of ['TG_LINK_REQUIRED', 'CHANNEL_REQUIRED']) {
+    it(code + ": 403, upstream ga bormaydi, kvota yeyilmaydi", async () => {
+      const { c, rows, upstreamCalls } = setup({ gate: code });
+      const e = await c.search('u1', { no: '12345678' }).catch((x: HttpException) => x);
+      expect(e).toBeInstanceOf(HttpException);
+      expect((e as HttpException).getStatus()).toBe(403);
+      expect(((e as HttpException).getResponse() as { code: string }).code).toBe(code);
+      expect(upstreamCalls).toEqual([]);
+      expect(rows.length).toBe(0);
+    });
+  }
 });

@@ -20,6 +20,7 @@ import { num, uzDate, uzDateTime, uzToday } from '@/lib/format';
 import { BTN_PRIMARY, BTN_GHOST, INPUT, Notice } from '@/components/kabinet/bits';
 import type { WagonEvent, WagonMe, WagonResult, WagonRow } from '@/lib/types-wagon';
 import { TripView } from './TripView';
+import { WagonGate, gateOf, useWagonGate } from './WagonGate';
 
 type Err = 'WAGON_NO_INVALID' | 'WAGON_NOT_CONFIGURED' | 'WAGON_UPSTREAM' | 'RATE_LIMITED' | 'WAGON_DAILY_LIMIT' | 'generic';
 type State =
@@ -51,9 +52,12 @@ export function WagonSearch() {
   const [me, setMe] = useState<WagonMe | null>(null);
   // To'xtatish tugmasi uchun: partiya yarim yo'lda uzilsa qolganlari qidirilmaydi
   const acRef = useRef<AbortController | null>(null);
+  // Botga ulanish va kanal obunasi majburiy (2026-12-08): bajarilmagan bo'lsa forma o'rniga ikki qadamli ekran
+  const gate = useWagonGate(false);
 
   useEffect(() => {
     if (!hasSession()) { setSt({ s: 'guest' }); return; }
+    void gate.check();
     api<WagonMe>('/wagon/me').then((m) => { setMe(m); if (!m.configured) setSt({ s: 'err', code: 'WAGON_NOT_CONFIGURED' }); }).catch(() => {});
   }, []);
 
@@ -108,6 +112,8 @@ export function WagonSearch() {
   }
 
   function applyErr(e: unknown) {
+    const g = gateOf(e);
+    if (g) { gate.hit(g); setSt({ s: 'idle' }); return; }
     if (e instanceof DOMException && (e.name === 'TimeoutError' || e.name === 'AbortError')) {
       setSt(e.name === 'AbortError' ? { s: 'idle' } : { s: 'err', code: 'WAGON_UPSTREAM' });
       return;
@@ -127,6 +133,10 @@ export function WagonSearch() {
 
   const cta = 'font-semibold text-teal-ink underline underline-offset-4 hover:text-navy';
   const done = rows.filter((r) => r.s === 'done').length;
+
+  if (gate.gate) {
+    return <WagonGate gate={gate.gate} check={gate.check} card="rounded-card border border-line bg-white md:p-6" open={(u) => window.open(u, '_blank', 'noopener')} />;
+  }
 
   return (
     <div className="min-w-0">

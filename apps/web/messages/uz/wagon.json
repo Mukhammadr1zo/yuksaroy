@@ -119,5 +119,20 @@
       "locked": "Qayerda yuklangani, manzili, yuk nomi va yo'l tarixi obunachilarga ko'rinadi.",
       "lockedCta": "Obuna bo'lish"
     }
+  },
+  "wagonGate": {
+    "title": "Bepul vagon qidiruviga bir qadam qoldi",
+    "lead": "Vagon holati, bo'sh vagonlar va yangi yuk so'rovlari — hammasi bepul va bitta Telegramda. Boshlash uchun ikki qisqa qadam.",
+    "bot": "Telegram orqali kiring",
+    "botHint": "Raqamingizni yuboring, 10 soniyada tayyor. Vagon holati va javoblar shu yerga keladi",
+    "botCta": "Botni ochish",
+    "channel": "Bozordan bir qadam oldinda bo'ling",
+    "channelHint": "Kanalda har kuni: bo'sh vagonlar, yangi so'rovlar, tarif va bozor yangiliklari",
+    "channelCta": "Kanalni ochish",
+    "check": "Qidiruvni boshlash",
+    "checking": "Tekshirilmoqda",
+    "done": "Bajarildi",
+    "missBot": "Raqamingiz hali kelmadi. Botda «Telefon raqamimni yuborish» tugmasini bosing, bir zumda tayyor.",
+    "missChannel": "Kanalda sizni topa olmadik. Qo'shiling va qidiruvni boshlang."
   }
 }

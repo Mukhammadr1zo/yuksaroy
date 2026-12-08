@@ -119,5 +119,20 @@
       "locked": "Where it was loaded, its destination, the cargo and the route history are shown to subscribers.",
       "lockedCta": "Subscribe"
     }
+  },
+  "wagonGate": {
+    "title": "One step from free wagon search",
+    "lead": "Wagon status, free wagons and new cargo requests, all free and in one Telegram. Two quick steps to start.",
+    "bot": "Sign in with Telegram",
+    "botHint": "Send your number and you're set in 10 seconds. Wagon status and replies arrive here",
+    "botCta": "Open bot",
+    "channel": "Stay a step ahead of the market",
+    "channelHint": "Every day in the channel: free wagons, new requests, tariffs and market news",
+    "channelCta": "Open channel",
+    "check": "Start searching",
+    "checking": "Checking",
+    "done": "Done",
+    "missBot": "Your number hasn't arrived yet. Tap «Send my phone number» in the bot and you're set.",
+    "missChannel": "We couldn't find you in the channel. Join and start searching."
   }
 }

@@ -268,6 +268,8 @@ const dayOf = (d: string) => (/^\d{4}-\d{2}-\d{2}/.test(d) ? d.slice(0, 10) : d)
 /** Vagon matnlari: saytdagi wagon.json tarjimalari bilan bir xil so'zlar. */
 const W: Record<Lang, {
   btn: string; hint: string; notLinked: string; notFound: (no: string) => string;
+  /** Kanalga obuna majburiy (2026-12-08) */
+  channel: string; channelCta: string;
   current: string; stationUnknown: string; state: Record<'loaded' | 'empty' | 'unknown', string>;
   date: string; subscribe: string; price: (som: string) => string; subscribeCta: string;
   quotaFree: (left: number) => string; quotaSub: (left: number, n: number) => string; err: Record<string, string>;
@@ -283,6 +285,8 @@ const W: Record<Lang, {
     invalid: (list) => `Noto'g'ri raqam (7 yoki 8 ta raqam kerak): ${list}`,
     tooMany: (n) => `Bir xabarda eng ko'pi ${n} ta raqam qidiriladi, qolganini keyingi xabarda yuboring.`,
     notLinked: "Vagon qidiruvi uchun telefon raqamingizni tasdiqlash kerak.",
+    channel: "Bepul vagon qidiruviga bir qadam qoldi. Kanalimizda har kuni bo'sh vagonlar, yangi so'rovlar va bozor yangiliklari. Qo'shiling va raqamni qayta yuboring.",
+    channelCta: "Kanalni ochish",
     notFound: (no) => `${no} raqamli vagon topilmadi. Raqamni tekshirib qayta urinib ko'ring.`,
     current: 'Oxirgi joylashuvi', stationUnknown: "Stansiya ko'rsatilmagan",
     state: { loaded: 'Yuklangan', empty: "Bo'sh", unknown: "Holati noma'lum" },
@@ -309,6 +313,8 @@ const W: Record<Lang, {
     invalid: (list) => `Неверный номер (нужно 7 или 8 цифр): ${list}`,
     tooMany: (n) => `В одном сообщении ищется не больше ${n} номеров, остальные отправьте следующим сообщением.`,
     notLinked: 'Для поиска вагона нужно подтвердить номер телефона.',
+    channel: 'Один шаг до бесплатного поиска вагонов. В нашем канале каждый день свободные вагоны, новые заявки и новости рынка. Присоединяйтесь и отправьте номер ещё раз.',
+    channelCta: 'Открыть канал',
     notFound: (no) => `Вагон ${no} не найден. Проверьте номер и попробуйте снова.`,
     current: 'Последнее местоположение', stationUnknown: 'Станция не указана',
     state: { loaded: 'Гружёный', empty: 'Порожний', unknown: 'Состояние неизвестно' },
@@ -335,6 +341,8 @@ const W: Record<Lang, {
     invalid: (list) => `Invalid number (7 or 8 digits needed): ${list}`,
     tooMany: (n) => `At most ${n} numbers are searched per message, send the rest in the next one.`,
     notLinked: 'Wagon search needs your phone number confirmed.',
+    channel: 'One step from free wagon search. Our channel brings free wagons, new requests and market news every day. Join, then send the number again.',
+    channelCta: 'Open channel',
     notFound: (no) => `Wagon ${no} was not found. Check the number and try again.`,
     current: 'Last known location', stationUnknown: 'Station not given',
     state: { loaded: 'Loaded', empty: 'Empty', unknown: 'State unknown' },
@@ -432,7 +440,7 @@ async function search(ctx: Context, q: string, lang: Lang) {
  * Kvota, obuna devori va 6 soatlik kesh serverda: bot ularni bilmaydi va bila olmaydi.
  * Shu tufayli botdan qidirish bilan saytdan qidirish bir xil hisoblanadi.
  */
-type WagonErr = { code: string; priceSom?: number };
+type WagonErr = { code: string; priceSom?: number; url?: string | null };
 
 /** Bitta raqam: natija yoki xato kodi. Tarmoq xatosi 'DOWN' bo'ladi. */
 async function lookupWagon(ctx: Context, no: string): Promise<{ r: WagonRes } | { e: WagonErr }> {
@@ -447,8 +455,8 @@ async function lookupWagon(ctx: Context, no: string): Promise<{ r: WagonRes } | 
     return { e: { code: 'DOWN' } };
   }
   if (!res.ok) {
-    const body = (await res.json().catch(() => null)) as { code?: string; priceSom?: number } | null;
-    return { e: { code: body?.code ?? '', priceSom: body?.priceSom } };
+    const body = (await res.json().catch(() => null)) as { code?: string; priceSom?: number; url?: string | null } | null;
+    return { e: { code: body?.code ?? '', priceSom: body?.priceSom, url: body?.url } };
   }
   return { r: (await res.json()) as WagonRes };
 }
@@ -461,6 +469,11 @@ function replyWagonErr(ctx: Context, lang: Lang, e: WagonErr, head = '') {
   if (e.code === 'DOWN') return ctx.reply(`${pre}${esc(T[lang].down)}`, html);
   // Telefon tasdiqlanmagan: matn bilan tushuntirmaymiz, darhol tugmani beramiz
   if (e.code === 'NOT_LINKED') return askContact(ctx, lang, w.notLinked);
+  // Kanalga obuna majburiy (egasi 2026-12-08): tugma kanalni ochadi, obunadan keyin raqam qayta yuboriladi
+  if (e.code === 'CHANNEL_REQUIRED') {
+    const url = e.url ?? 'https://t.me/yuksaroy_uzbekistan';
+    return ctx.reply(`${pre}${esc(w.channel)}`, { ...html, ...Markup.inlineKeyboard([[Markup.button.url(w.channelCta, url)]]) });
+  }
   if (e.code === 'SUBSCRIPTION_REQUIRED') {
     const price = e.priceSom ? ` ${w.price(e.priceSom.toLocaleString('ru-RU').replace(/\s/g, ' '))}` : '';
     // Obuna sahifasi ikki tomonda ikki xil yo'lda: Mini App da /tg/subscription,
@@ -615,6 +628,8 @@ bot.start(async (ctx) => {
   // Telefon faqat saytga kirish havolasi bilan kelganda so'raladi: oddiy /start da ortiqcha qadam edi.
   // Mini App telefonni o'zi bir tugma bilan so'raydi, bot vagon qidiruvida kerak bo'lsa so'raydi (NOT_LINKED).
   if (payload?.startsWith('login_')) await askContact(ctx, lang, T[lang].askPhone);
+  // Vagon qidiruvi devoridan (saytdagi 'Botga ulaning', 2026-12-08): telefon darhol so'raladi, tasdiqlansa akkaunt botga ulanadi
+  if (payload === 'link') await askContact(ctx, lang, T[lang].askPhone);
   // Mini App dagi "Mutaxassis maslahati" va "Hamroh" kartalari botni shu belgilar bilan ochadi
   if (payload === 'konsult' || payload === 'hamroh') await ksStart(ctx, payload === 'hamroh' ? 'HAMROH' : 'CONSULT');
 });
