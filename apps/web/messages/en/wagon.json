@@ -119,5 +119,20 @@
       "locked": "Where it was loaded, its destination, the cargo and the route history are shown to subscribers.",
       "lockedCta": "Subscribe"
     }
+  },
+  "wagonGate": {
+    "title": "Two steps to search wagons",
+    "lead": "Search is open to users who connected the bot and joined the channel.",
+    "bot": "Connect the Telegram bot",
+    "botHint": "Open the bot and send your phone number: your account connects automatically",
+    "botCta": "Open bot",
+    "channel": "Join the channel",
+    "channelHint": "Free wagons and new requests every day",
+    "channelCta": "Join",
+    "check": "Check",
+    "checking": "Checking",
+    "done": "Done",
+    "missBot": "The bot is not connected yet. Send your phone number in the bot, then check again.",
+    "missChannel": "You are not in the channel yet. Join, then check again."
   }
 }

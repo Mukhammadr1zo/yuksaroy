@@ -11,6 +11,7 @@ import { CurrentUserId, JwtGuard } from '../identity/presentation/jwt.guard';
 import { InternalGuard } from '../identity/presentation/internal.guard';
 import { ImpressionsService } from '../impressions/impressions.service';
 import { SubscriptionService } from '../subscription/subscription.service';
+import { ChannelService } from '../subscription/channel.service';
 import { DRailwayClient } from './d-railway.client';
 import { CACHE_MS, canSearch, deriveCurrent, deriveTimeline, deriveTrip, serialize, upstreamNo, type WagonEvent, type WagonStep, type WagonTrip } from './wagon.rules';
 
@@ -58,6 +59,7 @@ export class WagonController {
     private readonly audit: AuditService,
     private readonly upstream: DRailwayClient,
     private readonly impressions: ImpressionsService,
+    private readonly channel: ChannelService,
   ) {}
 
   @Get('me')
@@ -109,6 +111,9 @@ export class WagonController {
     // Kalit upstream bilan bir xil: "01234567" va "1234567" bitta vagon, bitta kesh, bitta kvota
     const wagonNo = upstreamNo(digits);
     if (!this.upstream.configured) throw new ServiceUnavailableException({ code: 'WAGON_NOT_CONFIGURED' });
+    // Majburiy (egasi 2026-12-08): botga ulanmagan yoki kanalga obuna bo'lmagan qidira olmaydi. Sayt, Mini App va bot
+    // shu yerdan o'tadi, shuning uchun hech biri chetlab o'tilmaydi. Kvota yeyilmaydi: tekshiruv qidiruvdan oldin
+    await this.channel.require(userId);
     if (!floodBucket.take(userId)) throw new HttpException({ code: 'RATE_LIMITED' }, 429);
     // Bir foydalanuvchi navbat bilan: kvota tekshiruvi va qator yozuvi orasiga ikkinchi oynadagi so'rov kirmasin
     return serialize(userId, () => this.lookup(userId, wagonNo));
